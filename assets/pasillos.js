@@ -557,7 +557,7 @@ function destello(id, t) {
  const u = (v - n - dado2(n, s + 1) * .9) * 7; return u < 0 || u > .34 ? 0 : dado2(Math.floor(t * 25), s) > .52 ? .55 + .6 * dado2(n, s + 2) : 0;
 }
 for (const P of PASILLOS) SALAS3D[P.id] = hacer(P);
-const oficina = { t: 0, hora: 0, e: 100, I: false, D: false, pI: 0, pD: 0, lI: false, lD: false, apagado: false, bajon: false, golpea: { I: 0, D: 0 }, guardia: false, susto: 0 };
+const oficina = { t: 0, hora: 0, e: 100, I: false, D: false, pI: 0, pD: 0, lI: false, lD: false, apagado: false, golpea: { I: 0, D: 0 }, guardia: false, susto: 0 };
 /* andar: lo comparten el paseo y los monstruos del multijugador. radio de los pies = .2 */
 const RADIO = .2, choca = (C, x, z) => C.cajas.some(([a, b, w, d, g = 0]) => { const c = Math.cos(g), s = Math.sin(g), u = (x - a) * c - (z - b) * s, v = (x - a) * s + (z - b) * c; return Math.hypot(Math.max(0, Math.abs(u) - w), Math.max(0, Math.abs(v) - d)) < RADIO });
 const LADOS = { I: { x: -2.05, z: -2.55, a: .571 }, D: { x: 2.05, z: -2.55, a: -.571 } };

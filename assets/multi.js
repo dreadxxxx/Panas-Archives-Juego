@@ -9,7 +9,7 @@ const PODER = [ // uno por Pana, en el orden de PANAS
  { n: 'Humo', cd: 45, d: 'Llena la oficina de humo. Mientras dura no puedes salir de tu sala: el guardia tiene que encontrarte en una cámara y ponerte música.' },
  { n: 'Sprint', cd: 14, d: 'Corres mucho más durante 3 segundos.' },
  { n: 'Ruido falso', cd: 18, d: 'El guardia oye pasos y golpes en el lado contrario al tuyo.' },
- { n: 'Apagón', cd: 50, d: 'Salta el diferencial: sin linterna ni cámaras hasta que lo suban.' },
+ { n: 'Chispazo', cd: 50, d: 'Apaga la linterna del guardia y le quita un 15% de batería.' },
  { n: 'Atascar puerta', cd: 30, d: 'Cerca de la oficina: la puerta de tu lado se abre y se atasca 4 segundos.' }];
 const SALIDAS = [8, 1, 5, 3, 2]; // dónde empieza cada uno, lejos de la oficina
 const VEL = 3.2, ALCANCE = 1.55, SILLA = [0, .1]; // metros por segundo, a qué distancia se agarra al guardia, y dónde está sentado
@@ -143,7 +143,7 @@ function empezarPartida() {
  empezar(6);
  for (const [id, v] of antes) $(id).value = v;
  $('amenazas').textContent = jugadores.size;
- S.red = { env: 0 }; S.paso = -1; S.proxBajon = Infinity; S.proxFalso = 1e9;
+ S.red = { env: 0 }; S.paso = -1; S.proxFalso = 1e9;
  for (const a of S.panas) { a.ruta = ['fuera']; a.i = 0; a.ia = 0 }
  for (const [, j] of jugadores) { Object.assign(j, { id: SALIDAS[j.quien], x: 0, z: 3.6, yaw: 0, anda: false, cd: 12, luz: 0, ciega: -9, golpe: 0, pie: 0, encima: 0, dentro: false }); pana_(j.quien).ia = 10 }
  jugando = true; canal.enviar({ t: 'empieza', puestos: [...jugadores].map(([, j]) => ({ id: j.yo, sala: j.id, x: j.x, z: j.z })) });
@@ -153,7 +153,7 @@ function usarPoder(j, de) {
  const k = j.quien, lado = ladoDe(j) || (PLANO.pos(j)[0] < 0 ? 'I' : 'D'), pan = lado === 'I' ? -.9 : .9, no = txt => canal.enviar({ t: 'aviso', txt }, de);
  if (k === 0) { if (S.humo) return; if (typeof j.id !== 'number') return no('Hazlo dentro de una sala.'); S.humo = true; S.tos = 1; soplo(2.2, 300, 2600, .7) }
  else if (k === 2) { pasos(-pan, .9); setTimeout(() => S && !S.fin && tocar('portazo', .3, -pan, 0, .6), 500) }
- else if (k === 3) { if (S.bajon) return; S.proxBajon = 0; diferencial(0); S.proxBajon = Infinity }
+ else if (k === 3) { if (!S.bat) return; S.bat = Math.max(0, S.bat - 15); S.foco = S.lI = S.lD = false; tocar('rele', .7); dice('Un chispazo te ha apagado la linterna.') }
  else if (k === 4) {
   if (!ladoDe(j)) return no('Acércate más a la oficina.');
   if (S.atasco[lado] || S.rota[lado]) return;
@@ -163,7 +163,6 @@ function usarPoder(j, de) {
  j.cd = PODER[k].cd; canal.enviar({ t: 'aviso', txt: 'Hecho.', cd: j.cd }, de);
 }
 function anfitrion(dt) { // lo llama avanzar() en lugar de la inteligencia de los Panas
- if (S.bajon && S.e > 0) diferencial(dt);
  let ethan = null;
  for (const [de, j] of jugadores) {
   const a = pana_(j.quien); j.cd -= dt; j.ciega -= dt; j.golpe -= dt; sigue(j, dt);
@@ -188,7 +187,7 @@ function anfitrion(dt) { // lo llama avanzar() en lugar de la inteligencia de lo
  }
  if ((S.red.env -= dt) <= 0) {
   S.red.env = .07;
-  canal.enviar({ t: 'estado', hora: S.t / HORA, energia: S.e, I: !!S.I, D: !!S.D, lI: !!S.lI, lD: !!S.lD, sube: S.cam ? 1 : 0, cam: S.cam && !S.bajon ? S.sel : null, bajon: !!S.bajon, humo: !!S.humo, mira: redondo(((punto || [320])[0] - 320) / 320),
+  canal.enviar({ t: 'estado', hora: S.t / HORA, energia: S.e, I: !!S.I, D: !!S.D, lI: !!S.lI, lD: !!S.lD, sube: S.cam ? 1 : 0, cam: S.cam ? S.sel : null, humo: !!S.humo, mira: redondo(((punto || [320])[0] - 320) / 320),
    j: [...jugadores].map(([, j]) => ({ yo: j.yo, quien: j.quien, id: j.id, x: redondo(j.x), z: redondo(j.z), yaw: redondo(j.yaw), anda: j.anda, luz: redondo(j.luz), encima: j.encima > 0 })) });
  }
 }
@@ -218,7 +217,7 @@ function delAnfitrion(m) {
  if (!mio) return;
  if (m.t === 'estado') {
   if (estado) for (const l of ['I', 'D']) if (m[l] !== estado[l] && PLANO.pos(mio)[1] > -24) tocar(m[l] ? 'portazo' : 'subida', mio.id === 'O' ? .9 : .4, ladoDe(mio) === l ? 0 : .6, 0, .5);
-  estado = m; Object.assign(MUNDO.oficina, { hora: m.hora, e: m.energia, I: m.I, D: m.D, lI: m.lI, lD: m.lD, apagado: m.energia <= 0, bajon: m.bajon, cam: m.cam, destino: m.sube ? 0 : m.mira });
+  estado = m; Object.assign(MUNDO.oficina, { hora: m.hora, e: m.energia, I: m.I, D: m.D, lI: m.lI, lD: m.lD, apagado: m.energia <= 0, cam: m.cam, destino: m.sube ? 0 : m.mira });
   const vivos = new Set(); for (const j of m.j) { if (j.yo === yo) { mio.luz = j.luz; continue } vivos.add(j.yo); otros.set(j.yo, Object.assign(otros.get(j.yo) || {}, j)) } for (const k of otros.keys()) if (!vivos.has(k)) otros.delete(k);
  }
  if (m.t === 'golpe') { MUNDO.oficina.golpea[m.l] = 1; if (mio.id === 'O') tocar('portazo', .7, 0, 0, .5) }
@@ -305,7 +304,7 @@ function marcador_() {
 }
 function vista(si) {
  if (!si) { MUNDO.oficina.guardia = false; return }
- for (const id of ['ov', 'guia', 'aviso', 'conf', 'sis', 'map', 'salir', 'sub', 'dif', 'tut', 'quedar']) $(id).hidden = true; S = null; pantalla();
+ for (const id of ['ov', 'guia', 'aviso', 'conf', 'sis', 'map', 'salir', 'sub', 'pila', 'tut', 'quedar']) $(id).hidden = true; S = null; pantalla();
 }
 
 /* ---------- enganches con el juego ---------- */
