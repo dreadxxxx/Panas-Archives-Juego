@@ -61,8 +61,12 @@ function fondo_(yo, info) { baja2 = MUNDO.arriba(yo.id) ? 70 : 0; // la planta d
  for (const l of ['I', 'D']) if (info[l] && !alta) { const L = MUNDO.LADOS[l], c = Math.cos(L.a) * 1.1, s = Math.sin(L.a) * 1.1; x.strokeStyle = '#ff5a48'; x.lineWidth = 4; x.beginPath(); x.moveTo(X(L.x - c), Y(L.z + s)); x.lineTo(X(L.x + c), Y(L.z - s)); x.stroke() } // compuerta bajada
 }
 function marca_(x, m, t, aqui) { // {tipo, x, z en metros de la planta, y: 1 si es arriba, edad}
- const a = X(m.x), b = Y(m.z), late = .5 + .5 * Math.sin(t * 6); x.save(); if (!aqui) { if (m.tipo === 'ruido' || m.tipo === 'carcel') return x.restore(); x.globalAlpha = .55 } x.translate(a, b);
+ const a = X(m.x), b = Y(m.z), late = .5 + .5 * Math.sin(t * 6); x.save(); if (!aqui) { if (/ruido|carcel|sabotaje|busca|falso/.test(m.tipo)) return x.restore(); x.globalAlpha = .55 } x.translate(a, b);
  if (m.tipo === 'ruido') { x.strokeStyle = `rgba(255,90,72,${1 - m.edad})`; x.lineWidth = 2.5; for (const k of [0, .3]) { x.beginPath(); x.arc(0, 0, 4 + (m.edad + k) * (m.f > 1 ? 34 : 22), 0, 7); x.stroke() } }
+ else if (m.tipo === 'averia') { x.globalAlpha *= .5 + .5 * late; x.strokeStyle = x.fillStyle = '#ff8a48'; x.lineWidth = 2.5; x.beginPath(); x.moveTo(0, -11); x.lineTo(11, 8); x.lineTo(-11, 8); x.closePath(); x.stroke(); x.fillRect(-1.5, -4, 3, 6); x.fillRect(-1.5, 4, 3, 2.5) }
+ else if (m.tipo === 'busca') { x.globalAlpha *= .55 + .45 * late; x.font = "24px 'VT323',monospace"; x.textAlign = 'center'; x.fillStyle = '#ffd27a'; x.fillText('?', 0, 8) }
+ else if (m.tipo === 'falso') { x.fillStyle = '#ff5a48'; x.fillRect(-3, -3, 6, 6) }
+ else if (m.tipo === 'sabotaje') { x.globalAlpha = m.listo ? 1 : .4; x.strokeStyle = x.fillStyle = '#ffb52e'; x.lineWidth = 1.5; x.strokeRect(-6.5, -6.5, 13, 13); x.font = "14px 'VT323',monospace"; x.textAlign = 'center'; x.fillText(m.que === 'luz' ? 'L' : 'V', 0, 4.5) }
  else if (m.tipo === 'carcel') { x.strokeStyle = '#ff8a70'; x.lineWidth = 1.5; x.strokeRect(-6, -4, 12, 8) }
  else { const c = m.tipo === 'preso' ? '#ff3a22' : m.tipo === 'salida' ? '#eafff0' : m.off ? '#3f9a5e' : '#ffb52e'; x.fillStyle = c; x.strokeStyle = c; x.lineWidth = 2; if (m.tipo === 'emisora') { x.beginPath(); x.moveTo(0, -8); x.lineTo(6, 7); x.lineTo(-6, 7); x.closePath(); x.fill(); if (!m.off) for (const k of [9, 14]) { x.globalAlpha *= .4 + .6 * late; x.beginPath(); x.arc(0, -8, k, -2.5, -.6); x.stroke() } } else if (m.tipo === 'preso') { x.globalAlpha *= .45 + .55 * late; x.lineWidth = 3.5; x.beginPath(); x.moveTo(-7, -7); x.lineTo(7, 7); x.moveTo(7, -7); x.lineTo(-7, 7); x.stroke() } else { x.lineWidth = 2.5; x.strokeRect(-9 - late * 3, -9 - late * 3, 18 + late * 6, 18 + late * 6) } }
  if (!aqui) { x.globalAlpha = 1; x.font = "15px 'VT323',monospace"; x.textAlign = 'center'; x.fillStyle = '#eafff0'; x.fillText(m.y ? '▲ PLANTA 2' : '▼ PLANTA 1', 0, 22) } x.restore();
@@ -70,6 +74,7 @@ function marca_(x, m, t, aqui) { // {tipo, x, z en metros de la planta, y: 1 si 
 function pantalla_(yo, info) {
  const t = info.t, x = base.getContext('2d'), VE = '#7dffa8', letra = (s, a, b, tam, c = VE, al = 'left') => { x.font = tam + "px 'VT323',Consolas,monospace"; x.textAlign = al; x.fillStyle = c; x.fillText(s, a, b) };
  if (idAntes !== yo.id) { idAntes = yo.id; golpe = 1 } // al cambiar de sitio, la señal se rompe un momento
+ if (info.apagado) { x.shadowBlur = 0; x.globalAlpha = 1; x.fillStyle = '#020a05'; x.fillRect(0, 0, W, H); x.fillStyle = '#7dffa8'; for (let i = 0; i < 260; i++) { x.globalAlpha = Math.random() * .22; x.fillRect(Math.random() * W, Math.random() * H, 2 + Math.random() * 14, 1.5) } x.globalAlpha = 1; letra('SIN SEÑAL', W / 2, H / 2 - 12, 40, t % 1 < .6 ? '#ff8a70' : '#7a3a2c', 'center'); letra('CORTE DE LUZ', W / 2, H / 2 + 16, 20, VE, 'center'); letra(info.apagado, W / 2, H / 2 + 42, Math.min(20, 760 / info.apagado.length), '#eafff0', 'center'); return fallos(fin.getContext('2d'), base, t, .5) }
  golpe = Math.max(0, golpe - .16); if (!calma && Math.random() < .05) salto = 2 + Math.random() * 3; salto = Math.max(0, salto - 1);
  fondo_(yo, info); x.shadowBlur = 0; x.globalAlpha = 1; x.drawImage(fondo, 0, 0);
  for (const o of info.objetos || []) { if (MUNDO.arriba(o.id) !== MUNDO.arriba(yo.id)) continue; const [a, b] = pos(o); x.fillStyle = '#ffd27a'; x.fillRect(X(a) - 1.5, Y(b) - 1.5, 3, 3) }

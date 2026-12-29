@@ -360,6 +360,7 @@ canvas.tinta{position:absolute;left:0;top:0;pointer-events:none;mix-blend-mode:m
 .sl-papeles{position:absolute;left:2.5cqw;bottom:2.5cqw;display:flex;gap:.8cqw;align-items:stretch}
 #sala .sl-papel{position:relative;display:flex;flex-direction:column;justify-content:flex-end;width:10.4cqw;min-height:12.5cqw;padding:.6cqw .8cqw;text-align:left;overflow:hidden}
 #sala .sl-papel.guardia{width:15cqw}
+#sala .sl-papel.clase{width:11.6cqw}#sala .sl-papel.clase small{font-size:1.2cqw;line-height:1.02}#sala .sl-cosa{background-size:50%;background-position:center 3%;background-repeat:no-repeat;opacity:1;-webkit-mask:none;mask:none}#sala .sl-papel.clase{min-height:14.5cqw}
 .sl-papel>*{position:relative}.sl-papel b{font-weight:400;font-size:1.9cqw;color:#eafff0}.sl-papel small{font-size:1.35cqw;color:#8fcf9f}.sl-papel em{font-style:normal;font-size:1.45cqw;color:#ffd27a;margin-top:.4cqw}
 #sala .sl-cara{position:absolute;inset:0;background:center 15%/cover;opacity:.55;filter:grayscale(1) sepia(1) hue-rotate(75deg) saturate(1.6) brightness(.75);-webkit-mask:linear-gradient(#000 30%,#0000 75%);mask:linear-gradient(#000 30%,#0000 75%)}
 #sala .sl-papel.mio{border-color:#eafff0;box-shadow:0 0 0 1px #eafff0,0 0 1.4cqw #3dff8655;opacity:1}
@@ -2821,7 +2822,7 @@ function pasa(quienes,id,t,color,ojo,tijera,entrada){ // una sala entera, sobre 
  gl.uniform1f(u.estudio,1);gl.uniform1f(u.torcha,ojo?.nocturna&&id!=='O'?.16:ojo?.adapta&&!torcha?ojo.adapta===2?.24:.2:torcha*.32);gl.uniform3fv(u.fDir,fDir);if(ojo?.nocturna||ojo?.adapta&&!torcha) gl.uniform2f(u.cono,.25,.93);else if(torcha) gl.uniform2fv(u.cono,conoT); // los Panas ven en la oscuridad: todo lo que tienen delante, sin colores
  gl.uniform1f(u.rendija,ojo?.adapta===2?1:0);const pisan=quienes.slice(0,10).map(q=>[q.x,0,q.z,q.ancho||.4]);while(pisan.length<10) pisan.push([0,0,0,0]);
  gl.uniform4fv(u.sombra,new Float32Array(pisan.flat()));
- gl.uniform4fv(u.niebla,mundo&&id!=='O'?[...(R.niebla||[0,0,0]).slice(0,3).map(v=>v*(des+(ojo.nocturna?.12:0))),ojo.nocturna?.05:ojo.adapta?.03:.07]:R.niebla||[0,0,0,0]); /* la oscuridad se traga lo que está lejos */
+ const HU=mundo&&ojo.humo?.(id)||0;gl.uniform4fv(u.niebla,mundo&&id!=='O'?[...(R.niebla||[0,0,0]).slice(0,3).map(v=>v*(des+(ojo.nocturna?.12:0))+.03*HU),(ojo.nocturna?.05:ojo.adapta?.03:.07)+HU*(ojo.nocturna?.14:.4)]:R.niebla||[0,0,0,0]); /* la oscuridad se traga lo que está lejos */
  const L=R.luces(luz,c,k,!!ojo,t), LZ=new Float32Array(L.flatMap(v=>v[0])), LC=new Float32Array(L.flatMap((v,i)=>v[1].map(q=>q*(IMA?ojo?i?(R.relleno??.4)*des:.8:i?.8:1:1))));
  if(mundo&&id!=='O'){LZ.set([ojo.x,ojo.y-.25,ojo.z,1],16);LC.set(ojo.nocturna?[.62,.5,.46]:ojo.adapta===2?[.05,.055,.066]:ojo.adapta?[.42,.46,.54]:[.05,.052,.06],12);ojo.focos?.(id).slice(0,2).forEach((f,i)=>{LZ.set([f.x,f.y,f.z,1],8+i*4);LC.set(f.c,6+i*3)})} // lo poco que se intuye delante; los Panas ven algo más // andando por dentro, casi todo es sombra
  gl.uniform1f(u.amb,ojo?id==='O'?.45:ojo.nocturna?.2:ojo.adapta?.085:.012+des*.4:.8);gl.uniform4fv(u.lz,LZ);gl.uniform3fv(u.lc,LC);
@@ -2843,7 +2844,7 @@ function pasa(quienes,id,t,color,ojo,tijera,entrada){ // una sala entera, sobre 
  gl.uniform4fv(u.niebla,[0,0,0,0]);
  gl.uniform1f(u.estudio,0);gl.uniform4fv(u.pantalla,[0,0,0,0]);gl.uniform4fv(u.sombra,new Float32Array(40));gl.bindVertexArray(null);
  gl.disable(gl.SCISSOR_TEST);KIT.dentro=false;KIT.ojo=null;gl.uniform2f(u.cono,.9806,.9981);gl.uniform1f(u.torcha,0);gl.uniform1f(u.amb,1);gl.uniform1f(u.rendija,0);
- const cine={VP:VPSALA,ojo:donde,t,sitio:id,lz:LZ,lc:LC,VPL,eje:[...eje,1],fDir,cono:conoT,torcha,bruma:R.aire||[ojo?.013:.007,1.5,1],alto:R.alto||3.6,...(R.cine||{}),...(ojo?ojo.nocturna&&id!=='O'?{sat:.22,expo:1.15,sombras:[1.05,.86,.82],luces:[1.12,.95,.88]}:{}:{mueve:0,expo:1})};
+ const cine={VP:VPSALA,ojo:donde,t,sitio:id,lz:LZ,lc:LC,VPL,eje:[...eje,1],fDir,cono:conoT,torcha,bruma:HU?[(R.aire?.[0]||.013)+.05*HU,2.4,1]:R.aire||[ojo?.013:.007,1.5,1],alto:R.alto||3.6,...(R.cine||{}),...(ojo?ojo.nocturna&&id!=='O'?{sat:.22,expo:1.15,sombras:[1.05,.86,.82],luces:[1.12,.95,.88]}:{}:{mueve:0,expo:1})};
  return {luz,cuelga,k,miradas,cine};
 }
 function escritorio(ojo,t){ // la mesa del menú (assets/escritorio.js): una sala más, vista recta desde arriba
@@ -3793,6 +3794,7 @@ requestAnimationFrame(ciclo);
 <script src="assets/multi.js"></script>
 <script src="assets/antena.js"></script>
 <script src="assets/paseo.js"></script>
+<script src="assets/minijuegos.js"></script>
 <script src="assets/antena_vista.js"></script>
 <script>
 $('multi').onclick=()=>{RED.abrir();$('red-poder').textContent=RED.PODER[+$('red-quien').value].d};

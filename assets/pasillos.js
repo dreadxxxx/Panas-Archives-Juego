@@ -253,6 +253,7 @@ for (const P of PASILLOS) {
   if (mejor == null) { P.sinSitio.push(que + ' ' + i); return [] }
   puestos.push({ w, d: mejor, medio, capa, que, prof }); return [[que, i, mejor, s, o]];
  });
+ if (!P.ducto && !P.escalera) { let m = null; for (const w of P.paredes) for (let d = w.a + .75; d < w.b - .75; d += .15) { const l = Math.abs(d - (w.a + w.b) / 2) - (w.b - w.a) * .2; if ((!m || l < m.l) && !puestos.some(v => v.w === w && Math.abs(v.d - d) < v.medio + .5 && v.capa.some(c => c < 3))) m = { l, i: P.ejes.indexOf(w.eje), d, s: w.s } } P.ventilador = m } // dónde cabe un ventilador al que se pueda llegar
  for (const [que, i, d, s, o] of P.cosas) { // lo que estorba al andar
   const t = TAM[que]; if (!t || !s && o.lat == null || o.y && que !== 'bajante') continue;
   const k = o.esc || 1, e = P.ejes[i], [cx, cz] = P.en(i, d, s ? s * (A - (o.sep ?? (t[2] || t[1] + .02) * k)) : o.lat);
@@ -276,7 +277,7 @@ function hojas(K, id, menos, sombra) { // lo que gira. Abierta, la ilumina el la
   if (sombra ? k < .5 : k < .01) continue;
   const f = () => v.p.rejilla ? K.prop('sa_rejilla', K.M(marco3(K, v), K.RY(v.desdeSala ? 0 : PI), K.T(-.41, .42, .01), K.RY(v.p.ang), K.T(.41, 0, 0), K.S3(1.17, 1.84, 1)), { tono: [.5, .5, .48] }) : v.p.acero ? (() => {
    const H = K.M(marco3(K, v), K.RY(v.desdeSala ? 0 : PI), K.T(-.51, 0, 0), K.RY(v.p.ang)); K.prop('of_puerta_fondo', K.M(H, K.S3(1.22, 1.1, 1)), { tono: [.45, .42, .38] });
-   if (!sombra) K.pinta(K.caja(.7, .11, .008, 0), SALAS3D.comunes.placa(K, SALAS[v.p.sala][0].toUpperCase(), 512, 100), K.M(H, K.T(.51, 1.2, -.062), K.RY(PI))) })() : K.prop('sa_puerta_doble', K.M(marco3(K, v), K.RY(v.desdeSala ? 0 : PI), K.T(-.44, .01, 0), K.RY(v.p.ang)), HOJA); k < 1 && !sombra ? K.fundido(k, f) : f();
+   if (!sombra) K.pinta(K.caja(.7, .11, .008, 0), SALAS3D.comunes.placa(K, SALAS[v.p.sala][0].toUpperCase(), 512, 100), K.M(H, K.T(.51, 1.2, -.062), K.RY(PI))) })() : K.prop('sa_puerta_doble', K.M(marco3(K, v), K.RY(v.desdeSala ? 0 : PI), K.T(-.44, .01, 0), K.RY(v.p.ang), K.RZ(v.p.rota ? -.075 : 0)), HOJA); k < 1 && !sombra ? K.fundido(k, f) : f();
  }
 }
 function cercos(K, id, menos) { // y lo que no
@@ -284,7 +285,7 @@ function cercos(K, id, menos) { // y lo que no
   if (v.p === menos) continue; const B = marco3(K, v);
   if (v.p.acero) { K.prop('of_marco_puerta', K.M(B, K.S3(1.22, 1.1, 1)), CHAPA); K.pinta(K.caja(1.02, .012, .3, .8), K.TX.metal, K.M(B, K.T(0, .005, .02)), { tono: [.4, .38, .36] }); continue }
   if (v.p.arco) { for (const s of [-1, 1]) K.pinta(K.caja(.12, 2.36, .14, 1.2), K.TX.pared, K.M(B, K.T(s * .74, 1.18, .04)), { tono: [.5, .47, .42] }); K.pinta(K.caja(1.6, .14, .14, 1.2), K.TX.pared, K.M(B, K.T(0, 2.36, .04)), { tono: [.5, .47, .42] }); continue }
-  if (v.p.rejilla) { for (const s of [-1, 1]) K.pinta(K.caja(.05, .92, .05, 0), K.TX.metal, K.M(B, K.T(s * .445, .45, .015)), { tono: [.4, .4, .38] }); K.pinta(K.caja(.94, .05, .05, 0), K.TX.metal, K.M(B, K.T(0, .885, .015)), { tono: [.4, .4, .38] }); continue } K.prop('sa_puerta_cerco', B, CERCO);
+  if (v.p.rejilla) { for (const s of [-1, 1]) K.pinta(K.caja(.05, .92, .05, 0), K.TX.metal, K.M(B, K.T(s * .445, .45, .015)), { tono: [.4, .4, .38] }); K.pinta(K.caja(.94, .05, .05, 0), K.TX.metal, K.M(B, K.T(0, .885, .015)), { tono: [.4, .4, .38] }); continue } K.prop('sa_puerta_cerco', B, CERCO); if (v.p.tranca) K.prop('sa_tablones', K.M(B, K.T((3 - v.p.tranca) * .05, 1.22 - (3 - v.p.tranca) * .06, .085), K.RZ((3 - v.p.tranca) * .09), K.S3(.86, 1.05, 1)), HOJA); // con cada golpe, más torcidos
   K.pinta(K.caja(.98, .016, .3, .8), K.TX.madera, K.M(B, K.T(0, .006, .02)), { tono: [.34, .27, .22] }); // el umbral
   const t = SALAS3D.comunes.placa(K, v.texto || SALAS[v.rotulo][0].toUpperCase(), 512, 100);
   if (id === 5) K.pinta(K.caja(.8, .11, .01, 0), t, K.M(B, K.T(0, 2.325, .082))); else K.pinta(K.caja(.92, .18, .015, 0), t, K.M(B, K.T(0, 2.53, .03)));
@@ -550,6 +551,7 @@ const MAQUINAS = Object.fromEntries(PASILLOS.map(P => [P.id, P.cosas.filter(c =>
 /* fuera de la oficina no hay luz. De vez en cuando, y en cada sitio por su cuenta, vuelve unos milisegundos */
 const dado2 = (a, b) => { const v = Math.sin(a * 127.1 + b * 311.7) * 43758.5453; return v - Math.floor(v) }, SEMILLAS = {};
 function destello(id, t) {
+ if (M_.apagon) return 0; // han cortado la luz (assets/antena.js)
  if (t < M_.luzHasta) { const q = M_.luzHasta - t, d = M_.luzDura - q; return calma ? .5 : d < 1.6 ? (Math.sin(d * 37) > .2 ? .6 : .05) : q < 7 && Math.sin(t * 29) * Math.sin(t * 3.3) > .25 ? .08 : .56 + .05 * Math.sin(t * 13) } // con el generador en marcha
  if (calma) return 0; const s = SEMILLAS[id] ??= [...String(id)].reduce((a, c) => (a * 31 + c.charCodeAt(0)) % 997, 7), v = t / 7 + s * .137, n = Math.floor(v); if (dado2(n, s) > .5) return 0;
  const u = (v - n - dado2(n, s + 1) * .9) * 7; return u < 0 || u > .34 ? 0 : dado2(Math.floor(t * 25), s) > .52 ? .55 + .6 * dado2(n, s + 2) : 0;
@@ -602,6 +604,6 @@ function puertas(dt, prisa = 1, suena) { // las hojas giran hasta donde tengan q
  }
 }
 const POR_ID = new Map(PASILLOS.map(P => [P.id, P])), dato = id => POR_ID.get(id);
-const M_ = { estorbos: {}, luzHasta: 0, luzDura: 90, ESCONDITES, MESAS, COFRES, pisada, MAQUINAS, EXTRAS, arriba: id => !!dato(id)?.arriba, agachado: false, destello, dato, parpadeo: 0, PLANTA, enPlanta, puertas, oficina, LADOS, enBoca, libre, piso, paso, PUERTAS, PASILLOS, PUERTAS_VIVAS, vanos, relativo, cruza, huecos, hojas, cercos, muro, marco3 };
+const M_ = { estorbos: {}, apagon: false, luzHasta: 0, luzDura: 90, ESCONDITES, MESAS, COFRES, pisada, MAQUINAS, EXTRAS, arriba: id => !!dato(id)?.arriba, agachado: false, destello, dato, parpadeo: 0, PLANTA, enPlanta, puertas, oficina, LADOS, enBoca, libre, piso, paso, PUERTAS, PASILLOS, PUERTAS_VIVAS, vanos, relativo, cruza, huecos, hojas, cercos, muro, marco3 };
 return M_;
 })();

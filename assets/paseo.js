@@ -16,12 +16,13 @@ RECETAS.trago = sr => onda(sr, 2, pon => { pon(0, ruido(.03, 90, 7200, .9)); pon
  encima de los muebles y los bidones en el suelo de los sitios de máquinas. Cada vez en unos distintos */
 const OBJ = MOCHILA.OBJETOS, mezcla_ = l => { l = [...l]; for (let i = l.length; i > 1;) { const k = Math.random() * i-- | 0; [l[i], l[k]] = [l[k], l[i]] } return l };
 const EN_MESA = { pila: [4, ['mesilla', 'mesa_taller', 'mostrador', 'carrito', 'lavadora']], fusible: [2, ['mesa_taller', 'lavadora']], refresco: [3, ['mesa_comedor', 'mostrador', 'mesilla', 'pupitre']], moneda: [9, ['mesilla', 'mesa_comedor', 'mostrador', 'pupitre', 'banco', 'lavadora', 'carrito']] };
-function repartir() {
+RECETAS.cae_cepo = sr => RECETAS.cae_botiquin(sr); RECETAS.cae_radio = sr => RECETAS.cae_botiquin(sr);
+function repartir(conRadio) { // las radios solo sirven con gente en el edificio
  const l = [], pon = (tipo, id, p, mas) => l.push({ tipo, id, x: p.x, y: p.y, z: p.z, giro: Math.random() * 6.28, ...mas }), cofres = Object.entries(MUNDO.COFRES).flatMap(([id, v]) => v.map(c => ({ id, c }))); for (const { c } of cofres) c.ang = c.meta = 0;
  mezcla_(cofres.filter(q => q.c.que === 'armarito')).slice(0, 7).forEach(({ id, c }) => pon('botiquin', id, c.sitios[0], { cofre: c, giro: c.a, pie: 1 }));
  const cajas = mezcla_(cofres.filter(q => q.c.que === 'herramientas')).slice(0, -2).flatMap(({ id, c }, n) => mezcla_(c.sitios).slice(0, 1 + (n * 7 % 3 > 0) + (n % 4 === 0)).map(p => ({ id, c, p }))), que = mezcla_(cajas.map((_, i) => ['pila', 'fusible', 'pila', 'moneda', 'fusible', 'pila', 'refresco'][i % 7])); // dos cajas se quedan vacías
  cajas.forEach(({ id, c, p }, i) => pon(que[i], id, p, { cofre: c, giro: c.a + (Math.random() - .5) * .7 }));
- const mesas = mezcla_(Object.entries(MUNDO.MESAS).flatMap(([id, v]) => v.map(m => ({ id, m })))), usadas = new Set(); for (const tipo in EN_MESA) { let n = EN_MESA[tipo][0]; for (const q of mesas) { if (!n) break; if (usadas.has(q) || !EN_MESA[tipo][1].includes(q.m.que) || l.some(o => o.id === q.id && o.tipo === tipo && !o.cofre)) continue; usadas.add(q); pon(tipo, q.id, q.m); n-- } }
+ const mesas = mezcla_(Object.entries(MUNDO.MESAS).flatMap(([id, v]) => v.map(m => ({ id, m })))), usadas = new Set(); for (const tipo of [...(conRadio ? ['radio'] : []), ...Object.keys(EN_MESA)]) { const [cu, muebles] = EN_MESA[tipo] || [3, ['mesa_taller', 'mostrador', 'mesilla', 'carrito', 'mesa_comedor']]; let n = cu; for (const q of mesas) { if (!n) break; if (usadas.has(q) || !muebles.includes(q.m.que) || l.some(o => o.id === q.id && o.tipo === tipo && !o.cofre)) continue; usadas.add(q); pon(tipo, q.id, q.m); n-- } }
  const suelos = MUNDO.PASILLOS.filter(P => !P.ducto && ['tecnico', 'almacen', 'generador', 'lavanderia'].includes(P.tema) && !/ASEO/.test(P.nombre || '')); for (let n = 0, k = 0; n < 5 && k < 500; k++) { const P = azar(suelos), w = azar(P.paredes), d = w.a + .5 + Math.random() * Math.max(.1, w.b - w.a - 1), [x, z] = P.en(P.ejes.indexOf(w.eje), d, w.s * (P.A - .3)); if (!MUNDO.libre(...P.en(P.ejes.indexOf(w.eje), d, w.s * (P.A - .36)), P.id) || MUNDO.vanos(P.id).some(v => Math.hypot(v.m.x - x, v.m.z - z) < 1.3) || l.some(o => o.id === P.id && o.tipo === 'gasolina')) continue; pon('gasolina', P.id, { x, y: 0, z }); n++ }
  return l;
 }
@@ -137,7 +138,7 @@ function oculto(dt) { // dentro de un mueble: la puerta se abre, entras, te das 
 function coger(o) {
  if (o.tipo === 'hoja') return leer(o.n);
  if (o.tipo === 'moneda') { RD()?.coge(o); yo.cosas.splice(yo.cosas.indexOf(o), 1); yo.monedas++; return tocar('cae_moneda', .35, 0, 0, .1) } // al bolsillo: no ocupa hueco
- const i = yo.huecos[yo.sel] ? yo.huecos.indexOf(null) : yo.sel; if (i < 0) { MOCHILA.golpe(.7); tocar('boton', .25, 0, 0, .1); return dice_('No puedes cargar con nada más') }
+ if (RD()?.tope === 0) { tocar('boton', .25, 0, 0, .1); return dice_('El explorador solo lleva la linterna') } const i = yo.huecos[yo.sel] ? yo.huecos.indexOf(null) : yo.sel; if (i < 0) { MOCHILA.golpe(.7); tocar('boton', .25, 0, 0, .1); return dice_('No puedes cargar con nada más') }
  RD()?.coge(o); yo.cosas.splice(yo.cosas.indexOf(o), 1); yo.huecos[i] = o.tipo; yo.sel = i; tocar('ropa', .3, 0, 0, .1); tocar('cae_' + o.tipo, .22, 0, .2, .05);
 }
 function soltar() {
@@ -149,6 +150,7 @@ function usarMano() {
  const tipo = yo.huecos[yo.sel]; if (yo.F || yo.esc || yo.gatea || yo.uso || yo.lee || yo.recarga > 0) return;
  if (tipo === 'refresco') { yo.uso = { tipo, t: 1.9 }; return tocar('trago', .55, 0, 0, .15) }
  if (tipo === 'botiquin') { if (yo.vida >= 1) return dice_('No estás herido'); yo.uso = { tipo, t: 2.2 }; return tocar('venda', .5, 0, 0, .15) }
+ if (tipo === 'cepo' || tipo === 'radio') { if (!RD()) return; let x = yo.x, z = yo.z; for (const d of [.75, .5, .25]) { const a = yo.x - Math.sin(yo.yaw) * d, b = yo.z - Math.cos(yo.yaw) * d; if (MUNDO.libre(a, b, yo.id)) { x = a; z = b; break } } yo.huecos[yo.sel] = null; RD().planta(tipo, x, z); return tocar(tipo === 'cepo' ? 'cierra_acero1' : 'cambio', tipo === 'cepo' ? .3 : .5, 0, 0, .2) }
  if (tipo !== 'lata') return; yo.huecos[yo.sel] = null; const c = Math.cos(yo.alza), v = 7.5;
  yo.cosas.push({ tipo, id: yo.id, x: yo.x, z: yo.z, y: 1.4 - .95 * yo.abajo, vx: -Math.sin(yo.yaw) * c * v, vz: -Math.cos(yo.yaw) * c * v, vy: Math.sin(yo.alza) * v + 1.6, giro: yo.yaw, vuelta: 9, cae: true, suena: true }); RD()?.suelta(yo.cosas[yo.cosas.length - 1]); tocar('ropa', .25, 0, 0, .1);
 }
@@ -212,7 +214,7 @@ function linterna(dt) { // gasta pila y al final parpadea; las pilas las cambias
  return (.95 + .05 * Math.sin(yo.t * 41)) * floja * (!calma && Math.sin(yo.t * .7) * Math.sin(yo.t * 2.9) > .95 ? .3 : 1);
 }
 function aguante(dt, corre) { // diez segundos de carrera; si se acaba, hay que recuperar el aliento
- yo.azucar = Math.max(0, yo.azucar - dt); if (corre) { yo.reposo = .9; if (!yo.azucar) yo.aire = Math.max(0, yo.aire - dt / 10) } else if ((yo.reposo -= dt) <= 0) yo.aire = Math.min(1, yo.aire + dt / 9);
+ yo.azucar = Math.max(0, yo.azucar - dt); if (corre) { yo.reposo = .9; if (!yo.azucar) yo.aire = Math.max(0, yo.aire - dt / (RD()?.fuelle || 10)) } else if ((yo.reposo -= dt) <= 0) yo.aire = Math.min(1, yo.aire + dt / 9);
  if (!yo.aire && !yo.sinAire) { yo.sinAire = true; yo.jadeo = 0 } if (yo.sinAire && yo.aire > .35) yo.sinAire = false;
  if (yo.sinAire && (yo.jadeo -= dt) <= 0) { yo.jadeo = 1.05; soplo(.4, 420, 900, .11, 0); setTimeout(() => yo && soplo(.45, 800, 300, .12, 0), 430) }
 }
@@ -225,7 +227,8 @@ function ciclo(dt) { // true: este fotograma es del paseo y el juego normal no d
  if (!yo) return false;
  yo.t += dt; yo.tAviso -= dt; SONIDO.prepara(); Object.assign(MUNDO.oficina, { t: yo.t, hora: 0, e: 100, guardia: false, I: false, D: false, pI: 0, pD: 0, lI: false, lD: false, ...RD()?.oficina });
  const F = yo.F = RD()?.forzado(yo, dt) || null; if (!F?.sinFlechas) yo.yaw += ((teclas.arrowleft ? 1 : 0) - (teclas.arrowright ? 1 : 0)) * dt * 2;
- const P = MUNDO.dato(yo.id), tubo = !!P?.ducto, viaja = !!yo.gatea, bajo = tubo || viaja && yo.gatea.t < .8 || teclas.c || !!F?.bajo; MUNDO.agachado = false; yo.abajo += ((bajo ? 1 : 0) - yo.abajo) * Math.min(1, dt * 7);
+ const P = MUNDO.dato(yo.id), tubo = !!P?.ducto, viaja = !!yo.gatea, bajo = tubo || viaja && yo.gatea.t < .8 || !!yo.agacha || !!F?.bajo; if (teclas.shift && yo.agacha && !tubo && !viaja && (teclas.w || teclas.a || teclas.s || teclas.d) && !yo.sinAire) yo.agacha = false; // echar a correr te pone de pie
+ MUNDO.agachado = false; yo.abajo += ((bajo ? 1 : 0) - yo.abajo) * Math.min(1, dt * 7);
  const ve = teclas.tab && !F && !yo.esc && !yo.gatea && !yo.lee ? 1 : 0; if (ve && !yo.mapa) tocar('pulsera', .4, -.3, 0, .1); yo.mapa = Math.max(0, Math.min(1, yo.mapa + dt * (ve ? 3 : -4)));
  caen(dt); usando(dt); const E = yo.esc && oculto(dt), quieto = E || viaja || yo.lee || F?.quieto, av = quieto ? 0 : (teclas.w || teclas.arrowup ? 1 : 0) - (teclas.s || teclas.arrowdown ? 1 : 0), la = quieto ? 0 : (teclas.d ? 1 : 0) - (teclas.a ? 1 : 0), anda = av || la;
  const corre = anda && !bajo && teclas.shift && !yo.sinAire && !yo.uso; yo.corre = !!corre && yo.v > 2; yo.bajo_ = !!bajo; aguante(dt, corre && yo.v > 2); let hecho = 0;
@@ -240,7 +243,7 @@ function ciclo(dt) { // true: este fotograma es del paseo y el juego normal no d
  if (Math.floor(yo.paso) !== antes) { const lado = antes % 2 ? .16 : -.16; if (tubo) tocar('chapa' + (antes % 3), .3, lado * 2, 0, .8); else SONIDO.paso(MUNDO.pisada(yo.id, yo.x, yo.z), corre ? 1.25 : bajo ? .35 : .8, lado) }
  const bote = calma ? 0 : Math.abs(Math.sin(yo.paso * Math.PI)) * .03, chispazo = yo.id !== 'O' && MUNDO.destello(yo.id, yo.t) > 0; if (chispazo && !yo.chispazo && yo.t - (yo.tZumba || 0) > .6) { yo.tZumba = yo.t; tocar('zumba', .16, Math.random() - .5, 0, .4) } yo.chispazo = chispazo;
  g.fillStyle = '#000'; g.fillRect(0, 0, 640, 360);
- O3D.salaViva([], yo.id, yo.t, O3D.hazSala(yo.id).color || LUZ[yo.id], g, { x: E ? E.x : yo.x, y: F?.y ?? (E ? E.y : OJOS + (GATAS - OJOS) * yo.abajo + bote + yo.alto), z: E ? E.z : yo.z, adapta: F?.caja ? 2 : F?.y != null && F.quieto ? 1 : E && E.s > .5 ? E.q.t === 'dentro' ? 2 : 1 : 0, yaw: yo.yaw, alza: yo.alza, giro: F?.giro || 0, mundo: MUNDO, objetos, mano, quienes: RD()?.quienes, focos: RD()?.focos, torcha: (F?.y != null && F.quieto ? 0 : 1) * linterna(dt) * (1 - .55 * suave(yo.mapa)) });
+ O3D.salaViva([], yo.id, yo.t, O3D.hazSala(yo.id).color || LUZ[yo.id], g, { x: E ? E.x : yo.x, y: F?.y ?? (E ? E.y : OJOS + (GATAS - OJOS) * yo.abajo + bote + yo.alto), z: E ? E.z : yo.z, adapta: F?.caja ? 2 : F?.y != null && F.quieto ? 1 : E && E.s > .5 ? E.q.t === 'dentro' ? 2 : 1 : 0, yaw: yo.yaw, alza: yo.alza, giro: F?.giro || 0, mundo: MUNDO, humo: RD()?.humo, objetos, mano, quienes: RD()?.quienes, focos: RD()?.focos, torcha: (F?.y != null && F.quieto ? 0 : 1) * linterna(dt) * (1 - .55 * suave(yo.mapa)) });
  MUNDO.parpadeo = Math.max(0, MUNDO.parpadeo - dt); AMBIENTE.paso(dt, P?.tema || yo.id, RD()?.peligro || 0);
  grano(.05); vineta(.55); marcador(dt, E);
  return true;
@@ -254,13 +257,13 @@ function marcador(dt, E) {
  const bajo_ = E || yo.lee; MOCHILA.aviso(g, bajo_ ? 'dentro' : 'accion', tecla, txt, 320, bajo_ ? 330 : 229, dt); if (bajo_) MOCHILA.aviso(g, 'accion', '', '', 320, 229, dt); else MOCHILA.aviso(g, 'dentro', '', '', 320, 330, dt);
  const baja_ = yo.pila < .2 && yo.recarga <= 0, hay = yo.huecos.includes('pila'); yo.sinPila = baja_ && !hay ? (yo.sinPila || 0) + dt : 0; // sin repuesto, se avisa un rato y no se insiste
  MOCHILA.aviso(g, 'pila', baja_ && hay ? 'R' : '', baja_ && hay ? 'Cambiar pilas' : baja_ && yo.sinPila < 5 ? 'Se acaban las pilas' : yo.recarga > 0 ? 'Cambiando pilas...' : '', 320, 258, dt, 14, baja_);
- RD()?.marcador(g, dt); if (!yo) return; if (yo.t < 14 && !RD()) { g.save(); g.globalAlpha = Math.min(1, (14 - yo.t) / 2); g.font = "11px 'VT323',Consolas,monospace"; g.textAlign = 'left'; ['WASD andar  ·  Shift correr  ·  C agacharse', 'E lo que tienes delante  ·  Q usar lo de la mano', 'F linterna  ·  R cambiar pilas', '1-4 elegir  ·  G soltar  ·  Tab mapa  ·  Esc salir'].forEach((s, i) => { g.fillStyle = '#000d'; g.fillText(s, 15, 45 + i * 13); g.fillStyle = '#7dffa8'; g.fillText(s, 14, 44 + i * 13) }); g.restore() }
+ RD()?.marcador(g, dt); if (!yo) return; if (yo.t < 14 && !RD()) { g.save(); g.globalAlpha = Math.min(1, (14 - yo.t) / 2); g.font = "11px 'VT323',Consolas,monospace"; g.textAlign = 'left'; ['WASD andar  ·  Shift correr  ·  C agacharse y levantarse', 'E lo que tienes delante  ·  Q usar lo de la mano', 'F linterna  ·  R cambiar pilas', '1-4 elegir  ·  G soltar  ·  Tab mapa  ·  Esc salir'].forEach((s, i) => { g.fillStyle = '#000d'; g.fillText(s, 15, 45 + i * 13); g.fillStyle = '#7dffa8'; g.fillText(s, 14, 44 + i * 13) }); g.restore() }
 }
 const mirar = e => { yo.yaw -= e.movementX * .0024; yo.alza = Math.max(-1.35, Math.min(1.35, yo.alza - e.movementY * .0024)) };
 addEventListener('keydown', e => {
  if (!yo) return;
- e.stopImmediatePropagation(); const k = e.key.toLowerCase(); teclas[k] = true;
- if (k.startsWith('arrow') || k === ' ' || k === 'tab') e.preventDefault();
+ e.stopImmediatePropagation(); const k = e.key.toLowerCase(); if (k.startsWith('arrow') || k === ' ' || k === 'tab') e.preventDefault();
+ if (RD()?.tecla?.(k, e.repeat)) return; teclas[k] = true; if (k === 'c' && !e.repeat) yo.agacha = !yo.agacha; // agacharse: una vez para bajar y otra para subir
  if (k === 'e' && !e.repeat) usar();
  if (k === 'r' && !e.repeat) recargar();
  if (k === 'g' && !e.repeat) soltar();

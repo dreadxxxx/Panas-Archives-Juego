@@ -16,7 +16,7 @@ function abre(d) {
 }
 function cierra(empieza) { if (!D) return; D = null; caja.hidden = true; figuras.clear(); if (!empieza) $('ov').hidden = false }
 const di = s => { estado.textContent = s };
-const color = (q, l) => q.v === 'g' ? COLOR[l.filter(p => p.v === 'g').indexOf(q) % 4] : '#ff8a70';
+const esG = v => String(v)[0] === 'g', color = (q, l) => esG(q.v) ? COLOR[l.filter(p => esG(p.v)).indexOf(q) % 4] : '#ff8a70';
 
 function pinta() {
  if (!D) return; const l = D.gente(), yo = l.find(q => q.k === D.yo), reales = l.filter(q => !q.bot);
@@ -24,9 +24,9 @@ function pinta() {
  lista.replaceChildren(...l.map(q => { const li = hace('li', q.bot ? 'bot' : q.listo ? 'listo' : ''); const n = hace('b', '', q.nom + (q.k === D.yo ? ' (tú)' : '')); n.style.color = color(q, l); li.append(n, hace('span', '', D.papeles.find(p => p.v === q.v)?.nom || '?'), hace('i', '', q.bot ? 'ordenador' : q.listo ? 'listo' : q.carga === false ? 'cargando' : 'eligiendo'));
   if (D.host && !q.bot && q.k !== D.yo) { const x = hace('button', 'sl-echa', '×'); x.title = 'Sacar a ' + q.nom; x.setAttribute('aria-label', x.title); x.onclick = () => D.echa(q.k); li.append(x) } return li }));
  const foc = papeles.contains(document.activeElement) ? document.activeElement.dataset.v : null;
- papeles.replaceChildren(...D.papeles.map(p => { const suyos = l.filter(q => q.v === p.v && !q.bot), mio = yo?.v === p.v, lleno = !mio && suyos.length >= p.max, b = hace('button', 'sl-papel' + (mio ? ' mio' : '') + (p.v === 'g' ? ' guardia' : '')); b.dataset.v = p.v; b.disabled = lleno || p.fijo && !mio; b.setAttribute('aria-pressed', mio);
-  if (p.v !== 'g') { const f = hace('i', 'sl-cara'); try { f.style.backgroundImage = `url(${retrato(p.nom)})` } catch {} b.append(f) }
-  b.append(hace('b', '', p.nom + (p.max > 1 ? ` ${l.filter(q => q.v === p.v).length}/${p.max}` : '')), hace('small', '', p.sub), hace('em', '', suyos.length ? suyos.map(q => q.k === D.yo ? 'tú' : q.nom).join(', ') : l.some(q => q.v === p.v) ? 'ordenador' : 'libre')); b.onclick = () => { if (!mio) D.elige(p.v) }; return b }));
+ papeles.replaceChildren(...D.papeles.map(p => { const suyos = l.filter(q => q.v === p.v && !q.bot), mio = yo?.v === p.v, lleno = !mio && (suyos.length >= p.max || esG(p.v) && !esG(yo?.v) && l.filter(q => esG(q.v) && !q.bot).length >= p.max), b = hace('button', 'sl-papel' + (mio ? ' mio' : '') + (p.v === 'g' ? ' guardia' : p.img ? ' clase' : '')); b.dataset.v = p.v; b.disabled = lleno || p.fijo && !mio; b.setAttribute('aria-pressed', mio);
+  if (p.img) { const f = hace('i', 'sl-cara sl-cosa'); f.style.backgroundImage = `url(${p.img})`; b.append(f) } else if (p.v !== 'g') { const f = hace('i', 'sl-cara'); try { f.style.backgroundImage = `url(${retrato(p.nom)})` } catch {} b.append(f) }
+  b.append(hace('b', '', p.nom + (p.max > 1 && !p.img ? ` ${l.filter(q => q.v === p.v).length}/${p.max}` : '')), hace('small', '', p.sub), hace('em', '', suyos.length ? suyos.map(q => q.k === D.yo ? 'tú' : q.nom).join(', ') : l.some(q => q.v === p.v) ? 'ordenador' : 'libre')); b.onclick = () => { if (!mio) D.elige(p.v) }; return b }));
  if (foc) papeles.querySelector(`[data-v="${foc}"]`)?.focus();
  const m = []; if (D.host && D.bots) for (const [que, nom, max] of D.bots.filas) { const f = hace('div', 'sl-bots'), n = D.bots.lee(que), pone = (s, v, si) => { const b = hace('button', '', s); b.disabled = !si; b.setAttribute('aria-label', `${nom} del ordenador: ${v}`); b.onclick = () => D.bots.pon(que, v); return b }; f.append(hace('span', '', 'Bots: ' + nom.toLowerCase()), pone('−', n - 1, n > 0), hace('b', '', n), pone('+', n + 1, n < max)); m.push(f) }
  const faltan = reales.filter(q => !q.listo && q.k !== D.yo).length, pie = hace('div', 'sl-pie'), fuera = hace('button', 'sl-salir', 'Salir'), va = hace('button', 'sl-va'); fuera.onclick = () => D.sal();
@@ -36,16 +36,16 @@ function pinta() {
 
 /* cada uno entra andando por su lado y se queda en su sitio; si cambia de papel, sale otro */
 function coloca(dt) {
- const l = D.gente().filter(q => q.v != null), gs = l.filter(q => q.v === 'g'), ps = l.filter(q => q.v !== 'g'), n = l.length, paso = Math.min(1.12, 5.2 / Math.max(1, n)), hueco = gs.length && ps.length ? .45 : 0, ancho = (n - 1) * paso + hueco, vivos = new Set(); let cola = 0;
- [...gs, ...ps].forEach((q, i) => { const id = q.k + ':' + q.v, x = -ancho / 2 + i * paso + (q.v === 'g' ? 0 : hueco); vivos.add(id); let f = figuras.get(id); if (!f) figuras.set(id, f = { x: t < .3 ? x : (q.v === 'g' ? -1 : 1) * (4.7 + cola++ * .95), giro: 0, fase: i * 1.7 % 6 });
+ const l = D.gente().filter(q => q.v != null), gs = l.filter(q => esG(q.v)), ps = l.filter(q => !esG(q.v)), n = l.length, paso = Math.min(1.12, 5.2 / Math.max(1, n)), hueco = gs.length && ps.length ? .45 : 0, ancho = (n - 1) * paso + hueco, vivos = new Set(); let cola = 0;
+ [...gs, ...ps].forEach((q, i) => { const id = q.k + ':' + (esG(q.v) ? 'g' : q.v), x = -ancho / 2 + i * paso + (esG(q.v) ? 0 : hueco); vivos.add(id); let f = figuras.get(id); if (!f) figuras.set(id, f = { x: t < .3 ? x : (esG(q.v) ? -1 : 1) * (4.7 + cola++ * .95), giro: 0, fase: i * 1.7 % 6 });
   const d = x - f.x, v = Math.min(Math.abs(d), dt * 1.9); f.x += Math.sign(d) * v; f.anda = Math.abs(d) > .03; f.giro += ((f.anda ? Math.sign(d) * 1.25 : -x * .1) - f.giro) * Math.min(1, dt * 7); f.q = q; f.z = .7 - Math.abs(x) * .1; f.i = gs.indexOf(q) });
  for (const k of figuras.keys()) if (!vivos.has(k)) figuras.delete(k); return l;
 }
 function ciclo(dt) { // true: este fotograma es de la sala de espera
  if (!D) return false; dt = Math.min(dt, .1); t += dt; const l = coloca(dt), en = [...figuras.values()];
- const quienes = en.filter(f => f.q.v !== 'g' || window.MODELOS?.Guardia).map(f => f.q.v === 'g' ? { nombre: 'Guardia', x: f.x, z: f.z, yaw: f.giro, anim: f.anda ? 'andar' : 'quieto', v: 1.7, fase: f.fase, tono: TONOS[f.i % 4] || undefined } : { nombre: PANAS[f.q.v].nombre, x: f.x, z: f.z, yaw: f.giro, anim: f.anda ? 'andar' : 'espera', v: 2, fase: f.fase });
+ const quienes = en.filter(f => !esG(f.q.v) || window.MODELOS?.Guardia).map(f => esG(f.q.v) ? { nombre: 'Guardia', x: f.x, z: f.z, yaw: f.giro, anim: f.anda ? 'andar' : 'quieto', v: 1.7, fase: f.fase, tono: TONOS[f.i % 4] || undefined } : { nombre: PANAS[f.q.v].nombre, x: f.x, z: f.z, yaw: f.giro, anim: f.anda ? 'andar' : 'espera', v: 2, fase: f.fase });
  const sx = calma ? 0 : Math.sin(t * .23) * .12; O3D.salaViva(quienes, 8, t, LUZ[8], g, { x: sx, y: 1.5, z: 4.35, yaw: sx * .22, alza: -.075 + (calma ? 0 : Math.sin(t * .31) * .006) }); grano(.05); vineta(.55);
- for (const f of en) { const [x, y, w] = O3D.enPantalla2(f.x, f.q.v === 'g' ? 1.86 : f.q.v === 3 ? 1.75 : 1.98, f.z); if (w < .3) continue; g.font = "15px 'VT323',Consolas,monospace"; const an = Math.max(46, g.measureText(f.q.nom).width) + 10; g.fillStyle = '#020805b8'; g.fillRect(x - an / 2, y - 22, an, 26); const pon = (s, b, tam, c) => { g.font = tam + "px 'VT323',Consolas,monospace"; g.textAlign = 'center'; g.fillStyle = '#000d'; g.fillText(s, x + 1, b + 1); g.fillStyle = c; g.fillText(s, x, b) };
+ for (const f of en) { const [x, y, w] = O3D.enPantalla2(f.x, esG(f.q.v) ? 1.86 : f.q.v === 3 ? 1.75 : 1.98, f.z); if (w < .3) continue; g.font = "15px 'VT323',Consolas,monospace"; const an = Math.max(46, g.measureText(f.q.nom).width) + 10; g.fillStyle = '#020805b8'; g.fillRect(x - an / 2, y - 22, an, 26); const pon = (s, b, tam, c) => { g.font = tam + "px 'VT323',Consolas,monospace"; g.textAlign = 'center'; g.fillStyle = '#000d'; g.fillText(s, x + 1, b + 1); g.fillStyle = c; g.fillText(s, x, b) };
   pon(f.q.nom, y - 9, 15, color(f.q, l)); pon(f.q.bot ? 'ordenador' : f.q.listo ? 'LISTO' : f.q.carga === false ? 'cargando...' : 'eligiendo...', y + 1, 11, f.q.listo && !f.q.bot ? '#eafff0' : '#7fa08a') }
  return true;
 }
