@@ -85,7 +85,7 @@ function sala(K, o) {
    pinta(caja(an, .02, largo, 0), SUELO, T(0, -.01, z0 + largo / 2));
    if (dentro && (id > 10 || MUNDO.huecos(id, 'n').length)) pinta(MUNDO.muro(K, -an / 2, an / 2, ALTO, id > 10 ? [[0, .53, 2.26]] : MUNDO.huecos(id, 'n')), FONDO, T(0, 0, z0)); else pinta(caja(an, ALTO, .02, 0), FONDO, T(0, ALTO / 2, z0 - .01)); // por dentro, el hueco que da a la oficina
    if (dentro) K.taller.lados(LADO, borde, z0, id); else for (const s of [-1, 1]) for (let i = 0; i < tramos; i++) pinta(caja(7.4, ALTO, .02, 0), LADO, M(T(s * (borde + .01), ALTO / 2, z0 + S + i * 7.4), RY(-s * PI / 2)));
-   if (HOJAS) pinta(HOJAS, TX.hoja, YO);
+   if (HOJAS) pinta(HOJAS, DETALLES.folios(), YO, { corte: .4 });
    o.cuarto?.(plano, dentro, t, k);
    if (dentro) cierre(LADO, an, largo, z0, id);
   }
@@ -177,11 +177,11 @@ const fabrica = K => sala(K, {
  muebles() {
   const { prop, M, T, RY, S3 } = K;
   prop('sa_caldera', M(T(-3.3, 0, -.6), RY(.35)), CALDERA); prop('sa_caldera', M(T(3.3, 0, -.6), RY(-.35)), CALDERA);
-  for (const x of [-1.6, 1.6]) prop('sa_maquina', M(T(x, 0, -.85), S3(x < 0 ? -1 : 1, 1, 1)), CHAPA);
-  for (const x of [-2.35, -.5, .5, 2.35]) prop('sa_bajante', T(x, 1.8, -1.1), CHAPA);
+  for (const x of [-1.53, 1.53]) prop('sa_maquina', M(T(x, 0, -.85), S3(x < 0 ? -1 : 1, 1, 1)), CHAPA);
+  for (const x of [-2.5, -.42, .42, 2.5]) prop('sa_bajante', T(x, 1.8, -1.1), CHAPA);
   silla(K, -3.7, 1.3, .8); cascotes(K, [[60, 470, .5, 1], [1150, 480, .5, 2], [1240, 470, .45]]);
  },
- cuarto(plano, dentro, t) { plano(tele(K, ['PRESION  ALTA', 'HUMO  97 %', 'SALIDA  CERRADA']), -1.6, 1.02, -.488, .72, .47, 0, { emite: 1.5 }); plano(tele(K, ['TURNO  NOCHE', 'OPERARIOS  5', 'SALIERON  0']), 1.6, 1.02, -.488, .72, .47, 0, { emite: 1.5 }) }
+ cuarto(plano, dentro, t) { plano(tele(K, ['PRESION  ALTA', 'HUMO  97 %', 'SALIDA  CERRADA']), -1.53, 1.02, -.488, .72, .47, 0, { emite: 1.5 }); plano(tele(K, ['TURNO  NOCHE', 'OPERARIOS  5', 'SALIERON  0']), 1.53, 1.02, -.488, .72, .47, 0, { emite: 1.5 }) }
 });
 
 /* 7 · RUINAS */
@@ -201,7 +201,7 @@ const ruinas = K => sala(K, {
  cajas: [[-3.3, -.8, .36, .36], [-1.7, -.8, .36, .36], [1.6, -.8, .36, .36], [3.2, -.8, .36, .36], [.1, -.4, .85, .4], [-2.5, -.35, .75, .3], [2.4, -.35, .75, .3], [3.55, 1.3, .4, .42]],
  muebles() {
   const { prop, M, T, RY, RZ, S3 } = K;
-  prop('sa_columna_alta', M(T(-3.3, 0, -.8), S3(1, 1.1, 1)), PIEDRA); prop('sa_columna_media', T(-1.7, 0, -.8), PIEDRA); prop('sa_columna_alta', M(T(1.6, 0, -.8), RY(2), S3(1, .88, 1)), PIEDRA); prop('sa_columna_baja', T(3.2, 0, -.8), PIEDRA);
+  prop('sa_columna_alta', M(T(-3.3, 0, -.7), S3(1, 1.1, 1)), PIEDRA); prop('sa_columna_media', T(-1.7, 0, -.8), PIEDRA); prop('sa_columna_alta', M(T(1.6, 0, -.8), RY(2), S3(1, .88, 1)), PIEDRA); prop('sa_columna_baja', T(3.2, 0, -.8), PIEDRA);
   prop('sa_fuste_caido', M(T(.1, 0, -.4), RY(.25)), PIEDRA); prop('sa_tablones', M(T(.5, 1.7, -1.27), RZ(.04)), VIEJA);
   for (const [x, z, s, a] of [[-3.9, -.1, .9, .4], [-3.0, .05, .8, 2.9], [-2.3, -.35, 1, .1], [-1.2, -.1, .85, 3.3], [-.4, .1, .7, .3], [.75, .05, .75, 2.8], [2.35, -.3, 1, .2], [3.7, -.2, .9, 3]]) prop('sa_escombros', M(T(x, 0, z), RY(a), S3(s, s, s)), PIEDRA);
   cascotes(K, [[985, 532, .24, 1], [1005, 655, .22, 2], [1118, 620, .2, 3], [1240, 632, .24], [60, 505, .5, 1], [175, 525, .22, 4], [728, 675, .13, 1], [40, 598, .2, 2]]);
@@ -218,7 +218,7 @@ const estudio = K => sala(K, {
  muebles(sombra) {
   const { prop, M, T, RY, S3 } = K;
   prop('sa_mesa_taller', M(T(-2.4, 0, -.7), S3(.655, 1, 1)), VIEJA);
-  prop('of_monitor', M(T(-2.78, 1.17, -.42), RY(.12), S3(1.3, 1.3, 1.3)), CHAPA); prop('of_monitor', M(T(-2.04, 1.11, -.42), RY(-.06), S3(1.06, 1.06, 1.06)), CHAPA);
+  prop('of_monitor', M(T(-2.78, 1.225, -.42), RY(.12), S3(1.3, 1.3, 1.3)), CHAPA); prop('of_monitor', M(T(-2.04, 1.165, -.42), RY(-.06), S3(1.06, 1.06, 1.06)), CHAPA);
   prop('sa_foco_estudio', M(T(1.5, 0, -.55), RY(-.12))); prop('sa_foco_estudio', M(T(3.3, 0, -.55), RY(-.38))); prop('sa_camara_tv', M(T(2.4, 0, -.45), RY(-.22)), CHAPA);
   silla(K, -3.7, 1.3, .8); cascotes(K, [[60, 470, .4, 1], [1200, 510, .35, 2], [1130, 430, .4]]);
   if (sombra) return;
@@ -317,7 +317,7 @@ function cementerio(K) {
   cuarto(dentro) {
    pinta(BOVEDA, CIELO, YO, { tono: [.02, .02, .02], emite: 4200 }); pinta(caja(40, .02, 40, 0), LEJOS, T(0, -.12, 0)); pinta(SUELO, TIERRA, YO);
    pinta(caja(1.25, 1.25, .001, 0), LUNA, M(T(1.62, 2.75, -8.4), RX(-.2)), { emite: 1.7, corte: .5 });
-   for (const [x, z, n, s, g, tuerce] of TUMBAS) { const [w, h] = LETRAS[n - 1]; if (n !== 3) pinta(caja(w * .82, w * .5, .014, 0), RIP, M(T(x, -.02, z), RY(tuerce), RZ(g), RX(-Math.abs(g) * .5), S3(s, s, s), T(0, h * .58, .08)), { corte: .5 }) }
+   for (const [x, z, n, s, g, tuerce] of TUMBAS) { const [w, h] = LETRAS[n - 1]; if (n !== 3 && K.baja && !K.ojo) pinta(caja(w * .82, w * .5, .014, 0), RIP, M(T(x, -.02, z), RY(tuerce), RZ(g), RX(-Math.abs(g) * .5), S3(s, s, s), T(0, h * .58, .08)), { corte: .5 }) }
    if (dentro) for (const s of [-1, 1]) for (const z of [1.7, 3.6]) prop('sa_columna_baja', M(T(s * 7.5, -.02, z), RY(z)), PIEDRA); // los pilares de cada puerta
    if (dentro) for (const [x, z, a] of ALREDEDOR) prop('sa_verja', M(T(x, 0, z), RY(a)), HIERRO);
   }

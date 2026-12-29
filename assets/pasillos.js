@@ -33,8 +33,14 @@ const TEMAS = {
 /* medio largo, medio fondo y separación de la pared de cada cosa */
 const TAM = { taquillas: [.62, .2], banco: [.7, .2], cubo_fregona: [.25, .22, .34], expendedora: [.46, .35], carton: [.36, .31], columna_media: [.36, .36], columna_baja: [.36, .36], columna_alta: [.36, .36], escombros: [.7, .3],
  estanteria1: [.8, .24], estanteria2: [.8, .24], maquina: [.62, .36], bajante: [.19, .19], silla: [.22, .24], foco_estudio: [.3, .3, .36], camara_tv: [.3, .3, .42], lapida1: [.38, .2], lapida2: [.42, .2], lapida3: [.35, .2], pupitre: [.5, .3], fuste_caido: [.85, .27], papelera: [.17, .17], techo_caido: [.75, .45], tele_rota: [.32, .3], silla_ruedas: [.42, .42], caida: [.95, .62], mesa_comedor: [1.1, .66], lavadora: [.36, .36], generador: [.92, .5], caldera: [.8, .8], armario: [.66, .33], bidon: [.18, .1], cama: [1.02, .5], mesilla: [.23, .2], inodoro: [.21, .34], lavabo: [.29, .22], sofa: [.93, .41], maceta: [.2, .2], mostrador: [1.12, .32], carrito: [.55, .26], mesa_taller: [1.32, .44], herramientas: [.29, .14] };
-const COLGADO = { cuadro_luz: .01, rejilla: .01, tablon: .01, tubos_pared: .01, conducto: .3, reloj: .04, altavoz: .1, cables: .06, tuberia: .16, tablones: .04, of_extintor: .07, of_radiador: .1, of_espuma: .06, riel: .1, tubo_roto: .01, boquete: .01, cuadro: .002, aplique: .002, espejo: .002, armarito: .002 };
-const TONO = { carton: CARTON, taquillas: { tono: [.55, .6, .56] }, banco: HOJA, silla: HOJA, pupitre: HOJA, cables: GOMA, tuberia: HIERRO, puntal: TRONCO, raices: { tono: [.42, .34, .28] }, tablones: HOJA, escombros: PIEDRA, columna_media: PIEDRA, columna_baja: PIEDRA, columna_alta: PIEDRA, fuste_caido: PIEDRA, lapida1: PIEDRA, lapida2: PIEDRA, lapida3: PIEDRA, conducto: { tono: [.5, .5, .5] }, tubos_pared: CHAPA, estanteria1: CHAPA, estanteria2: CHAPA, expendedora: { tono: [.7, .55, .52] }, of_espuma: { tono: [.3, .32, .38] }, brazo_colgado: CHAPA, bajante: CHAPA, maquina: CHAPA, tablon: { tono: [.75, .68, .6] }, techo_caido: PIEDRA, silla_ruedas: HIERRO, tubo_roto: HIERRO, tele_rota: CHAPA, cuadro_luz: { tono: [.36, .38, .36] }, cristales: { tono: [.7, .8, .78] }, boquete: { tono: [.42, .38, .34] }, fluor_roto: CHAPA, armario: { tono: [.5, .4, .34] }, lavadora: { tono: [.62, .64, .62] }, generador: { tono: [.6, .56, .5] }, mesa_comedor: { tono: [.6, .56, .5] }, sabana: { tono: [.5, .47, .42] }, caldera: { tono: [.55, .4, .32] }, cama: { tono: [.5, .46, .42] }, mesilla: { tono: [.6, .5, .43] }, inodoro: { tono: [.62, .6, .54] }, lavabo: { tono: [.62, .6, .54] }, sofa: { tono: [.62, .5, .44] }, mostrador: { tono: [.62, .48, .38] }, mesa_taller: HOJA, cuadro: { tono: [.36, .32, .26] }, aplique: { tono: [.66, .56, .42] }, carrito: { tono: [.66, .62, .56] }, maceta: { tono: [.66, .56, .46] }, herramientas: { tono: [.62, .5, .46] }, armarito: { tono: [.66, .64, .58] } };
+const COLGADO = { cuadro_luz: .01, rejilla: .01, tablon: .01, tubos_pared: .01, conducto: .4, reloj: .04, altavoz: .1, cables: .06, tuberia: .16, tablones: .04, of_extintor: .07, of_radiador: .1, of_espuma: .06, riel: .1, tubo_roto: .01, boquete: .01, cuadro: .002, aplique: .002, espejo: .002, armarito: .002 };
+/* solo a la vista: lo que se metía en otra cosa se aparta unos centímetros. Lo que estorba al andar y los escondites no cambian.
+ [cosa, cuál (función o número de orden), {d: a lo largo, l: a lo ancho, giro, x: escala a lo largo}] */
+const RETOQUE = {
+ zl: [['lavadora', o => Math.abs(o.lat || 0) === .37, { giro: Math.PI }]], za: [['estanteria1', o => o.lat === -.6, { d: -.25, x: .68 }], ['estanteria2', o => o.lat === -.6, { d: .25, x: .68 }], ['carton', o => o.lat === 2.2, { d: .12, l: .16 }]],
+ cons: [['of_extintor', 0, { d: .42 }]], h9b: [['sofa', 0, { d: -.3 }]], h10b: [['sofa', 0, { d: -.3 }]], 'p3-8': [['maceta', 0, { d: .07, l: -.09 }], ['maceta', 1, { d: .1 }]], zc: [['maceta', 0, { d: .16 }]], 'h-lav2': [['herramientas', 0, { d: -.1 }]], limp: [['herramientas', 0, { d: -.03, l: -.05 }]], 'h-alm': [['conducto', 0, { d: -.35 }], ['conducto', 1, { d: .3 }]]
+}, retoca = (id, que, n, o) => RETOQUE[id]?.find(([q, cual]) => q === que && (typeof cual === 'function' ? cual(o) : cual === n))?.[2];
+const TONO = { of_extintor: { tono: [.74, .6, .54] }, carton: CARTON, taquillas: { tono: [.55, .6, .56] }, banco: HOJA, silla: HOJA, pupitre: HOJA, cables: GOMA, tuberia: HIERRO, puntal: TRONCO, raices: { tono: [.42, .34, .28] }, tablones: HOJA, escombros: PIEDRA, columna_media: PIEDRA, columna_baja: PIEDRA, columna_alta: PIEDRA, fuste_caido: PIEDRA, lapida1: PIEDRA, lapida2: PIEDRA, lapida3: PIEDRA, conducto: { tono: [.5, .5, .5] }, tubos_pared: CHAPA, estanteria1: CHAPA, estanteria2: CHAPA, expendedora: { tono: [.7, .55, .52] }, of_espuma: { tono: [.3, .32, .38] }, brazo_colgado: CHAPA, bajante: CHAPA, maquina: CHAPA, tablon: { tono: [.75, .68, .6] }, techo_caido: PIEDRA, silla_ruedas: HIERRO, tubo_roto: HIERRO, tele_rota: CHAPA, cuadro_luz: { tono: [.36, .38, .36] }, cristales: { tono: [.7, .8, .78] }, boquete: { tono: [.42, .38, .34] }, fluor_roto: CHAPA, armario: { tono: [.5, .4, .34] }, lavadora: { tono: [.62, .64, .62] }, generador: { tono: [.6, .56, .5] }, mesa_comedor: { tono: [.6, .56, .5] }, sabana: { tono: [.5, .47, .42] }, caldera: { tono: [.55, .4, .32] }, cama: { tono: [.5, .46, .42] }, mesilla: { tono: [.6, .5, .43] }, inodoro: { tono: [.62, .6, .54] }, lavabo: { tono: [.62, .6, .54] }, sofa: { tono: [.62, .5, .44] }, mostrador: { tono: [.62, .48, .38] }, mesa_taller: HOJA, cuadro: { tono: [.36, .32, .26] }, aplique: { tono: [.66, .56, .42] }, carrito: { tono: [.66, .62, .56] }, maceta: { tono: [.66, .56, .46] }, bidon: { tono: [.68, .52, .46] }, herramientas: { tono: [.62, .5, .46] }, armarito: { tono: [.66, .64, .58] } };
 
 /* LA PLANTA: dónde está cada sala en el edificio, en metros, con la silla del guardia en (0,0) y el norte hacia -z.
  Los pasillos se calculan a partir de aquí para que todo encaje: si se da una vuelta entera, se vuelve al mismo sitio.
@@ -320,7 +326,7 @@ const barro = K => K.textura(K.lz(...(K.baja ? [512, 512] : [1024, 1024]), (x, w
 }));
 
 function suelo(K, P, tipo) {
- const { textura, lz, dado } = K, { baldosas, mancha, charco, horma } = K.taller, [x0, x1, z0, z1] = P.caja, e = 227, A = P.A, W = (x1 - x0) * e, H = (z1 - z0) * e, q = Math.min(K.baja ? .34 : .62, 3800 / W, 3800 / H);
+ const { textura, lz, dado } = K, { baldosas, mancha, charco, horma } = K.taller, [x0, x1, z0, z1] = P.caja, e = 227, A = P.A, W = (x1 - x0) * e, H = (z1 - z0) * e, q = Math.min(K.baja ? .34 : P.anexo ? 1.1 : P.zona ? .62 : .8, 3800 / W, 3800 / H);
  return textura(lz(W * q | 0, H * q | 0, x => {
   x.scale(q, q); const r = dado('suelo' + P.id), X = v => (v - x0) * e, Z = v => (v - z0) * e, pt = (i, d, l) => { const [a, b] = P.en(i, d, l); return [X(a), Z(b)] };
   if (tipo === 'chapa') { x.fillStyle = '#6a6e70'; x.fillRect(0, 0, W, H); for (let i = 0; i < W * H / 2500; i++) { x.fillStyle = r() < .6 ? '#1a1c1e33' : '#a8b0b422'; x.fillRect(r() * W, r() * H, 2 + r() * 40, 1 + r() * 2) } for (let i = 0; i < W * H / 26000; i++) mancha(x, r() * W, r() * H, 12 + r() * 50, i % 2 ? '#3a1c0a66' : '#0c0c0c77') }
@@ -355,7 +361,12 @@ const RETRATOS = [
  { pelo: 'calvo', cana: 1, fondo: ['#23302c', '#070a09'], ropa: 'cuello', boca: 'colmillos', s: 1.08, viejo: 1 }, // el que no duerme
  { pelo: 'corto', cana: 1, fondo: ['#2c3440', '#080a0e'], ropa: 'traje', boca: 'risa', s: .84 }, // el niño
  { pelo: 'gorra', cana: 0, fondo: ['#33301c', '#0b0a06'], ropa: 'guardia', boca: 'sangre', s: 1, cuello: 1 }, // el guardia de antes
- { pelo: 'largo', cana: 1, fondo: ['#2e1c2c', '#0a060a'], ropa: 'vestido', boca: 'colmillos', s: .96, duerme: 1 } // solo abre los ojos cuando no la miras de frente
+ { pelo: 'largo', cana: 1, fondo: ['#2e1c2c', '#0a060a'], ropa: 'vestido', boca: 'colmillos', s: .96, duerme: 1 }, // solo abre los ojos cuando no la miras de frente
+ { pelo: 'corto', cana: 0, fondo: ['#3a2c18', '#0c0905'], ropa: 'traje', boca: 'colmillos', s: .97 }, { pelo: 'mono', cana: 1, fondo: ['#1c2c34', '#06090b'], ropa: 'vestido', boca: 'risa', s: 1.03, viejo: 1 },
+ { pelo: 'calvo', cana: 0, fondo: ['#34201c', '#0a0605'], ropa: 'traje', boca: 'sangre', s: 1.05 }, { pelo: 'largo', cana: 0, fondo: ['#2c3420', '#090b06'], ropa: 'vestido', boca: 'sangre', s: .93 },
+ { pelo: 'gorra', cana: 1, fondo: ['#20283a', '#06080c'], ropa: 'guardia', boca: 'risa', s: 1.04, viejo: 1 }, { pelo: 'largo', cana: 1, fondo: ['#401814', '#0e0504'], ropa: 'cuello', boca: 'risa', s: 1.02, viejo: 1 },
+ { pelo: 'mono', cana: 0, fondo: ['#33342c', '#0a0b08'], ropa: 'cuello', boca: 'colmillos', s: .98 }, { pelo: 'corto', cana: 1, fondo: ['#2a1c34', '#08060b'], ropa: 'traje', boca: 'sangre', s: 1, cuello: 1, viejo: 1 },
+ { pelo: 'corto', cana: 0, fondo: ['#1c3028', '#050a08'], ropa: 'cuello', boca: 'risa', s: .82 }, { pelo: 'mono', cana: 1, fondo: ['#3a3024', '#0c0a07'], ropa: 'vestido', boca: 'colmillos', s: .95, velo: 1, duerme: 1 }
 ];
 const LW = 512, LH = 686, MPX = .47 / LW, OJO = [36, 21, 8]; // separación, medio ancho y medio alto del ojo, en píxeles del lienzo
 function retrato(K, n) { return SALAS3D.comunes.una('retrato' + n, () => {
@@ -441,9 +452,9 @@ function hacer(P) { return K => {
  const PRECIO = C.una('precio', () => textura(lz(290, 132, (x, W, H) => { x.fillStyle = '#020a05'; x.fillRect(0, 0, W, H); x.fillStyle = '#6dffa0'; x.font = "64px 'VT323',monospace"; x.textAlign = 'center'; x.fillText('1 MONEDA', W / 2, 86); x.fillStyle = '#0006'; for (let y = 0; y < H; y += 6) x.fillRect(0, y, W, 2) })));
  const AZOGUE = C.una('azogue', () => textura(lz(256, 340, (x, W, H) => { const d = x.createLinearGradient(0, 0, W, H); d.addColorStop(0, '#3a4244'); d.addColorStop(.5, '#6a7678'); d.addColorStop(1, '#23292b'); x.fillStyle = d; x.fillRect(0, 0, W, H); const r = dado('azogue'); for (let i = 0; i < 80; i++) { const a = r() < .5; K.taller.mancha(x, a ? r() * W : (r() < .5 ? 0 : W), a ? (r() < .5 ? 0 : H) : r() * H, 8 + r() * 46, '#0c0a08cc') } x.strokeStyle = '#0a0c0ccc'; for (let i = 0; i < 11; i++) { let a = i * .57, px = 150, py = 130; x.lineWidth = 1.6; x.beginPath(); x.moveTo(px, py); for (let k = 0; k < 14; k++) { px += Math.cos(a) * 18; py += Math.sin(a) * 18; a += (r() - .5) * .4; x.lineTo(px, py) } x.stroke() } })));
  /* cada cosa, ya en su sitio */
- const COSAS = P.cosas.map(([que, i, d, s, o = {}]) => {
-  const e = P.ejes[i], k = o.esc || 1, t = TAM[que], sep = o.sep ?? (que in COLGADO ? COLGADO[que] : t ? (t[2] || t[1] + .02) * k : .02), [x, z] = P.en(i, d, o.lat ?? s * (A - sep));
-  return { que, o, s, k, m: M(T(x, o.y || 0, z), RY((s ? Math.atan2(-s * e.q[0], -s * e.q[1]) : e.h) + (o.giro || 0)), S3(k, k, k)) };
+ const ORDEN = {}, COSAS = P.cosas.map(([que, i, d, s, o = {}]) => {
+  const e = P.ejes[i], k = o.esc || 1, t = TAM[que], sep = o.sep ?? (que in COLGADO ? COLGADO[que] : t ? (t[2] || t[1] + .02) * k : .02), v = retoca(P.id, que, ORDEN[que] = (ORDEN[que] ?? -1) + 1, o) || {}, [x, z] = P.en(i, d + (v.d || 0), (o.lat ?? s * (A - sep)) + (v.l || 0));
+  return { que, o, s, k, m: M(T(x, o.y || 0, z), RY((s ? Math.atan2(-s * e.q[0], -s * e.q[1]) : e.h) + (o.giro || 0) + (v.giro || 0)), S3(k * (v.x || 1), k, k)) };
  });
  const HUECO = C.una('boquete', () => textura(lz(K.baja ? 256 : 640, K.baja ? 224 : 560, (x, w0, h0) => { // la pared reventada, con los ladrillos al aire y negro detrás
   const W = 640, H = 560, r = dado('boquete'), forma = (k, s) => { x.beginPath(); for (let i = 0; i <= 60; i++) { const a = i / 60 * 6.283, q = k * (1 + .13 * Math.sin(a * 3 + s) + .09 * Math.sin(a * 7 + 2) + .06 * Math.sin(a * 13 + s)); x.lineTo(W / 2 + Math.cos(a) * 270 * q, H / 2 + Math.sin(a) * 228 * q) } x.closePath() }; x.scale(w0 / W, h0 / H);
@@ -466,6 +477,9 @@ function hacer(P) { return K => {
    if (q < cuanta) { const tipo = [0, 0, 1, 2][r() * 4 | 0], w = [1.5, .95, 1.6][tipo] * (.85 + r() * .4), y = [1.25, 1.15, 1.5][tipo] + (r() - .5) * .3; CALCAS.push([sangre(tipo, r() * 3 | 0), w, w * 1.25, M(B.m, T(u, y - w * .1, .006), S3(lado, 1, 1))]); if (tipo !== 1 && r() < .75) CALCAS.push([sangre(3, r() * 2 | 0), w * .75, w * .9, M(B.m, T(u, .007, .22 + w * .14), RX(-PI / 2), RZ(r() * 6))]); u += w * .7 }
    else if (agua && q < .9) { const w = .7 + r() * .9; CALCAS.push([humedad(r() * 3 | 0), w, w * 1.9, M(B.m, T(u, ALTO - w * .95, .004), S3(lado, 1, 1)), { tono: [.62, .5, .36], fuerza: .8, veces: 2 }]) } }
   P.ejes.forEach((e, i) => { for (let d = 1.2; d < e.L - 1; d += 2.6 + r() * 3) { if (r() < .55) continue; const [x, z] = P.en(i, d, (r() - .5) * (P.A * 1.1)), t4 = r() < .5; CALCAS.push([sangre(t4 ? 4 : 3, r() * 2 | 0), t4 ? .9 : .55 + r() * .5, t4 ? 1.7 : .7 + r() * .4, M(T(x, .0075 + CALCAS.length * .0002, z), RY(r() * 6.28), RX(-PI / 2))]) } }) }
+ for (const { que, o, m, k } of COSAS) if (!o.y && (que === 'bidon' || que === 'generador')) { const g = que === 'bidon'; CALCAS.push([DETALLES.cerco(que), g ? .62 : 2.5, g ? .62 : 1.7, M(m, T(0, .0062 + CALCAS.length * .0002, g ? .03 : .16), RX(-PI / 2)), { tono: g ? [.42, .3, .2] : [.3, .26, .22], fuerza: .75, veces: 2 }]) } // el cerco de lo que gotea
+ if (!TUNEL && !P.ducto && !P.escalera && Q.suelo !== 'tablas') { const r = K.dado('botas' + P.id); P.ejes.forEach((e, i) => { for (let d = 1 + r(); d < e.L - .8; d += 1.6 + r() * 2.4) { const [x, z] = P.en(i, d, (r() - .5) * P.A * .9); CALCAS.push([DETALLES.cerco('botas'), .95, .95, M(T(x, .0066 + CALCAS.length * .0002, z), RY(e.h + (r() < .5 ? 0 : PI) + (r() - .5) * .4), RX(-PI / 2)), { tono: [.55, .5, .44], fuerza: .55, veces: 1, cerca: 1 }]) } }) }
+ const ROCES = P.ducto ? null : DETALLES.superficie(P, K, BANDAS), SUYO = DETALLES.sala(P, K, () => DETALLES.cuelgaEn(K, P, BANDAS, PUNTAS, COSAS, ALTO)); // carteles, baldas y cables propios de esta sala
  const [lx, lz2] = P.en(P.lampara[0], P.lampara[1]);
  const falla = (t, i) => { const w = Math.sin(t * (1.3 + i * .4) + i * 9) * Math.sin(t * .57 + i); return w > .55 ? (Math.sin(t * 61) > 0 ? .25 : .9) : 1 };
  const chispa = (t, i) => { const u = (t + i * 1.7) % 5.3; return u < .5 && Math.sin(t * 83) > .2 ? 1.4 : 0 }; // el roto solo da luz cuando chisporrotea
@@ -491,7 +505,7 @@ function hacer(P) { return K => {
     else if (que === 'boquete') prop('sa_escombros', M(m, T(0, -(o.y || 0) / (o.esc || 1), .2), S3(.5, .5, .55)), PIEDRA);
     else if (que !== 'cartel' && que !== 'rotulo' && que !== 'espejo') { prop(nombre(que), m, TONO[que]); hojasDe(K, que, m, o.q || o.cofre, TONO[que]) }
    }
-   if (sombra) return;
+   SUYO?.muebles(); if (sombra) return;
    for (const f of FOCOS) if (P.tema !== 'tunel') f.roto ? prop('sa_fluor_roto', M(f.m, T(0, .17, 0)), TONO.fluor_roto) : prop('of_fluorescente', f.m);
    if (!baja) for (const { m, a, b } of BANDAS) if (!P.ducto) prop('sa_telaranas', M(m, T(a + .02, ALTO - .25, .02)));
   },
@@ -510,14 +524,15 @@ function hacer(P) { return K => {
    }
    for (const { m, huecos } of PUNTAS) { const M0 = M(T(m.x, 0, m.z), RY(m.a)); pinta(muro(K, -A, A, ALTO, huecos, -A, REP), PARED, M0); if (P.zona) pinta(caja(2 * A, .12, .1, 1.2), TX.pared, M(M0, T(0, ALTO - .06, .05)), { tono: [.5, .5, .48] }) }
    if (P.ducto) for (const e of P.ejes) for (let d = .6; d < e.L; d += 1.2) for (const y of [.004, ALTO - .004]) pinta(caja(2 * A, .008, .035, 0), TX.metal, M(T(e.x + e.f[0] * d, y, e.z + e.f[1] * d), RY(e.h)), { tono: [.5, .5, .5] });
-   for (const [tex, w, h, m, op] of CALCAS) K.calca(caja(w, h, .0004, 0), tex, m, op);
-   for (const [h, m] of HOJAS) pinta(h, TX.hoja, m);
+   for (const [tex, w, h, m, op] of CALCAS) if (!op?.cerca || K.detalle && !K.baja && (!K.ojo || Math.hypot(m[12] - K.ojo.x, m[14] - K.ojo.z) < 5)) K.calca(caja(w, h, .0004, 0), tex, m, op);
+   for (const [h, m] of HOJAS) pinta(h, DETALLES.folios(), m, { corte: .4 });
    for (const f of FOCOS) { if (f.roto) continue; const w = f.malo ? falla(t, f.n) : 1; if (P.tema === 'tunel') { pinta(caja(.16, .22, .16, 0), TX.metal, M(f.m, T(0, -.02, 0)), HIERRO); pinta(caja(.1, .13, .17, 0), TX.blanco, M(f.m, T(0, -.03, 0)), { tono: [1, .62, .28], emite: 3 * des }) } else pinta(caja(.05, .04, .98, 0), TX.blanco, M(f.m, T(0, -.045, 0)), { tono: [.85, 1, .95], emite: .01 + 3.4 * w * des }) }
+   if (K.detalle) { ROCES?.(); SUYO?.cuarto() } // en los reflejos de los charcos no se distinguen
    for (const { que, o, m } of COSAS) {
     if (que === 'cartel') pinta(caja(.55, .72, .012, 0), C.cartel(K, o.t, o.p), M(m, RZ(.05)));
     else if (que === 'boquete') pinta(caja(1.4, 1.22, .004, 0), HUECO, M(m, T(0, 0, .002)), { corte: .5 });
     else if (que === 'tablon') pinta(caja(1.34, .84, .002, .5), TX.carton, M(m, T(0, 0, .0232)), { tono: [.95, .72, .5] });
-    else if (que === 'cuadro') cuelga(K, o.n || 0, m, t);
+    else if (que === 'cuadro') { if (o.retrato != null) cuelga(K, o.retrato, m, t); DETALLES.cuadros.pinta(K, o, m) }
     else if (que === 'espejo') { pinta(caja(.56, .72, .02, 0), TX.metal, M(m, T(0, 0, .01)), { tono: [.4, .36, .3] }); pinta(caja(.5, .66, .004, 0), AZOGUE, M(m, T(0, 0, .021))) }
     else if (que === 'expendedora') { pinta(caja(.6, 1.04, .004, 0), BEBIDAS, M(m, T(-.11, 1.16, .02)), { emite: .015 + des }); pinta(caja(.86, .108, .004, 0), MARCA, M(m, T(0, 1.767, .343)), { emite: .05 + des * 1.5 }); pinta(caja(.145, .066, .002, 0), PRECIO, M(m, T(.325, 1.5, .349)), { emite: 1.1 + .3 * Math.sin(t * 9) }) }
     else if (que === 'rotulo') { pinta(caja(.92, .28, .1, 0), TX.metal, M(m, T(0, 2.86, -.12))); pinta(caja(.84, .22, .012, 0), C.aire(K), M(m, T(0, 2.86, -.18), RY(PI)), { emite: C.latido(t) }) }
@@ -542,10 +557,15 @@ for (const P of PASILLOS) { ESCONDITES[P.id] = []; MESAS[P.id] = []; COFRES[P.id
  return [que, i, d, s, o] }) }
 for (const id in EXTRAS) { // en las salas: se suman a sus muebles y a lo que estorba
  for (const v of EXTRAS[id]) if (ESCONDE[v[0]]) ESCONDITES[id].push(v[4] = hueco(...v));
- const de = SALAS3D[id]; SALAS3D[id] = K => { const S = de(K), m = S.muebles; S.paseo.cajas.push(...EXTRAS[id].map(([que, x, z, a]) => [x, z, TAM[que][0], TAM[que][1], a])); S.muebles = (sombra, baja, t) => { m(sombra, baja, t); for (const [que, x, z, a, q] of EXTRAS[id]) { const n = K.M(K.T(x, 0, z), K.RY(a)); K.prop('sa_' + que, n, TONO[que]); hojasDe(K, que, n, q, TONO[que]) } }; return S };
+ const de = SALAS3D[id]; SALAS3D[id] = K => { const S = de(K), m = S.muebles; S.paseo.cajas.push(...EXTRAS[id].map(([que, x, z, a]) => [x, z, TAM[que][0], TAM[que][1], a])); S.muebles = (sombra, baja, t) => { m(sombra, baja, t); for (const [que, x, z, a, q] of EXTRAS[id]) { const f = que === 'maquina' ? .05 : 0, n = K.M(K.T(x + Math.sin(a) * f, 0, z + Math.cos(a) * f), K.RY(a)); K.prop('sa_' + que, n, TONO[que]); hojasDe(K, que, n, q, TONO[que]) } }; return S };
 }
 const SANGRE_SALA = { 1: [[0, -.42, 1.35, -1.29, 0, 1.2]], 4: [[0, 2.7, 1.5, -1.29, 0, 1.5], [1, -4.39, 1.2, 1.2, E, .95]], 6: [[2, 0, 1.75, -1.29, 0, 1.5]], 7: [[0, 2.5, 1.5, -1.29, 0, 1.4], [2, 4.39, 1.5, 2.6, -E, 1.5]], 8: [[1, 4.39, 1.2, 1, -E, .95]], 9: [[0, 4.39, 1.3, 1.4, -E, 1.5]], 10: [[2, -4.39, 1.5, 1.4, E, 1.5]], 11: [[0, -2.49, 1.3, 1.6, E, 1.4]], 12: [[1, 2.49, 1.2, 1.5, -E, .95]] }; // [tipo, x, y, z, giro, ancho]
 for (const id in SANGRE_SALA) { const de = SALAS3D[id]; SALAS3D[id] = K => { const S = de(K), c = S.cuarto, l = SANGRE_SALA[id].map(([q, x, y, z, a, w], i) => [K.taller.sangre(q, i % 3), K.M(K.T(x + Math.sin(a) * .006, y, z + Math.cos(a) * .006), K.RY(a)), w]); S.cuarto = (dentro, t, k) => { c(dentro, t, k); for (const [tex, m, w] of l) K.calca(K.caja(w, w * 1.25, .0004, 0), tex, m) }; return S } }
+/* las salas con cámara: carteles en los lados y en la pared de la entrada, que la cámara no ve bien, y el desgaste del suelo */
+for (const id of [1, 2, 3, 4, 6, 7, 8, 9, 10, 11, 12]) { const de = SALAS3D[id]; SALAS3D[id] = K => { const S = de(K), c = S.cuarto, bx = id > 10 ? 2.49 : 4.39, M = K.M, T = K.T, Z0 = -1.3, z = Z0 + 3.7;
+ const h = p => huecos(id, p), W = [{ m: M(T(-bx, 0, z), K.RY(E)), a: -2.9, b: 3.4, huecos: h('i').map(([v, ...q]) => [-(v - z), ...q]) }, { m: M(T(bx, 0, z), K.RY(-E)), a: -3.4, b: 2.9, huecos: h('d').map(([v, ...q]) => [v - z, ...q]) }, { m: M(T(0, 0, 5.4), K.RY(PI)), a: -bx + .1, b: bx - .1, huecos: h('f').map(([v, ...q]) => [-v, ...q]) }];
+ const cosas = (EXTRAS[id] || []).map(([que, x, z2, a]) => ({ que, m: M(T(x, 0, z2), K.RY(a)) })), P = { id, de: 0, A: bx, tema: id === 7 ? 'ruina' : 'servicio', apoyos: [], ejes: [{ L: 6.4, h: 0 }], en: (i, d, l) => [l, -1 + d], tapaMas: (SANGRE_SALA[id] || []).filter(v => v[2]).map(() => null) };
+ const l = DETALLES.fijas[id] = DETALLES.cuelgaEn(K, P, W, [], cosas, 3.3), roces = DETALLES.superficie(P, K, id === 9 || id === 10 ? [] : W); S.cuarto = (dentro, t, k) => { c(dentro, t, k); if (dentro && K.detalle) { roces?.(); DETALLES.pinta(K, l) } }; return S } }
 const MAQUINAS = Object.fromEntries(PASILLOS.map(P => [P.id, P.cosas.filter(c => c[0] === 'expendedora').map(([, i, d, s, o = {}]) => { const e = P.ejes[i], [x, z] = P.en(i, d, o.lat ?? s * (P.A - TAM.expendedora[1] - .02)); return { x, z, a: (s ? Math.atan2(-s * e.q[0], -s * e.q[1]) : e.h) + (o.giro || 0), id: P.id } })]).filter(q => q[1].length)); // las de refrescos
 
 /* fuera de la oficina no hay luz. De vez en cuando, y en cada sitio por su cuenta, vuelve unos milisegundos */
@@ -556,6 +576,7 @@ function destello(id, t) {
  if (calma) return 0; const s = SEMILLAS[id] ??= [...String(id)].reduce((a, c) => (a * 31 + c.charCodeAt(0)) % 997, 7), v = t / 7 + s * .137, n = Math.floor(v); if (dado2(n, s) > .5) return 0;
  const u = (v - n - dado2(n, s + 1) * .9) * 7; return u < 0 || u > .34 ? 0 : dado2(Math.floor(t * 25), s) > .52 ? .55 + .6 * dado2(n, s + 2) : 0;
 }
+DETALLES.cuadros.reparte(PASILLOS.flatMap(P => P.cosas.filter(c => c[0] === 'cuadro').map(c => c[4]))); // un cuadro distinto para cada marco
 for (const P of PASILLOS) SALAS3D[P.id] = hacer(P);
 const oficina = { t: 0, hora: 0, e: 100, I: false, D: false, pI: 0, pD: 0, lI: false, lD: false, apagado: false, golpea: { I: 0, D: 0 }, guardia: false, susto: 0 };
 /* andar: lo comparten el paseo y los monstruos del multijugador. radio de los pies = .2 */

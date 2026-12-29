@@ -83,8 +83,8 @@ function taller(K) {
  const hojas = (semilla, cuantas, ancho, z0, largo) => { // papeles tirados, cada uno con su curva, en una sola malla
   const r = dado(semilla), v = [], idx = [], N = 3;
   for (let h = 0; h < cuantas; h++) {
-   const cx = (r() - .5) * ancho, cz = z0 + r() * largo, a = r() * 6.28, w = .21, d = .297, alza = .008 + r() * r() * .05, lado = r() < .5, base = v.length / 8, c = Math.cos(a), s = Math.sin(a), y0 = .003 + h * .00012;
-   for (let j = 0; j <= N; j++) for (let i = 0; i <= N; i++) { const u = i / N, q = j / N, px = (u - .5) * w, pz = (q - .5) * d, k = lado ? u : (u + q) / 2, y = y0 + alza * k * k * k; v.push(cx + px * c - pz * s, y, cz + px * s + pz * c, -alza * 3 * k * k / w * c * .5, 1, -alza * 3 * k * k / w * s * .5, u, q) }
+   const cx = (r() - .5) * ancho, cz = z0 + r() * largo, a = r() * 6.28, w = .21, d = .297, alza = .008 + r() * r() * .05, lado = r() < .5, base = v.length / 8, c = Math.cos(a), s = Math.sin(a), y0 = .003 + h * .00012, F = DETALLES.folio(r() * 8 | 0);
+   for (let j = 0; j <= N; j++) for (let i = 0; i <= N; i++) { const u = i / N, q = j / N, px = (u - .5) * w, pz = (q - .5) * d, k = lado ? u : (u + q) / 2, y = y0 + alza * k * k * k; v.push(cx + px * c - pz * s, y, cz + px * s + pz * c, -alza * 3 * k * k / w * c * .5, 1, -alza * 3 * k * k / w * s * .5, F[0] + u * F[2], F[1] + q * F[3]) }
    for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) { const q = base + j * (N + 1) + i; idx.push(q, q + N + 1, q + 1, q + 1, q + N + 1, q + N + 2) }
   }
   return malla(v, idx);
@@ -199,7 +199,7 @@ function clase(K) {
    pinta(caja(ANCHO, .02, FONDO, 0), suelo, T(0, -.01, Z0 + FONDO / 2));
    pinta(caja(ANCHO, ALTO, .02, 0), paredFondo, T(0, ALTO / 2, Z0 - .01));
    if (!dentro) for (const s of [-1, 1]) pinta(caja(7.4, ALTO, .02, 0), paredLado, M(T(s * 4.41, ALTO / 2, Z0 + 3.7), RY(-s * Math.PI / 2)));
-   pinta(HOJAS, TX.hoja, YO);
+   pinta(HOJAS, DETALLES.folios(), YO, { corte: .4 });
    plano(PIZARRA, 0, 1.95, Z0 + .045, 3.42, 1.33);
    plano(LISTA, -2.72, 1.62, Z0 + .012, .74, .99, .025); plano(HORARIO, 3.25, 1.62, Z0 + .012, .86, .645, -.04);
    plano(ESFERA, -3.5, 2.28, Z0 + .068, .34, .34, 0, { corte: .5 });

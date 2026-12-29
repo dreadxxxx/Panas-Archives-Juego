@@ -469,9 +469,15 @@ canvas.tinta{position:absolute;left:0;top:0;pointer-events:none;mix-blend-mode:m
 <script src="assets/imagen.js"></script>
 <script src="assets/modelos/oficina.js"></script>
 <script src="assets/modelos/salas.js"></script>
+<script src="assets/modelos/anclas.js"></script>
 <script src="assets/modelos/mesa.js"></script>
 <script src="assets/salas.js"></script>
 <script src="assets/salas_resto.js"></script>
+<script src="assets/detalles.js"></script>
+<script src="assets/detalles_muebles.js"></script>
+<script src="assets/detalles_maquinas.js"></script>
+<script src="assets/detalles_cuadros.js"></script>
+<script src="assets/detalles_paredes.js"></script>
 <script src="assets/pasillos.js"></script>
 <script src="assets/modelos/poses.js"></script>
 <script src="assets/modelos/poses_panas.js"></script>
@@ -2149,6 +2155,7 @@ const MONI=vivo(512,384); MONI.x.scale(2,2);
 /* dibujo */
 let ahora=0;
 const DET=textura(MATERIALES.desgaste());
+{const f=()=>sube(TX.hoja,lz(512,724,x=>{const r=dado('hoja');DETALLES.RECORTES.folio0.f(x,512,724,r)}));f();document.fonts?.load("30px 'Special Elite'").then(f).catch(()=>{})} // el parte de turno, que se lea
 gl.activeTexture(gl.TEXTURE1);gl.bindTexture(gl.TEXTURE_2D,DET);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_S,gl.REPEAT);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_T,gl.REPEAT);gl.activeTexture(gl.TEXTURE0);
 gl.uniform1i(u.det,1);gl.uniform4fv(u.filas,new Float32Array(MATERIALES.FILAS.flat()));
 {const ani=gl.getExtension('EXT_texture_filter_anisotropic');if(ani) for(const x of [TX.madera,TX.pared,TX.suelo,TX.metal]){gl.bindTexture(gl.TEXTURE_2D,x);gl.texParameterf(gl.TEXTURE_2D,ani.TEXTURE_MAX_ANISOTROPY_EXT,8)}}
@@ -2183,7 +2190,8 @@ function tubo(base,a,b,r,tex,op){ // cilindro de un punto a otro, con las puntas
  bola(base,...a,r,r,r,tex,op);bola(base,...b,r,r,r,tex,op);
 }
 /* muebles modelados (tools/modelar_oficina.py): se pintan enteros en el sitio que les toque */
-const pieza=(nombre,base,op)=>{for(const z of cargaModelo(nombre)) pinta(z.malla,z.tex,base,op)}, prop=(nombre,base,op)=>pieza('of_'+nombre,base,op);
+let conDetalle=false; // etiquetas y placas (assets/detalles.js): solo en lo que se ve, no en sombras ni reflejos
+const pieza=(nombre,base,op)=>{for(const z of cargaModelo(nombre)) pinta(z.malla,z.tex,base,op);if(conDetalle) DETALLES.modelo(nombre,base,pinta)}, prop=(nombre,base,op)=>pieza('of_'+nombre,base,op);
 const AIRE=textura(lz(512,128,x=>{x.fillStyle='#1a0402';x.fillRect(0,0,512,128);x.strokeStyle='#7a1c10';x.lineWidth=8;x.strokeRect(10,10,492,108);
  x.fillStyle='#ffd0b8';x.textAlign='center';x.textBaseline='middle';x.font="bold 76px 'Special Elite',monospace";x.fillText('ON AIR',256,68)}));
 /* los dos huecos: cada pared lateral tiene su propio sistema de medidas */
@@ -2745,8 +2753,9 @@ function oficinaViva(){
 }
 const HECHAS={}, KIT={calca(malla,tex,modelo,{tono=[.62,.1,.075],fuerza=1,veces=3}={}){ // una capa fina que tiñe lo que tiene detrás, sin luz propia: sangre, humedad
   gl.enable(gl.BLEND);gl.blendFuncSeparate(gl.DST_COLOR,gl.ONE_MINUS_SRC_ALPHA,gl.ZERO,gl.ONE);gl.depthMask(false);gl.uniform1f(u.nube,fuerza);for(let i=0;i<veces;i++) pinta(malla,tex,modelo,{tono});gl.uniform1f(u.nube,0);gl.depthMask(true);gl.disable(gl.BLEND)},
+ afina(x){const a=gl.getExtension('EXT_texture_filter_anisotropic');gl.bindTexture(gl.TEXTURE_2D,x);if(a) gl.texParameterf(gl.TEXTURE_2D,a.TEXTURE_MAX_ANISOTROPY_EXT,8)}, // nítida también de lado
  vivo,sube,encima(f){gl.disable(gl.SCISSOR_TEST);gl.clear(gl.DEPTH_BUFFER_BIT);f()}, // delante de todo: lo que se lleva puesto
- M,T,RX,RY,RZ,S3,caja,malla,textura,lz,dado,pinta,prop:pieza,TX,YO,get baja(){return baja},
+ M,T,RX,RY,RZ,S3,caja,malla,textura,lz,dado,pinta,prop:pieza,TX,YO,get baja(){return baja},get detalle(){return conDetalle},
  fundido(a,f){gl.colorMask(false,false,false,false);f();gl.colorMask(true,true,true,true);gl.depthFunc(gl.LEQUAL);gl.enable(gl.BLEND);gl.blendColor(0,0,0,a);gl.blendFunc(gl.CONSTANT_ALPHA,gl.ONE_MINUS_CONSTANT_ALPHA);f();gl.disable(gl.BLEND);gl.depthFunc(gl.LESS)}}; // algo a medio aparecer
 const hacerMapa=()=>{const t=gl.createTexture();gl.activeTexture(gl.TEXTURE2);gl.bindTexture(gl.TEXTURE_2D,t);
  for(const [k,v] of [[gl.TEXTURE_MIN_FILTER,gl.LINEAR],[gl.TEXTURE_MAG_FILTER,gl.LINEAR],[gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE],[gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE],[gl.TEXTURE_COMPARE_MODE,gl.COMPARE_REF_TO_TEXTURE],[gl.TEXTURE_COMPARE_FUNC,gl.LEQUAL]]) gl.texParameteri(gl.TEXTURE_2D,k,v);
@@ -2762,7 +2771,7 @@ function mapaSombras(lado){
 const usaMapa=t=>{gl.activeTexture(gl.TEXTURE2);gl.bindTexture(gl.TEXTURE_2D,t);gl.activeTexture(gl.TEXTURE0)};
 function hazSala(id){ // la pinta la primera vez
  if(HECHAS[id]) return HECHAS[id];
- KIT.taller=KIT.taller||SALAS3D.taller(KIT);
+ DETALLES.prepara(KIT);KIT.taller=KIT.taller||SALAS3D.taller(KIT);
  KIT.id=+id||id;
  const R=HECHAS[id]=id==='O'?oficinaViva():SALAS3D[id](KIT), ani=gl.getExtension('EXT_texture_filter_anisotropic');
  for(const [x,m] of R.materiales) DE_QUE.set(x,m);
@@ -2865,13 +2874,13 @@ function pasa(quienes,id,t,color,ojo,tijera,entrada){ // una sala entera, sobre 
   gl.uniform1f(u.clipY,0);gl.uniform2f(u.tam,lienzo.width,lienzo.height);gl.uniformMatrix4fv(u.VP,false,VPSALA);gl.uniform3fv(u.ojo,donde)});
  if(tijera){gl.enable(gl.SCISSOR_TEST);gl.scissor(...tijera)} gl.uniform1f(u.moja,moja);
  if(mundo){ // las puertas; y en cada hueco abierto, una tapa invisible para que nada de esta sala pise lo de detrás
-  mundo.hojas(KIT,id,entrada);gl.colorMask(false,false,false,false);
+  conDetalle=true;mundo.hojas(KIT,id,entrada);conDetalle=false;gl.colorMask(false,false,false,false);
   for(const v of mundo.vanos(id)) if(v.p!==entrada&&v.p.ang) v.p.rejilla?pinta(caja(.86,.88,.001,0),TX.blanco,M(mundo.marco3(KIT,v),T(0,.43,-.2))):pinta(caja(v.p.arco?1.5:1.1,2.3,.001,0),TX.blanco,M(mundo.marco3(KIT,v),T(0,1.15,-.25)));
   gl.colorMask(true,true,true,true);mundo.cercos(KIT,id,entrada);
  }
- R.cuarto(!!ojo,t,k);R.muebles(false,baja,t);ojo?.objetos?.(id,KIT,false);
+ conDetalle=true;R.cuarto(!!ojo,t,k);R.muebles(false,baja,t);ojo?.objetos?.(id,KIT,false);
  if(cuelga){pieza('sa_lampara',cuelga,{emite:.12*k});bola(cuelga,0,-R.cable,0,.05,.062,.05,TX.blanco,{tono:c,emite:5*k})}
- const miradas=[];for(const q of quienes) unoEnSala(q,t,{ojos:2,miradas});
+ conDetalle=false;const miradas=[];for(const q of quienes) unoEnSala(q,t,{ojos:2,miradas});
  ojoHumo=donde;humos();if(R.vapores) vapor(R.vapores,t,donde);if(R.bruma) brumas(R.bruma,t,donde);if(!entrada) ojo?.mano?.(KIT);
  gl.uniform4fv(u.niebla,[0,0,0,0]);
  gl.uniform1f(u.estudio,0);gl.uniform4fv(u.pantalla,[0,0,0,0]);gl.uniform4fv(u.sombra,new Float32Array(40));gl.bindVertexArray(null);
@@ -2910,7 +2919,7 @@ function icono(nombre,{yaw=.6,alza=.42,centro=[0,.1,0],alto=.3,lado=320,tono=[1,
  gl.uniform4fv(u.sombra,new Float32Array(40));gl.uniform4fv(u.niebla,[0,0,0,0]);gl.uniform4fv(u.pantalla,[0,0,0,0]);
  const l=[gira(-.28*k,.42*k,.3*k),gira(.4*k,.12*k,-.3*k),gira(.3*k,-.1*k,.4*k),gira(-.4*k,0,-.2*k),gira(0,.5*k,-.2*k)];
  gl.uniform4fv(u.lz,new Float32Array(l.flatMap(p=>[...p,1])));gl.uniform3fv(u.lc,new Float32Array([2.7,2.1,1.35, .5,.62,.8, .16,.13,.1, .3,.14,.07, .5,.42,.3]));
- pieza(nombre,YO,{tono});gl.bindVertexArray(null);gl.uniform1f(u.estudio,0);gl.uniform1f(u.amb,1);
+ conDetalle=true;pieza(nombre,YO,{tono});conDetalle=false;gl.bindVertexArray(null);gl.uniform1f(u.estudio,0);gl.uniform1f(u.amb,1);
  const c=Object.assign(document.createElement('canvas'),{width:lado,height:lado});c.getContext('2d').drawImage(lienzo,(W-H)/2,0,H,H,0,0,lado,lado);return c;
 }
 /* cámara: tu cabeza */
@@ -2943,11 +2952,11 @@ function dibuja(e){
  sombras.length=10;
  gl.uniform4fv(u.sombra,new Float32Array(sombras.flat()));
  const L=luces(e);
- cuarto(e);pasillo('I',e);pasillo('D',e);
+ if(!DETALLES.K) DETALLES.prepara(KIT);conDetalle=!baja;cuarto(e);pasillo('I',e);pasillo('D',e);conDetalle=false;
  for(const q of e.panas) pana3d(q,e);
  if(e.salto) saltando(e);
  resplandor(e);ojoHumo=ojo;humos();
- mesa(e);trucosMesa(e);lampara(L.a,e);
+ conDetalle=!baja;mesa(e);trucosMesa(e);conDetalle=false;lampara(L.a,e);
  gl.bindVertexArray(null);
  acaba({VP,ojo,t:e.t,sitio:'oficina',lz:L.lz,lc:L.lc,fDir:e.apagado?[0,1,0]:d.map(v=>v/l),cono:[.9806,.9981],torcha:tor*.5,bruma:[.02,.8,1],alto:2.7,cuantas:420,expo:.72,mueve:.5,ceniza:.12});
 }
