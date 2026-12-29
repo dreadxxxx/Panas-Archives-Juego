@@ -1968,6 +1968,15 @@ float fbm(vec2 p){ return ruido(p)*.5+ruido(p*2.03+7.)*.28+ruido(p*4.1+3.)*.15+r
 vec3 entorno3(vec3 d, float lod){ return textureLod(env,vec2(atan(d.x,d.z)*.15915+.5,.5-asin(clamp(d.y,-1.,1.))*.31831),lod).rgb; }
 float ggx(vec3 N, vec3 V, vec3 L, float ru, float f0){ vec3 H=normalize(L+V); float nl=max(dot(N,L),0.), nv=max(dot(N,V),.05), nh=clamp(dot(N,H),0.,1.), vh=clamp(dot(V,H),0.,1.), a=ru*ru, a2=a*a, d=nh*nh*(a2-1.)+1., k=a*.5; // rugosidad: microfacetas
  return min(3.,a2/(d*d)*.25/(mix(nl,1.,k)*mix(nv,1.,k))*nl*(f0+(1.-f0)*pow(1.-vh,5.))); }
+vec2 fino(int f, vec2 q){ // el detalle de cerca de cada personaje: [relieve en metros, cuánto aclara]. Se apaga con la distancia, antes de hacer aguas
+ float px=max(length(dFdx(q)),length(dFdy(q))), c=1.-smoothstep(.0004,.0014,px), l=1.-smoothstep(.0016,.006,px); if(l<=0.) return vec2(0.,1.);
+ if(f==0||f==2||f==1){ float g=ruido(q*vec2(70.,24.)+ruido(q*31.)*3.), r=1.-smoothstep(.0,.045,abs(g-.5)), p=ruido(q*760.); return vec2((-r*.00035*l)+(p-.5)*.00016*c,1.-r*.42*l-(1.-p)*.13*c); } // hueso: grietas y poros
+ if(f==6||f==24){ float p=ruido(q*980.), a=ruido(q*vec2(150.,420.)); return vec2((p-.5)*.00013*c+(a-.5)*.00012*l,.94+.1*a*l+(p-.5)*.1*c); } // piel
+ if(f==7||f==14||f==21){ float h=ruido(vec2(q.x*1150.+ruido(q*50.)*6.,q.y*85.)), k=ruido(vec2(q.x*330.,q.y*30.)); return vec2((h-.5)*.00025*c+(k-.5)*.0003*l,1.+(h-.5)*.5*c+(k-.5)*.35*l); } // pelo y plumas
+ if(f==10||f==4){ float p=ruido(q*430.), a=ruido(q*150.); return vec2((p-.5)*.00017*c+(a-.5)*.0002*l,1.+(p-.5)*.16*c); } // cuero y goma
+ if(f==17){ float a=sin(q.y*820.+ruido(q*90.)*7.); return vec2(a*.00009*c,1.+a*.07*c); } // pico
+ if(f==3||f==8||f==9||f==12||f==13||f==16||f==18||f==19||f==20){ float a=sin((q.x+q.y)*2350.), b=sin((q.x-q.y)*2350.), t=a*.7+max(a,b)*.5, n=ruido(q*260.), k=f==8?.25:1.; return vec2(t*.00008*c*k+(n-.5)*.00022*l,1.+(t*.13*c+(n-.5)*.24*l)*k); } // tela
+ return vec2(0.,1.); }
 void main(){
  if(clipY>.5&&vP.y<.012) discard;
  vec4 t=texture(img,vUv); if(t.a<corte) discard;
@@ -1986,7 +1995,7 @@ void main(){
   float ox=smoothstep(.35,.8,d.g)*smoothstep(.6,1.,m.w)*(.45+.55*smoothstep(.2,.7,m.z+.2));
   albedo=mix(albedo,vec3(.16,.045,.008)*(.6+d.b),ox); m.x*=1.-ox*.8; m.z*=1.-ox;
   albedo*=1.+smoothstep(.62,.9,d.r)*m.z*1.6; // arañazos que dejan ver el metal
-  alto=d.r*.0022*(.4+m.w);
+  alto=d.r*.0022*(.4+m.w); if(piel>1.5){ int fi=clamp(int(vUv.y*32.),0,31); vec2 mi=fino(fi,du); alto+=mi.x; albedo*=mi.y*mi.y; if(fi==3||fi==9||fi==12||fi==13||fi==16||(fi>17&&fi<21)){ m.x*=.45; m.y*=.55; m.z*=.4; } }
  }
  { // el relieve, a partir de cuánto sube o baja la superficie
   vec3 px=dFdx(vP), py=dFdy(vP); vec3 r1=cross(py,N), r2=cross(N,px); float dt_=dot(px,r1);
@@ -2014,7 +2023,7 @@ void main(){
  for(int i=0;i<5;i++){ vec3 L=lz[i].xyz-vP; float dl=length(L); L/=dl;
   float nl=dot(N,L), dif=max(nl,0.), esp=ggx(N,V,L,ru,f0);
   float cae=lz[i].w/(1.+dl*dl*.9)*(i==0?tapa:1.); luz+=lc[i]*cae*dif; brillo+=lc[i]*cae*esp;
-  if(carne>0.){ vec3 ab=vec3(.55,.24,.12); luz+=lc[i]*cae*carne*(max((vec3(nl)+ab)/(1.+ab),0.)-dif)*vec3(1.,.42,.3); luz+=lc[i]*cae*carne*vec3(.5,.1,.05)*pow(max(dot(-L,V),0.),3.)*.6; } } // la luz entra en la piel y sale más roja
+  if(carne>0.){ vec3 ab=vec3(.55,.24,.12); luz+=lc[i]*cae*carne*(max((vec3(nl)+ab)/(1.+ab),0.)-dif)*vec3(.72,.4,.32); luz+=lc[i]*cae*carne*vec3(.26,.075,.045)*pow(max(dot(-L,V),0.),3.)*.6; } } // la luz entra en la piel y sale más roja
  luz*=1.-solo; brillo*=1.-solo;                                          // a los Panas solo los descubre la linterna
  vec3 F=ojo-vP; float dF=length(F); F/=dF;                               // linterna
  float cd=dot(-F,fDir), co=smoothstep(cono.x,cono.y,cd);
@@ -2597,8 +2606,15 @@ function piernas(H,pose){
  }
  return giros;
 }
-function esqueleto(H,nombre,base,anim,t,k){ // donde queda cada hueso en esta postura
- const pose=(POSES[nombre][anim]||POSES[nombre].espera)(t,k), mundo=[], pies=pose.pies?piernas(H,pose):{};
+const PASANDO=new Map(), PRISA={golpe:.07,golpeIz:.07,patada:.09,recibe:.05,agarrar:.12,agarrado:.1,ataque:.1,cae:.08}; // quien -> {anim,desde,t0,ultima}
+function transita(clave,nombre,anim,t,k){ // funde la postura en la que estaba con la nueva
+ const nueva=(POSES[nombre][anim]||POSES[nombre].espera)(t,k); if(clave==null||!window.mezPose) return nueva;
+ let m=PASANDO.get(clave); if(!m||m.nombre!==nombre||t<m.t-.5||t-m.t>.6){if(PASANDO.size>60) PASANDO.clear();PASANDO.set(clave,m={nombre,anim,desde:null,t0:t,t,ultima:nueva})}
+ if(m.anim!==anim){m.desde=m.ultima;m.anim=anim;m.t0=t}
+ const s=m.desde?Math.min(1,Math.max(0,(t-m.t0)/(PRISA[anim]||.22))):1, p=s<1?mezPose(m.desde,nueva,s*s*(3-2*s)):nueva; if(s>=1) m.desde=null; m.t=t;m.ultima=p;return p;
+}
+function esqueleto(H,nombre,base,anim,t,k,clave){ // donde queda cada hueso en esta postura
+ const pose=transita(clave,nombre,anim,t,k), mundo=[], pies=pose.pies?piernas(H,pose):{};
  H.forEach((z,i)=>{
   const a=pose[z.n]||[0,0,0], local=M(T(...z.eje),pies[z.n]||M(RZ(a[2]),RY(a[1]),RX(a[0])));
   mundo[i]=z.padre<0?M(base,T(pose.lado||0,pose.sube||0,0),local):M(mundo[z.padre],local);
@@ -2608,7 +2624,7 @@ function esqueleto(H,nombre,base,anim,t,k){ // donde queda cada hueso en esta po
 }
 const matricesPiel=(H,mundo)=>{const f=new Float32Array(H.length*16);H.forEach((z,i)=>f.set(M(mundo[i],T(-z.fijo[0],-z.fijo[1],-z.fijo[2])),i*16));return f};
 function figura(nombre,base,anim,t,k,op={}){
- const {huesos,mallas}=cargaPiel(nombre), mundo=esqueleto(huesos,nombre,base,anim,t,k), o=MODELOS[nombre];
+ const {huesos,mallas}=cargaPiel(nombre), mundo=esqueleto(huesos,nombre,base,anim,t,k,op.clave), o=MODELOS[nombre];
  gl.uniformMatrix4fv(u.hue,false,matricesPiel(huesos,mundo));
  for(const z of mallas) pinta(z.malla,z.tex,YO,op);
  if(op.sombra) return;
@@ -2646,7 +2662,7 @@ function enPantalla(x,y,z){const V=VPSALA,w=V[3]*x+V[7]*y+V[11]*z+V[15];return [
 const SOMBRAS=[0,1].map(()=>Object.assign(document.createElement('canvas'),{width:640,height:360}));
 const ALTO_=[1.95,1.85,1.82,1.9,1.72];
 function unoEnSala(q,t,op){
- if(hay3d(q.nombre)) return figura(q.nombre,q.tumba?M(T(q.x,(q.y||0)+.13,q.z),RY(q.yaw||0),RX(q.tumba),RY(q.rueda||0),T(0,-.95,0)):M(T(q.x,q.y||0,q.z),RY(q.yaw||0)),q.anim||'espera',t+(q.fase||0),q.v??1,q.tono?{...op,tono:q.tono}:op); // tumba: echado, boca abajo o boca arriba
+ if(hay3d(q.nombre)) return figura(q.nombre,q.tumba?M(T(q.x,(q.y||0)+.95-.82*Math.min(1,q.tumba/1.5708),q.z),RY(q.yaw||0),RX(q.tumba),RY(q.rueda||0),T(0,-.95,0)):M(T(q.x,q.y||0,q.z),RY(q.yaw||0)),q.anim||'espera',t+(q.fase||0),q.v??1,{...op,clave:q.clave,...(q.tono?{tono:q.tono}:{})}); // tumba: echado, boca abajo o boca arriba
  const k=PANAS.findIndex(p=>p.nombre===q.nombre), m=IMG[k]; if(!lista(m)||!M3D) return; // sigue siendo su dibujo, con volumen
  const e=ALTO_[k], w=q.anim==='andar'?t*(q.v||1)*5.2:0, paso=Math.abs(Math.sin(w))*.028;
  pinta(panaMalla(k),TEXPANA[k]||(TEXPANA[k]=textura(m)),M(T(q.x,paso+(q.y||0),q.z),RY(KIT.ojo?Math.atan2(KIT.ojo.x-q.x,KIT.ojo.z-q.z):Math.max(-.6,Math.min(.6,q.yaw||0))+Math.atan2(-q.x,7-q.z)*.6),RX(-.06),RZ(w?Math.sin(w)*.035:Math.sin(t*1.3)*.012),S3(e,e*(1+Math.sin(t*2.1)*.006),e)),{corte:.45,...op});

@@ -599,8 +599,8 @@ function paso(o, dx, dz) { // mueve a alguien {id,x,z,yaw}; si cruza una puerta,
 function puertas(dt, prisa = 1, suena) { // las hojas giran hasta donde tengan que ir
  for (const p of PUERTAS_VIVAS) {
   if (p.ang === p.meta) continue;
-  const v = (p.meta ? 2.6 : 3.4) * prisa, s = Math.sign(p.meta - p.ang), falta = Math.abs(p.meta - p.ang); p.ang += s * Math.min(falta, dt * v * Math.min(1, .25 + falta * 1.6));
-  if (Math.abs(p.meta - p.ang) < .012) { p.ang = p.meta; if (!p.meta) suena?.(p) }
+  const v = (p.meta ? p.patada ? 11 : 2.6 : 3.4) * prisa, s = Math.sign(p.meta - p.ang), falta = Math.abs(p.meta - p.ang); p.ang += s * Math.min(falta, dt * v * Math.min(1, .25 + falta * 1.6));
+  if (Math.abs(p.meta - p.ang) < .012) { p.ang = p.meta; p.patada = 0; if (!p.meta) suena?.(p) }
  }
 }
 const POR_ID = new Map(PASILLOS.map(P => [P.id, P])), dato = id => POR_ID.get(id);
