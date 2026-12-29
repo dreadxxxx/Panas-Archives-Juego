@@ -1,0 +1,110 @@
+/* ===== EL SONIDO DE LAS COSAS =====
+ Pasos, puertas y golpes hechos con física sencilla en vez de con tonos: un golpe es un chasquido de ruido que hace vibrar un cuerpo (modos), un crujido
+ es algo que se pega y se suelta muchas veces por segundo, y la grava son cientos de granos. Todo se calcula aquí, sin grabaciones ajenas.
+ Cada sonido tiene varias tomas y nunca suena la misma dos veces seguidas. Para usar grabaciones, ver assets/sonidos y GRABACIONES en index.html. */
+window.SONIDO = (() => {
+const R = (a = 1, b) => b == null ? Math.random() * a : a + Math.random() * (b - a), blanco = () => Math.random() * 2 - 1;
+const vacio = (sr, d) => new Float32Array(Math.ceil(sr * d));
+const ruido_ = (sr, d, e) => { const x = vacio(sr, d); for (let i = 0; i < x.length; i++) x[i] = blanco() * e(i / sr); return x };
+function filtra(x, sr, tipo, f, q = .7) { // biquad; f puede cambiar con el tiempo
+ let x1 = 0, x2 = 0, y1 = 0, y2 = 0, b0, b1, b2, a1, a2; const pon = v => { const w = 6.2832 * Math.min(v, sr * .45) / sr, c = Math.cos(w), al = Math.sin(w) / (2 * q), a0 = 1 + al; [b0, b1, b2] = tipo === 'lp' ? [(1 - c) / 2, 1 - c, (1 - c) / 2] : tipo === 'hp' ? [(1 + c) / 2, -1 - c, (1 + c) / 2] : [al, 0, -al]; b0 /= a0; b1 /= a0; b2 /= a0; a1 = -2 * c / a0; a2 = (1 - al) / a0 }; const va = typeof f === 'function'; pon(va ? f(0) : f);
+ for (let i = 0; i < x.length; i++) { if (va && i % 32 === 0) pon(f(i / sr)); const y = b0 * x[i] + b1 * x1 + b2 * x2 - a1 * y1 - a2 * y2; x2 = x1; x1 = x[i]; y2 = y1; y1 = y; x[i] = y } return x;
+}
+function modos(e, sr, d, l, suelto = .04) { // el cuerpo que vibra: [frecuencia, segundos que tarda en apagarse, fuerza]
+ const o = vacio(sr, d); for (const [f0, dura, g] of l) { const f = f0 * (1 + (Math.random() - .5) * 2 * suelto), w = 6.2832 * f / sr, r = Math.exp(-1 / (dura * sr)), a = 2 * r * Math.cos(w), b = r * r, k = Math.sin(w) * g; let y1 = 0, y2 = 0; for (let i = 0; i < o.length; i++) { const y = (i < e.length ? e[i] * k : 0) + a * y1 - b * y2; y2 = y1; y1 = y; o[i] += y } } return o;
+}
+const suma = (o, x, sr, t = 0, g = 1) => { const n = t * sr | 0; for (let i = 0; i < x.length && i + n < o.length; i++) o[i + n] += x[i] * g; return o };
+const fuerte = x => { let m = 0; for (const v of x) m = Math.max(m, Math.abs(v)); return m || 1 }, a1_ = (x, g = 1) => { const m = g / fuerte(x); for (let i = 0; i < x.length; i++) x[i] *= m; return x };
+const clac = (sr, ms, corte = 6000) => filtra(ruido_(sr, ms / 1000 * 4, t => Math.exp(-t * 1000 / ms) * Math.min(1, t * 6000)), sr, 'lp', corte);
+const peso = (sr, f, dura, g = 1) => a1_(modos(clac(sr, 5, 900), sr, dura * 6, [[f, dura, 1], [f * 1.62, dura * .6, .5], [f * 2.5, dura * .35, .22]]), g); // la masa que cae
+const golpe_ = (sr, d, l, ms = 4, corte = 6000, g = 1) => a1_(modos(clac(sr, ms, corte), sr, d, l), g);
+function granos(sr, d, cuantos, bandas, cuando) { // tierra, arenilla, cristal: muchos choques minúsculos
+ const o = vacio(sr, d); for (const [f, q, g] of bandas) { const x = vacio(sr, d); for (let i = 0; i < cuantos; i++) { const n = cuando() * sr | 0, a = Math.random() ** 3 * blanco(), l = R(.4, 2.4) * sr / 1000; for (let k = 0; k < l && n + k < x.length; k++) x[n + k] += a * (blanco() * .6 + .4) } suma(o, filtra(x, sr, 'bp', f, q), sr, 0, g) } return a1_(o);
+}
+function crujir(sr, d, ritmo, cuerpo, fuerza, sucio = .3) { // se pega y se suelta: el ritmo es la voz del crujido
+ const e = vacio(sr, d); let t = .004; while (t < d - .02) { const a = fuerza(t / d) * R(.45, 1), n = t * sr | 0, l = R(.3, 1.1) * sr / 1000; for (let k = 0; k < l; k++) e[n + k] += a * (1 - k / l) * (k % 2 ? -.4 : 1) * (1 - sucio + sucio * blanco()); if (Math.random() < .12) t += R(.01, .035); t += (1 + (Math.random() - .5) * .42) / ritmo(t / d) } return a1_(modos(e, sr, d, cuerpo, .06));
+}
+const MADERA = [[196, .02, .9], [318, .016, 1], [521, .012, .9], [840, .009, 1], [1290, .006, .95], [2010, .004, .75], [2980, .003, .5]], CHAPA = [[143, .3, .7], [231, .26, .9], [388, .2, .8], [617, .14, .7], [958, .1, .5], [1520, .06, .4], [2410, .035, .25], [3870, .02, .15]], HIERRO_ = [[61, .7, 1], [97, .62, .9], [158, .55, .8], [243, .42, .7], [371, .33, .6], [563, .24, .5], [871, .15, .4], [1340, .09, .3], [2170, .05, .2], [3400, .025, .12]], CERROJO = [[1180, .012, .7], [1930, .016, 1], [3260, .011, .8], [5100, .007, .5]];
+function acaba_(x, sr, tope = .95, corte = 34) { filtra(x, sr, 'hp', corte); const m = 1.5 / fuerte(x); for (let i = 0; i < x.length; i++) x[i] = Math.tanh(x[i] * m); a1_(x, tope); const f = Math.min(x.length, sr * .03 | 0); for (let i = 0; i < f; i++) x[x.length - 1 - i] *= i / f; return x }
+const receta = (n, tomas, d, f) => { for (let i = 0; i < tomas; i++) RECETAS[n + i] = sr => { const o = vacio(sr, d); f((x, t = 0, g = 1) => suma(o, x, sr, t, g), sr, i); return acaba_(o, sr) } };
+
+/* ---------- pasos: talón, planta, y lo que hay debajo ---------- */
+receta('paso_madera', 5, .5, (p, sr) => { // tablas huecas sobre vigas
+ const f = R(.92, 1.1), t2 = R(.075, .11); for (const [t, g] of [[0, 1], [t2, .5]]) { p(peso(sr, 78 * f, .03), t, .5 * g); p(golpe_(sr, .3, [[128 * f, .045, .6], [214 * f, .035, .8], [352 * f, .026, 1], [590 * f, .018, .95], [980 * f, .011, .8], [1640 * f, .007, .5]], 1.6, 6500), t, 1.1 * g); p(a1_(filtra(clac(sr, 4, 4200), sr, 'hp', 500)), t, .34 * g) } p(granos(sr, .2, 26, [[1500, 1.2, 1]], () => R(.18) ** 1.4), .01, .16);
+});
+receta('tabla', 5, .62, (p, sr, i) => { const f = [.8, 1, 1.25, .68, 1.1][i], sube = i % 2; p(crujir(sr, R(.26, .5), u => (sube ? 38 + 95 * u : 120 - 78 * u) * f, MADERA.map(([a, b, c]) => [a * f, b, c]), u => Math.sin(Math.PI * Math.min(1, u * 1.1)) ** .8), 0, 1); p(golpe_(sr, .2, [[240 * f, .03, 1], [510, .018, .6]], 2, 3000), R(.02, .1), .4) }); // la tabla que cede y cruje
+receta('paso_alfombra', 5, .42, (p, sr) => { // blando y mullido: se hunde, y al soltarlo hace un poco de ventosa
+ const env = (a, d) => t => Math.min(1, t / a) * Math.exp(-Math.max(0, t - a) * d); p(filtra(ruido_(sr, .2, env(.016, 30)), sr, 'lp', 300), 0, 3.4); p(peso(sr, 70, .026), .006, .35); p(a1_(filtra(ruido_(sr, .2, env(.03, 22)), sr, 'bp', t => 520 + 900 * t, 1.1)), .02, .5);
+ const u = R(.11, .15); p(filtra(ruido_(sr, .16, env(.05, 26)), sr, 'bp', t => 480 + 3600 * t, 2.4), u, .9); p(granos(sr, .14, 16, [[760, 5, 1], [1180, 6, .6]], () => R(.12)), u + .01, .22); // squish
+});
+receta('paso_cemento', 5, .42, (p, sr) => { // seco y plano, con arenilla bajo la suela
+ for (const [t, g] of [[0, 1], [R(.07, .1), .55]]) { p(peso(sr, R(92, 108), .015), t, .6 * g); p(golpe_(sr, .1, [[236, .011, 1], [412, .008, .9], [760, .005, .6]], 3, 2600), t, .7 * g); p(a1_(filtra(clac(sr, 6, 2600), sr, 'hp', 220)), t, .5 * g) } p(granos(sr, .3, 95, [[2300, 1.1, 1], [4100, 1.3, .7], [1250, 1.5, .6]], () => .012 + R(.2) ** 1.25), 0, .5); p(filtra(ruido_(sr, .14, t => Math.sin(Math.PI * Math.min(1, t / .13))), sr, 'bp', 1900, .9), .07, .06);
+});
+receta('paso_loseta', 5, .4, (p, sr) => { // baldosa: tacón duro, y alguna que está suelta
+ const f = R(.95, 1.06); for (const [t, g] of [[0, 1], [R(.07, .1), .42]]) { p(peso(sr, 104 * f, .014), t, .3 * g); p(golpe_(sr, .16, [[640 * f, .009, .8], [1130 * f, .008, 1], [1890 * f, .006, .7], [3050 * f, .004, .4]], 1, 9000), t, 1 * g); p(golpe_(sr, .1, [[288, .014, 1], [451, .01, .7]], 3, 2600), t, .55 * g); p(a1_(filtra(clac(sr, 1.6, 7000), sr, 'hp', 900)), t, .3 * g) } p(granos(sr, .2, 34, [[3200, 1.3, 1], [1900, 1.4, .6]], () => R(.17) ** 1.2), .01, .22); if (Math.random() < .35) p(golpe_(sr, .12, [[410, .014, 1], [930, .008, .6]], 2, 3000), R(.1, .15), .3);
+});
+receta('paso_tierra', 5, .46, (p, sr) => { // terrones que se deshacen
+ p(filtra(ruido_(sr, .14, t => Math.min(1, t / .008) * Math.exp(-t * 34)), sr, 'lp', 210), 0, 4.4); p(granos(sr, .36, 190, [[620, .9, 1], [1350, 1, .9], [2700, 1.2, .45]], () => .004 + R(.27) ** 1.35), 0, .85); const u = R(.12, .17); p(granos(sr, .24, 110, [[880, 1, 1], [1900, 1.1, .7]], () => R(.16)), u, .42); if (Math.random() < .3) p(golpe_(sr, .1, [[1500, .006, 1], [2600, .004, .6]], 1, 6000), R(.05, .2), .25); // una piedra
+});
+receta('paso_charco', 4, .62, (p, sr) => { p(peso(sr, 88, .02), 0, .7); p(filtra(ruido_(sr, .3, t => Math.min(1, t / .01) * Math.exp(-t * 17)), sr, 'bp', t => 2300 - 3200 * t, .7), .004, .9); p(filtra(ruido_(sr, .34, t => Math.min(1, t / .03) * Math.exp(-t * 11)), sr, 'bp', 760, 1.1), .02, .6); for (let i = 0; i < 9; i++) { const f = R(480, 1500), d = R(.016, .05), x = vacio(sr, d); for (let k = 0; k < x.length; k++) { const t = k / sr; x[k] = Math.sin(6.2832 * (f * t + f * 7 * t * t)) * Math.exp(-t * 90) * Math.min(1, t * 700) } p(x, .05 + R(.38), R(.08, .26)) } }); // agua que salta y burbujas
+receta('paso_cristal', 4, .5, (p, sr) => { p(peso(sr, 100, .014), 0, .7); p(granos(sr, .34, 80, [[3900, 5, 1], [5600, 6, .9], [7400, 6, .6], [2600, 3, .5]], () => R(.28) ** 1.3), 0, .8); for (let i = 0; i < 6; i++) p(golpe_(sr, .2, [[R(2600, 4200), .025, 1], [R(4800, 7600), .016, .7]], .5, 12000), R(.26), R(.08, .3)) });
+receta('chapa', 3, .8, (p, sr) => { p(peso(sr, 84, .04), 0, .8); p(golpe_(sr, .8, CHAPA, 6, 1800), 0, .75); p(golpe_(sr, .3, [[182, .05, 1], [420, .04, .7]], 3, 2500), R(.09, .15), .35); p(filtra(ruido_(sr, .2, t => Math.sin(Math.PI * Math.min(1, t / .2))), sr, 'bp', 900, 1), .05, .08) }); // rodillas y manos dentro del conducto
+
+/* ---------- puertas ---------- */
+const picaporte = (p, sr, t = 0, g = 1) => { p(golpe_(sr, .12, CERROJO, 1.2, 9000), t, .3 * g); p(peso(sr, 150, .012), t + .004, .3 * g); p(golpe_(sr, .12, CERROJO.map(([a, b, c]) => [a * .82, b, c]), 1.6, 7000), t + R(.05, .075), .42 * g); p(golpe_(sr, .2, [[260, .02, 1], [430, .016, .7]], 3, 2200), t + .06, .4 * g) };
+receta('puerta_madera', 3, 2, (p, sr, i) => { // el pomo, la hoja que se despega del marco y los goznes, graves y a trompicones
+ picaporte(p, sr); p(peso(sr, 74, .05), .14, .38); p(golpe_(sr, .3, [[122, .06, .7], [231, .04, 1], [398, .03, .9], [702, .018, .6], [1240, .01, .35]], 4, 3600), .14, .55); const f = [1, .82, 1.18][i];
+ p(crujir(sr, 1.35, u => (24 + 46 * Math.sin(Math.PI * Math.min(1, u * 1.25)) + 13 * Math.sin(u * 23 + i)) * f, MADERA.map(([a, b, c], n) => [a * f, b * 1.5, c * (n < 3 ? 1.2 : .7)]), u => (.35 + .65 * Math.abs(Math.sin(u * 7.3 + i * 2))) * Math.min(1, u * 9) * (1 - u) ** .5, .45), .2, 1); p(filtra(crujir(sr, .7, u => 88 + 60 * u, [[420, .03, 1], [690, .02, .8], [1120, .014, .5]], u => Math.sin(Math.PI * u) ** 2), sr, 'lp', 2600), .55 + R(.2), .34); p(filtra(ruido_(sr, 1.3, t => Math.sin(Math.PI * Math.min(1, t / 1.3)) ** 2), sr, 'lp', 190), .2, .7);
+});
+receta('cierra_madera', 3, 1.5, (p, sr) => { // un tablón macizo contra el marco: el bulto, la madera, el pestillo y el marco que tiembla
+ p(peso(sr, 52, .1), 0, .8); p(peso(sr, 88, .06), .002, .7); p(golpe_(sr, .6, [[139, .07, 1], [217, .06, .9], [346, .045, .7], [548, .032, .8], [873, .02, .65], [1390, .012, .5], [2200, .007, .3]], 3, 5500), 0, 1.25); p(a1_(filtra(clac(sr, 12, 4200), sr, 'hp', 160)), 0, .8); p(golpe_(sr, .2, CERROJO, 1.4, 8000), R(.018, .03), .28); const t = R(.075, .1); p(peso(sr, 92, .04), t, .42); p(golpe_(sr, .3, [[182, .05, 1], [421, .03, .6]], 5, 1800), t, .36); for (let i = 0; i < 4; i++) p(golpe_(sr, .1, [[R(700, 1500), .012, 1], [R(1900, 2900), .008, .6]], 1.2, 6000), t + .04 + i * R(.03, .05), .12 / (i + 1)); p(filtra(ruido_(sr, 1.2, t => Math.exp(-t * 6.5)), sr, 'lp', 210), .01, 1.1); // el aire del pasillo
+});
+receta('puerta_acero', 2, 2.2, (p, sr, i) => { p(golpe_(sr, .8, HIERRO_, 5, 3000), 0, .5); p(golpe_(sr, .2, CERROJO, 2, 8000), .05, .5); p(crujir(sr, 1.6, u => 30 + 40 * u + 10 * Math.sin(u * 17), CHAPA.map(([a, b, c]) => [a * 1.1, b * .35, c]), u => Math.min(1, u * 8) * (1 - u) ** .6 * (.4 + .6 * Math.abs(Math.sin(u * 6 + i))), .5), .16, .75); p(filtra(ruido_(sr, 1.7, t => Math.sin(Math.PI * Math.min(1, t / 1.7))), sr, 'lp', 130), .15, 1.6) });
+receta('cierra_acero', 2, 2.8, (p, sr) => { p(peso(sr, 43, .16), 0, .85); p(peso(sr, 76, .09), .003, .65); p(golpe_(sr, 2.7, HIERRO_.map(([a, b, c], i) => [a, b, c * (1 + i * .16)]), 2.4, 7000), 0, 1.2); p(a1_(filtra(clac(sr, 10, 5200), sr, 'hp', 180)), 0, .7); p(golpe_(sr, 1.4, HIERRO_.map(([a, b, c]) => [a * 1.03, b * .6, c]), 6, 2400), R(.08, .11), .34); for (let i = 0; i < 5; i++) p(golpe_(sr, .2, CERROJO, 1, 9000), .16 + i * R(.04, .07), .2 / (i + 1)); p(filtra(ruido_(sr, 1.8, t => Math.exp(-t * 4)), sr, 'lp', 160), .01, 1.2) });
+RECETAS.portazo = sr => RECETAS.cierra_acero0(sr); // la compuerta de la oficina
+RECETAS.rejilla = sr => { const o = vacio(sr, 1.2), p = (x, t = 0, g = 1) => suma(o, x, sr, t, g); p(crujir(sr, .5, u => 60 + 90 * u, CHAPA.map(([a, b, c]) => [a * 1.7, b * .3, c]), u => Math.sin(Math.PI * u) ** .7, .4), 0, .6); p(golpe_(sr, .8, CHAPA.map(([a, b, c]) => [a * 1.35, b, c]), 5, 4000), .44, .9); p(peso(sr, 96, .04), .44, .7); return acaba_(o, sr) };
+
+/* ---------- muebles y cajas ---------- */
+const una = (n, d, f) => { RECETAS[n] = sr => { const o = vacio(sr, d); f((x, t = 0, g = 1) => suma(o, x, sr, t, g), sr); return acaba_(o, sr) } };
+una('taquilla_abre', 1, (p, sr) => { p(golpe_(sr, .3, CERROJO, 2, 8000), 0, .5); p(golpe_(sr, .8, CHAPA, 4, 3000), .03, .7); p(crujir(sr, .6, u => 70 + 50 * u, CHAPA.map(([a, b, c]) => [a * 1.5, b * .2, c]), u => Math.sin(Math.PI * u), .5), .12, .45) });
+una('taquilla_cierra', 1.1, (p, sr) => { p(peso(sr, 88, .05), 0, .9); p(golpe_(sr, 1, CHAPA, 7, 2600), 0, .9); p(golpe_(sr, .5, CHAPA.map(([a, b, c]) => [a * 1.08, b * .6, c]), 4, 3000), .07, .35); p(golpe_(sr, .2, CERROJO, 1.4, 8000), .03, .3) });
+una('ropero_abre', 1.1, (p, sr) => { p(golpe_(sr, .2, [[310, .02, 1], [620, .014, .6]], 3, 2600), 0, .5); p(crujir(sr, .85, u => 34 + 40 * Math.sin(Math.PI * u), MADERA, u => Math.sin(Math.PI * u) ** .7, .4), .05, .8); p(filtra(ruido_(sr, .6, t => Math.sin(Math.PI * Math.min(1, t / .6)) * (.6 + .4 * Math.sin(t * 40))), sr, 'bp', 1500, .8), .35, .14) }); // y la ropa que roza
+una('ropero_cierra', .8, (p, sr) => { p(crujir(sr, .3, u => 90 - 50 * u, MADERA, u => Math.sin(Math.PI * u), .4), 0, .3); p(peso(sr, 96, .04), .27, .8); p(golpe_(sr, .3, [[168, .05, 1], [292, .035, .8], [505, .02, .5], [880, .01, .3]], 5, 2400), .27, .8) });
+una('ropa', .7, (p, sr) => { for (let i = 0; i < 4; i++) p(filtra(ruido_(sr, .2, t => Math.sin(Math.PI * Math.min(1, t / .2)) ** 1.5), sr, 'bp', R(900, 2100), .8), i * .1 + R(.04), R(.3, .7)); p(filtra(ruido_(sr, .2, t => Math.exp(-t * 26)), sr, 'lp', 300), .28, 1) });
+una('cajon_abre', .9, (p, sr) => { for (const t of [0, .09]) { p(golpe_(sr, .2, CERROJO, 1.4, 9000), t, .5); p(golpe_(sr, .3, CHAPA.map(([a, b, c]) => [a * 1.9, b * .4, c]), 2.5, 4000), t, .45) } p(crujir(sr, .4, u => 110 + 60 * u, CHAPA.map(([a, b, c]) => [a * 2, b * .15, c]), u => Math.sin(Math.PI * u), .4), .2, .4); p(golpe_(sr, .4, CHAPA.map(([a, b, c]) => [a * 1.6, b * .6, c]), 5, 3000), .58, .6); p(granos(sr, .25, 14, [[2700, 5, 1], [4300, 6, .8]], () => R(.2)), .6, .25) }); // los pestillos, la tapa y lo que hay dentro, que se mueve
+una('cajon_cierra', .7, (p, sr) => { p(golpe_(sr, .6, CHAPA.map(([a, b, c]) => [a * 1.5, b * .6, c]), 5, 3200), 0, 1); p(peso(sr, 120, .03), 0, .7); p(golpe_(sr, .2, CERROJO, 1.4, 9000), .14, .5) });
+una('armarito_abre', .7, (p, sr) => { p(golpe_(sr, .2, CERROJO, 1.4, 9000), 0, .7); p(crujir(sr, .5, u => 130 + 70 * Math.sin(u * 5), [[640, .02, 1], [1110, .016, .8], [1840, .01, .5]], u => Math.sin(Math.PI * u), .3), .07, .5); p(granos(sr, .2, 6, [[3600, 9, 1], [5200, 9, .7]], () => R(.18)), .4, .2) });
+una('armarito_cierra', .5, (p, sr) => { p(golpe_(sr, .4, CHAPA.map(([a, b, c]) => [a * 2.1, b * .3, c]), 3, 4000), 0, .9); p(golpe_(sr, .2, CERROJO, 1.4, 9000), .04, .4); p(peso(sr, 140, .02), 0, .6) });
+una('pulsera', .5, (p, sr) => { p(filtra(ruido_(sr, .26, t => Math.sin(Math.PI * Math.min(1, t / .26)) ** 1.5), sr, 'bp', 1300, .8), 0, .5); p(golpe_(sr, .1, CERROJO, .8, 9000), .2, .3); p(filtra(ruido_(sr, .2, t => Math.exp(-t * 18) * (Math.sin(t * 9000) > 0 ? 1 : .3)), sr, 'bp', 3400, 2), .24, .18) });
+una('cambio', 1.6, (p, sr) => { const rosca = t => { for (let i = 0; i < 4; i++) p(filtra(ruido_(sr, .07, u => Math.sin(Math.PI * Math.min(1, u / .07))), sr, 'bp', 2600 + i * 130, 2.4), t + i * .085, .5) }; rosca(0); for (const t of [.46, .56]) { p(peso(sr, 170, .014), t, .5); p(golpe_(sr, .2, [[1240, .014, 1], [2350, .009, .7]], 1.4, 7000), t, .4) } p(golpe_(sr, .3, [[410, .02, 1], [930, .014, .7], [1720, .008, .4]], 3, 4000), .84, .7); p(golpe_(sr, .3, [[440, .02, 1], [990, .014, .7], [1820, .008, .4]], 3, 4000), .97, .7); rosca(1.08); p(golpe_(sr, .1, CERROJO, 1, 9000), 1.47, .6) });
+una('venda', 2.2, (p, sr) => { p(golpe_(sr, .3, CERROJO, 1.4, 8000), 0, .5); for (let i = 0; i < 5; i++) p(filtra(ruido_(sr, .3, t => Math.sin(Math.PI * Math.min(1, t / .3)) ** 2 * (.7 + .3 * blanco())), sr, 'bp', 1700 + i * 160, .7), .3 + i * .33, .8) });
+una('zumba', .4, (p, sr) => { const x = vacio(sr, .34); for (let i = 0; i < x.length; i++) { const t = i / sr; x[i] = (Math.abs(Math.sin(314 * t)) ** 6 * blanco() + .25 * Math.sign(Math.sin(628 * t))) * Math.exp(-t * 4) * (Math.sin(t * 173) > -.2 ? 1 : .1) } p(filtra(x, sr, 'bp', 2300, .6), 0, 1); p(clac(sr, 2, 8000), 0, .5) });
+
+/* ---------- lo que cae ---------- */
+const cae = (n, d, botes, l, base, ms, corte, mas) => una('cae_' + n, d, (p, sr) => { for (const [t, g] of botes) { p(peso(sr, base, .022), t, .8 * g); p(golpe_(sr, d, l, ms, corte), t, .7 * g); p(clac(sr, ms * 1.4, corte), t, .25 * g) } mas?.(p, sr) });
+cae('gasolina', 1.4, [[0, 1], [.2, .4], [.31, .18]], [[118, .12, 1], [207, .1, .9], [342, .08, .7], [588, .05, .5], [1040, .03, .3]], 66, 8, 1900, (p, sr) => { for (let i = 0; i < 7; i++) p(filtra(ruido_(sr, .24, t => Math.sin(Math.PI * Math.min(1, t / .24)) ** 2), sr, 'bp', R(330, 640), 4), .1 + i * .13, .9 * (1 - i / 9)) }); // y lo que lleva dentro, que chapotea
+cae('pila', .6, [[0, 1], [.11, .5], [.19, .3], [.25, .2]], [[760, .012, 1], [1480, .009, .8], [2650, .006, .5]], 150, 2, 5000);
+cae('fusible', .6, [[0, 1], [.13, .45], [.21, .2]], [[1320, .02, 1], [2480, .018, .9], [4100, .012, .6]], 170, 1.4, 8000);
+cae('botiquin', .8, [[0, 1], [.14, .35]], [[212, .05, 1], [391, .045, .8], [702, .03, .6], [1330, .018, .4]], 92, 5, 3400, (p, sr) => p(granos(sr, .3, 16, [[2900, 6, 1], [4600, 7, .7]], () => R(.25)), .03, .3));
+cae('refresco', .9, [[0, 1], [.16, .4], [.27, .2]], [[540, .02, 1], [980, .018, .8], [1760, .012, .5]], 120, 3, 4200);
+cae('lata', .9, [[0, 1], [.12, .7], [.22, .5], [.31, .34], [.38, .24], [.44, .16]], [[1060, .03, 1], [1930, .03, .9], [3180, .022, .7], [4900, .014, .4]], 260, 1.2, 9000);
+cae('moneda', .9, [[0, 1], [.1, .5], [.17, .3], [.22, .2]], [[3480, .07, 1], [5310, .06, .8], [7700, .04, .5]], 300, .5, 14000);
+
+/* ---------- la casa, de fondo ---------- */
+una('gemido', 4.6, (p, sr) => { const f = R(.8, 1.15); p(crujir(sr, 4.2, u => (17 + 15 * Math.sin(Math.PI * u) + 5 * Math.sin(u * 19)) * f, [[74, .16, 1], [121, .14, .9], [187, .12, .8], [296, .08, .5], [463, .05, .3], [780, .03, .14]].map(([a, b, c]) => [a * f, b, c]), u => Math.sin(Math.PI * u) ** 1.4 * (.5 + .5 * Math.abs(Math.sin(u * 5))), .6), 0, 1); p(filtra(ruido_(sr, 4.4, t => Math.sin(Math.PI * t / 4.4) ** 2), sr, 'lp', 120), 0, 1.4) }); // una viga que aguanta peso
+una('arrastra', 3.4, (p, sr) => { for (let i = 0; i < 4; i++) { const t = i * .8 + R(.12); p(filtra(ruido_(sr, .62, u => Math.min(1, u * 9) * Math.max(0, 1 - u / .62) ** .6 * (.6 + .4 * Math.abs(Math.sin(u * 47)))), sr, 'bp', R(300, 460), .8), t, 1.2); p(crujir(sr, .6, u => 26 + 22 * u, MADERA, u => Math.sin(Math.PI * u), .6), t, .5) } p(granos(sr, 3.2, 90, [[1900, 4, 1], [3100, 5, .7]], () => R(3.1)), 0, .3) });
+una('rasca', 1.6, (p, sr) => { for (let i = 0; i < 6; i++) { const t = i * .2 + R(.06); p(crujir(sr, R(.1, .17), u => 190 + 160 * u, [[820, .006, 1], [1530, .005, .9], [2700, .003, .6]], u => Math.sin(Math.PI * u), .7), t, R(.5, 1)) } }); // uñas en la madera
+una('pisa_arriba', .7, (p, sr) => { p(peso(sr, 58, .05), 0, 1.4); p(peso(sr, 66, .035), .1, .6); p(filtra(golpe_(sr, .3, [[118, .06, 1], [203, .04, .5]], 6, 700), sr, 'lp', 320), 0, .8) });
+
+const ultima = {}, toma = (n, k) => { let i; do i = Math.random() * k | 0; while (k > 1 && i === ultima[n]); ultima[n] = i; return n + i };
+const TOMAS = { madera: 5, alfombra: 5, cemento: 5, loseta: 5, tierra: 5, charco: 4, cristal: 4 }, NIVEL = { madera: .62, alfombra: .46, cemento: .5, loseta: .46, tierra: .5, charco: .5, cristal: .5 }, SALA = { madera: .22, alfombra: .08, cemento: .4, loseta: .42, tierra: .1, charco: .4, cristal: .35 };
+function paso(que, fuerza = 1, pan = 0) {
+ if (!TOMAS[que]) que = 'loseta'; tocar(toma('paso_' + que, TOMAS[que]), NIVEL[que] * fuerza, pan, 0, SALA[que]);
+ if (que === 'madera' && Math.random() < .46) tocar(toma('tabla', 5), R(.12, .34) * Math.min(1, .4 + fuerza * .6), pan, R(.03, .12), .3); if (que === 'alfombra' && Math.random() < .14) tocar(toma('tabla', 5), .07, pan, .06, .2); // la tarima que hay debajo
+}
+const puerta = (que = 'madera', abre, v = .7, pan = 0, eco_ = .5) => abre && tocar(toma('puerta_' + que, que === 'acero' ? 2 : 3), v, pan, 0, eco_), portazo = (que = 'madera', v = .75, pan = 0) => tocar(toma('cierra_' + que, que === 'acero' ? 2 : 3), v, pan, 0, .6);
+/* se van calculando de una en una mientras se anda, para que la primera vez no dé un tirón */
+const FALTAN = ['loseta', 'madera', 'alfombra', 'cemento', 'tierra', 'charco', 'cristal'].flatMap(q => Array.from({ length: TOMAS[q] }, (_, i) => 'paso_' + q + i)).concat([0, 1, 2, 3, 4].map(i => 'tabla' + i), [0, 1, 2].flatMap(i => ['puerta_madera' + i, 'cierra_madera' + i, 'chapa' + i]), 'taquilla_abre', 'taquilla_cierra', 'ropero_abre', 'ropero_cierra', 'ropa', 'cajon_abre', 'armarito_abre', 'pulsera', 'rejilla', 'puerta_acero0', 'cierra_acero0');
+const prepara = () => { if (audio && FALTAN.length) muestra(FALTAN.shift()) };
+return { paso, puerta, portazo, prepara, FALTAN };
+})();

@@ -1,0 +1,165 @@
+/* ===== EN ANTENA =====
+ Guardias a pie contra los Panas, por todo el edificio. Los guardias apagan la emisora y escapan por la oficina; los Panas los derriban y los llevan
+ a rastras a su sitio, donde salen por la radio hasta que alguien los suelta o se convierten en eco. Reglas y pautas de equilibrio, en C.
+ Este archivo son las reglas: quién manda (una sola partida, la del anfitrión), los que juega el ordenador y el simulador (ANTENA.simular).
+ Lo que se ve y se oye, la sala de espera y la red están en antena_vista.js. */
+window.ANTENA = (() => {
+const C = {
+ DURA: 540, // segundos de las 12 a las 6
+ ANDA: 1.7, CORRE: 3.3, BAJO: 1.05, TIRADO: .42, AIRE: 10, RESPIRA: 9, // guardias
+ PANA: 2.3, ARRASTRA: 2.1, ECO: 1.8, FURIA: 1.05, // Panas; FURIA, cuando la emisora se calla
+ GOLPE: 1.45, PAUSA: 3.4, FALLO: 1.1, INMUNE: 2.6, VELOZ: 2.4, ATURDE: 1.8,
+ TRABAJO: 26, AYUDA: .6, RESCATE: 3.4, LEVANTA: 4, SOLO: 18, // SOLO: lo que tarda en levantarse por su cuenta quien nadie recoge
+  FORCEJEO: 30, PRESO: [90, 55, 1], ZAFA: 32, VOZ: 7, REVELA: 3.5, VISTA: 9, CALMA: 6, // VISTA: hasta dónde ven los Panas del ordenador; CALMA: lo que tarda un Pana en volver a correr tras encerrar a alguien
+  AGARRA: 1.5, ATASCO: 8, PORTAZO: 1.1 // lo que tarda un Pana en echar abajo una puerta cerrada
+};
+const PANA = { 2: { cd: 20, n: 'Ruido falso', d: 'Los guardias oyen pasos donde no hay nadie.' }, 3: { cd: 26, n: 'Atascar puertas', d: 'Las puertas de tu sala no se abren durante 8 segundos.' } }; // los dos primeros
+const PLAZAS = [[2, .4, 2.2], [6, 0, 2.2], [7, -.8, 2.6], ['zc', 0, 4], ['zt', 0, 5]], CARCELES = [{ que: 'ataud', quien: 2, id: 5, x: 0, z: 3.3, a: 0, w: 1.08, d: .42 }, { que: 'silla', quien: 3, id: 8, x: 0, z: 1.9, a: 0, w: .42, d: .44 }];
+const SALEN = { guardia: [[11, 0, 2.4], [12, 0, 2.4], [11, .6, 3.4], [12, -.6, 3.4]], pana: [[1, 0, 3.6], [3, 0, 3]] };
+const hyp = Math.hypot, mod = v => Math.atan2(Math.sin(v), Math.cos(v));
+
+/* ---------- el mapa para los que juega el ordenador: el edificio entero en casillas de 20 cm ---------- */
+const Q = .2; let N = null;
+const clave = (x, z) => (Math.round(x / Q) + 200) * 1000 + Math.round(z / Q) + 200;
+function construye() {
+ if (N) return N; const puertas = MUNDO.PUERTAS_VIVAS.filter(p => !p.arco && !p.rejilla), antes = puertas.map(p => [p.ang, p.meta]), O = MUNDO.oficina, pp = [O.pI, O.pD]; for (const p of puertas) p.ang = p.meta = 1.75; O.pI = O.pD = 0;
+ const S = [], X = [], Z = [], V = [], por = new Map(), cola = [], mete = (id, x, z) => { x = Math.round(x / Q) * Q; z = Math.round(z / Q) * Q; let m = por.get(id); if (!m) por.set(id, m = new Map()); const k = clave(x, z); let n = m.get(k); if (n == null) { if (!MUNDO.libre(x, z, id)) return -1; n = S.length; m.set(k, n); S.push(id); X.push(x); Z.push(z); V.push(-1, -1, -1, -1); cola.push(n) } return n };
+ mete(3, 0, 3); while (cola.length) { const n = cola.shift(); [[Q, 0], [-Q, 0], [0, Q], [0, -Q]].forEach(([dx, dz], i) => { const o = { id: S[n], x: X[n], z: Z[n], yaw: 0 }; MUNDO.paso(o, dx, dz); if (o.id !== S[n]) { let q = -1; for (const [a, b] of [[0, 0], [Q, 0], [-Q, 0], [0, Q], [0, -Q], [Q, Q], [-Q, Q], [Q, -Q], [-Q, -Q]]) if ((q = mete(o.id, o.x + a, o.z + b)) >= 0) break; V[n * 4 + i] = q } else if (hyp(o.x - X[n] - dx, o.z - Z[n] - dz) < Q * .55) V[n * 4 + i] = mete(o.id, X[n] + dx, Z[n] + dz) }) }
+ puertas.forEach((p, i) => { [p.ang, p.meta] = antes[i] }); [O.pI, O.pD] = pp; const n = S.length, OF = new Uint8Array(n); for (let i = 0; i < n; i++) if (S[i] === 'O' && !MUNDO.enBoca(X[i], Z[i])) OF[i] = 1;
+ const inv = Array.from({ length: n }, () => []); for (let i = 0; i < n; i++) for (let k = 0; k < 4; k++) if (V[i * 4 + k] >= 0) inv[V[i * 4 + k]].push(i); // de dónde se puede venir
+ return N = { S, X: Float32Array.from(X), Z: Float32Array.from(Z), V: Int32Array.from(V), inv, por, n, OF, campos: new Map() };
+}
+function nodo(id, x, z) { const m = N.por.get(id); if (!m) return -1; const a = m.get(clave(x, z)); if (a != null) return a; let mejor = -1, d = 9; for (let i = -4; i <= 4; i++) for (let j = -4; j <= 4; j++) { const q = m.get(clave(x + i * Q, z + j * Q)); if (q != null && i * i + j * j < d) { d = i * i + j * j; mejor = q } } return mejor }
+function campo(meta, abierta) { // cuántas casillas hay desde cada una hasta `meta`
+ const k = meta * 2 + (abierta ? 1 : 0); let c = N.campos.get(k); if (c) return c; c = new Uint16Array(N.n).fill(65535); const cola = new Int32Array(N.n); let a = 0, b = 0; cola[b++] = meta; c[meta] = 0; while (a < b) { const n = cola[a++], d = c[n] + 1; for (const m of N.inv[n]) if (c[m] === 65535 && (abierta || !N.OF[m])) { c[m] = d; cola[b++] = m } }
+ if (N.campos.size > 900) N.campos.delete(N.campos.keys().next().value); N.campos.set(k, c); return c;
+}
+const PL = new Map(), planta = o => { const p = MUNDO.PLANTA[o.id], c = Math.cos(p.g), s = Math.sin(p.g); return [p.x + o.x * c + o.z * s, p.z - o.x * s + o.z * c, MUNDO.arriba(o.id) ? 1 : 0] };
+const lejos = (a, b) => { const p = planta(a), q = planta(b); return p[2] !== q[2] ? 99 : hyp(p[0] - q[0], p[1] - q[1]) };
+function recto(id, a, b) { const l = hyp(a.x - b.x, a.z - b.z), n = Math.ceil(l / .35); for (let i = 1; i < n; i++) if (nodo(id, a.x + (b.x - a.x) * i / n, a.z + (b.z - a.z) * i / n) < 0) return false; return true }
+function ve(a, b) { // ¿se ven? en la misma sala, o por la puerta que las une
+ if (a.id === b.id) return hyp(a.x - b.x, a.z - b.z) < 13 && recto(a.id, a, b); const v = MUNDO.vanos(a.id).find(v => v.otro === b.id && !v.p.rejilla); return !!v && hyp(a.x - v.m.x, a.z - v.m.z) < 5 && hyp(b.x - v.alla.x, b.z - v.alla.z) < 5;
+}
+function acomoda(id, x, z, w, d) { // el hueco más cercano donde cabe algo así dejando sitio para pasar alrededor
+ for (let r = 0; r < 18; r++) for (let i = 0; i < Math.max(1, r * 6); i++) { const a = i / Math.max(1, r * 6) * 6.283, X = x + Math.cos(a) * r * .2, Z = z + Math.sin(a) * r * .2; let bien = true; for (let u = -w - .55; bien && u <= w + .56; u += .27) for (let q = -d - .55; q <= d + .56; q += .27) if (!MUNDO.libre(X + u, Z + q, id)) { bien = false; break } if (bien) return [X, Z] } return null;
+}
+
+/* según cuántos guardias haya por cada Pana: con menos, la emisora se apaga antes y los Panas van algo más despacio. Ajustado con el simulador */
+const reparto = (g, p) => { const k = Math.max(.5, Math.min(2.5, g / Math.max(1, p))); return { trabajo: C.TRABAJO * (k < 1.5 ? .667 * k : 1 + .5 * (k - 1.5)), pana: C.PANA * (1 + (k > 1.5 ? .08 : .12) * (k - 1.5)) } };
+
+/* ---------- una partida ---------- */
+/* gente: [{k, nom, rol: 'guardia' | 'pana', quien, bot}]. avisa(e): lo que pasa, para que lo vean y lo oigan todos */
+function partida(gente, { avisa = () => {}, cosas = [], sim = false, azar_ = Math.random } = {}) {
+ const G = { t: 0, jug: new Map(), em: null, car: [], cosas, salida: false, fin: null, revela: 0, ruidos: [], vistos: new Set(), cierre: {}, dato: { fus: 0, gas: 0, golpes: 0, presos: 0, rescates: 0, apagada: 0 } }, al = l => l[azar_() * l.length | 0];
+ { MUNDO.estorbos = {}; const l = PLAZAS.map(p => [p, acomoda(p[0], p[1], p[2], .55, .36)]).filter(q => q[1]), [p, [x, z]] = al(l); G.em = { id: p[0], x, z, a: 0, fus: false, gas: false, p: 0, off: false, w: .55, d: .36 }; for (const c of CARCELES) { const [x, z] = acomoda(c.id, c.x, c.z, c.w, c.d) || [c.x, c.z]; G.car.push({ ...c, x, z, preso: null, p: 0 }) } estorba(G) }
+ Object.assign(G, reparto(gente.filter(q => q.rol === 'guardia').length, gente.filter(q => q.rol === 'pana').length)); if (gente.filter(q => q.rol === 'guardia').length < 3 && gente.filter(q => q.rol !== 'guardia').length > 1) G.em.fus = true; let ng = 0, np = 0; for (const q of gente) { const [id, x, z] = q.rol === 'guardia' ? SALEN.guardia[ng++ % 4] : SALEN.pana[np++ % 2]; G.jug.set(q.k, { ...q, era: q.rol, id, x, z, yaw: 0, est: 'libre', vida: 2, aire: C.AIRE, cd: 0, lento: 0, veloz: 0, inmune: 0, aturdido: 0, golpeA: 0, poder: 8, capturas: 0, forcejeo: 0, tPreso: 0, p: 0, dec: 0, tr: 0, mv: 0, hace: null, oculto: null, arrastra: null }) }
+ const todos = f => [...G.jug.values()].filter(f), guardias = () => todos(p => p.rol === 'guardia'), panas = () => todos(p => p.rol !== 'guardia'), cerca = (a, b, r) => a.id === b.id && hyp(a.x - b.x, a.z - b.z) < r;
+ const junto = (a, b, r) => cerca(a, b, r) || a.id !== b.id && lejos(a, b) < r && MUNDO.vanos(a.id).some(v => v.otro === b.id); // también a través de una puerta
+ const ruido = (o, f) => { const [x, z, y] = planta(o); G.ruidos.push({ id: o.id, x: o.x, z: o.z, t: G.t, f }); if (G.ruidos.length > 12) G.ruidos.shift(); avisa({ t: 'ruido', x, z, y, f }) };
+ const velocidad = p => { if (p.aturdido > 0 || p.agarra > 0) return 0; if (p.rol === 'guardia') return p.est === 'tirado' ? C.TIRADO : p.est !== 'libre' ? 0 : (p.bajo ? C.BAJO : p.corre && p.aire > 0 ? C.CORRE : C.ANDA) * (p.veloz > 0 ? 1.28 : 1); return (p.rol === 'eco' ? C.ECO : p.arrastra ? C.ARRASTRA : G.pana) * (p.lento > 0 ? .3 : 1) * (G.salida ? C.FURIA : 1) };
+ function hiere(m, a, sacado) { a.vida = Math.max(m.rol === 'eco' ? 1 : 0, a.vida - 1); a.inmune = C.INMUNE; a.veloz = C.VELOZ; a.hace = null; a.oculto = null; m.lento = m.cd = C.PAUSA; G.dato.golpes++; if (!a.vida) { a.est = 'tirado'; a.p = 0 } ruido(a, 2); avisa({ t: 'golpe', de: m.k, a: a.k, vida: a.vida, sacado }) }
+ function golpear(m) {
+  if (m.cd > 0 || m.aturdido > 0 || m.arrastra || m.rol === 'guardia') return; m.golpeA = .6; let mejor = null, d = 9;
+  for (const a of guardias()) { if (a.est !== 'libre' || a.oculto || a.inmune > 0 || !junto(m, a, C.GOLPE)) continue; const l = lejos(m, a), f = l < .6 || a.id !== m.id || (-Math.sin(m.yaw) * (a.x - m.x) - Math.cos(m.yaw) * (a.z - m.z)) / l > .35; if (f && l < d) { d = l; mejor = a } } if (mejor) return hiere(m, mejor);
+  const e = guardias().find(a => a.est === 'libre' && a.oculto && a.id === m.id && hyp(a.oculto.x - m.x, a.oculto.z - m.z) < 1.75); if (e) { const o = e.oculto; for (const r of [.95, 1.15, .75, 1.4]) { const x = o.x + Math.sin(o.a) * r, z = o.z + Math.cos(o.a) * r; if (MUNDO.libre(x, z, e.id)) { e.x = x; e.z = z; e.mv++; break } } return hiere(m, e, true) } // lo saca de donde estaba
+  m.cd = C.FALLO; avisa({ t: 'fallo', de: m.k });
+ }
+ const suelta = (m, a) => { m.arrastra = null; if (a?.est === 'arrastrado') a.est = 'tirado' };
+ function apresa(m, c) { const a = G.jug.get(m.arrastra); if (!a || c.preso) return; m.arrastra = null; a.est = 'preso'; a.id = c.id; a.x = c.x; a.z = c.z; a.tPreso = C.PRESO[Math.min(2, a.capturas++)]; a.tTotal = a.tPreso; a.voz = 4; c.preso = a.k; c.p = 0; m.cd = 1; m.lento = C.CALMA; G.dato.presos++; avisa({ t: 'preso', a: a.k, de: m.k, c: G.car.indexOf(c) }) }
+ function sale(c) { const a = G.jug.get(c.preso); c.preso = null; c.p = 0; if (!a) return; for (let i = 0; i < 12; i++) { const an = i / 12 * 6.283, x = c.x + Math.cos(an) * (c.w + .5), z = c.z + Math.sin(an) * (c.d + .5); if (MUNDO.libre(x, z, c.id)) { a.x = x; a.z = z; break } } a.mv++; return a }
+ /* lo que pide un jugador. Todo se comprueba aquí */
+ function pide(k, m) {
+  const p = G.jug.get(k); if (!p || G.fin) return; const libre = p.est === 'libre' && p.aturdido <= 0;
+  if (m.t === 'yo') { if (p.agarra > 0) return; if (p.est === 'libre' || p.est === 'tirado') { if ((m.mv ?? p.mv) === p.mv && (m.id === 'O' || SALAS[m.id] || SALAS3D[m.id]) && isFinite(m.x) && isFinite(m.z)) Object.assign(p, { id: m.id, x: +m.x, z: +m.z }) } Object.assign(p, { yaw: +m.yaw || 0, anda: !!m.anda, corre: !!m.corre, bajo: !!m.bajo, luz: !!m.luz }); p.oculto = p.rol === 'guardia' && m.oculto && libre ? MUNDO.ESCONDITES[p.id]?.[m.oculto - 1] || null : null; p.tira = !!m.tira }
+  else if (m.t === 'hace') { p.hace = m.que ? { que: m.que, a: m.a, bien: m.bien !== false, t: .45 } : null }
+  else if (m.t === 'golpe') golpear(p);
+  else if (m.t === 'pon' && libre && p.rol === 'guardia' && cerca(p, G.em, 2)) { if (m.que === 'fusible' && !G.em.fus) G.em.fus = true; else if (m.que === 'gasolina' && !G.em.gas) G.em.gas = true; else return; G.dato[m.que.slice(0, 3)] = G.t; avisa({ t: 'puesto', que: m.que, a: k }); ruido(p, 1) }
+  else if (m.t === 'cura' && libre && p.vida < 2) { p.vida = 2; avisa({ t: 'curado', a: k }) }
+  else if (m.t === 'arrastra' && libre && p.rol === 'pana' && !p.arrastra) { const a = guardias().filter(a => a.est === 'tirado' && junto(p, a, 1.7)).sort((x, y) => lejos(p, x) - lejos(p, y))[0]; if (a) { const l = lejos(p, a), y = p.id === a.id && l > .1 ? Math.atan2(p.x - a.x, p.z - a.z) : p.yaw; if (a.id !== p.id) Object.assign(a, { id: p.id, x: p.x - Math.sin(y) * .9, z: p.z - Math.cos(y) * .9 }); p.arrastra = a.k; p.agarra = C.AGARRA; p.yawG = p.yaw = y; p.golpeA = 0; p.anda = false; a.est = 'arrastrado'; a.forcejeo = 0; avisa({ t: 'arrastra', de: k, a: a.k, y }) } }
+  else if (m.t === 'mete' && p.arrastra && !p.agarra) { const c = G.car.find(c => !c.preso && cerca(p, c, c.w + 1.15)); if (c) apresa(p, c) }
+  else if (m.t === 'suelta' && p.arrastra && !p.agarra) suelta(p, G.jug.get(p.arrastra));
+  else if (m.t === 'voz' && p.est === 'preso' && p.voz <= 0 && p.tPreso > C.VOZ) { p.voz = 9; p.tPreso -= C.VOZ; G.revela = C.REVELA; avisa({ t: 'voz', a: k }) }
+  else if (m.t === 'poder' && libre && p.rol === 'pana' && p.poder <= 0 && PANA[p.quien]) { p.poder = PANA[p.quien].cd; if (p.quien === 2) { const a = al(guardias().filter(a => a.est === 'libre')); if (a) { const [x, z, y] = planta(a), an = azar_() * 6.28; avisa({ t: 'falso', x: x + Math.cos(an) * 5, z: z + Math.sin(an) * 5, y, a: a.k }) } } else avisa({ t: 'atasco', id: p.id, s: C.ATASCO }) }
+  else if (m.t === 'lata' && p.rol === 'guardia') { const c = Math.cos(m.yaw), s = Math.sin(m.yaw); for (const q of panas()) { if (q.id !== p.id) continue; const dx = q.x - p.x, dz = q.z - p.z, l = -s * dx - c * dz, w = Math.abs(c * dx - s * dz); if (l > .3 && l < 8.5 && w < .55) { q.aturdido = C.ATURDE; const a = G.jug.get(q.arrastra); if (a) { q.arrastra = null; q.agarra = 0; a.est = 'libre'; a.vida = 1; a.inmune = C.INMUNE; a.veloz = C.VELOZ } avisa({ t: 'aturde', a: q.k }); break } } ruido({ id: p.id, x: p.x - s * 4, z: p.z - c * 4 }, 2) }
+ }
+ function acciones(dt) {
+  let n = 0, mal = 0; const tocados = new Set(); for (const p of guardias()) { const h = p.hace; if (!h) continue; if ((h.t -= dt) <= 0 || p.est !== 'libre') { p.hace = null; continue }
+   if (h.que === 'emisora') { if (G.em.fus && G.em.gas && !G.em.off && cerca(p, G.em, 1.7)) { if (h.bien) { G.em.p += dt / G.trabajo * (n ? C.AYUDA : 1); n++ } else mal++ } }
+   else if (h.que === 'suelta') { const c = G.car[h.a]; if (c?.preso && cerca(p, c, c.w + 1.1)) { tocados.add(c); if ((c.p += dt / C.RESCATE) >= 1) { const a = sale(c); if (a) { Object.assign(a, { est: 'libre', vida: 1, veloz: 3, inmune: 4 }); G.dato.rescates++; avisa({ t: 'suelto', a: a.k, de: p.k }) } } } }
+   else if (h.que === 'levanta') { const a = G.jug.get(h.a); if (a?.est === 'tirado' && junto(p, a, 1.6)) { tocados.add(a); if ((a.p += dt / C.LEVANTA) >= 1) { Object.assign(a, { est: 'libre', vida: 1, inmune: 1.5, p: 0 }); avisa({ t: 'levantado', a: a.k, de: p.k }) } } } }
+  const solos = !guardias().some(p => p.est === 'libre' || p.est === 'tirado'); // si no queda nadie que venga, los presos se sueltan solos, despacio
+  for (const c of G.car) if (!tocados.has(c)) { if (solos && c.preso) { if ((c.p += dt / C.ZAFA) >= 1) { const a = sale(c); if (a) { Object.assign(a, { est: 'libre', vida: 1, veloz: 3, inmune: 4 }); avisa({ t: 'suelto', a: a.k }) } } } else c.p = Math.max(0, c.p - dt * .4) } for (const a of guardias()) if (!tocados.has(a) && a.est === 'tirado' && (a.p += dt / C.SOLO) >= 1) { Object.assign(a, { est: 'libre', vida: 1, inmune: 1.5, p: 0 }); avisa({ t: 'levantado', a: a.k }) }
+  G.em.usa = n; if ((n || mal) && (G.em.tr = (G.em.tr || 0) - dt * (mal ? 3 : 1)) <= 0) { G.em.tr = 8; ruido(G.em, mal ? 2 : 1) }
+  if (G.em.p >= 1 && !G.em.off) { G.em.off = true; G.salida = true; G.dato.apagada = G.t; avisa({ t: 'apagada' }) }
+ }
+ function acaba() { const era = todos(p => p.era === 'guardia'), fuera = era.filter(p => p.est === 'fuera').length, quedan = era.filter(p => p.rol === 'guardia' && p.est !== 'fuera'); if (!quedan.length || G.t >= C.DURA) { G.fin = { gana: fuera * 2 >= era.length ? 'guardias' : 'panas', fuera, de: era.length, tarde: G.t >= C.DURA }; avisa({ t: 'fin', ...G.fin }) } }
+ function tick(dt) {
+  if (G.fin) return; G.t += dt; G.revela = Math.max(0, G.revela - dt);
+  for (const p of G.jug.values()) { for (const k of ['cd', 'lento', 'veloz', 'inmune', 'aturdido', 'golpeA', 'poder', 'voz', 'agarra']) p[k] = Math.max(0, (p[k] || 0) - dt);
+   if (p.rol === 'guardia' && p.est === 'libre') { if (p.corre && p.anda) { if ((p.tr -= dt) <= 0) { p.tr = 1.3; ruido(p, 1) } } if (G.salida && p.id === 'O' && !MUNDO.enBoca(p.x, p.z)) { p.est = 'fuera'; avisa({ t: 'fuera', a: p.k }) } }
+   if (p.bot) piensa(p, dt) }
+  for (const m of panas()) { if (!m.arrastra) continue; const a = G.jug.get(m.arrastra); if (a?.est !== 'arrastrado') { m.arrastra = null; continue } if (m.agarra > 0) { const k = 1 - m.agarra / C.AGARRA, s = Math.min(1, dt * 5), w = Math.max(0, Math.min(1, (k - .52) / .4)); a.x += (m.x - Math.sin(m.yawG) * .9 - a.x) * s; a.z += (m.z - Math.cos(m.yawG) * .9 - a.z) * s; m.yaw = m.yawG + Math.PI * w * w * (3 - 2 * w); continue } a.id = m.id; a.x = m.x + Math.sin(m.yaw) * .85; a.z = m.z + Math.cos(m.yaw) * .85; a.yaw = m.yaw; if ((a.forcejeo += dt * (a.bot ? 1 : a.tira ? 1.3 : .75) / C.FORCEJEO) >= 1) { Object.assign(a, { est: 'libre', vida: 1, inmune: 3, veloz: 2.5, x: m.x, z: m.z, mv: a.mv + 1 }); m.arrastra = null; m.aturdido = C.ATURDE; avisa({ t: 'escapa', a: a.k, de: m.k }) } }
+  for (const c of G.car) { const a = G.jug.get(c.preso); if (!a) { c.preso = null; continue } if ((a.tPreso -= dt) <= 0) { sale(c); Object.assign(a, { rol: 'eco', est: 'libre', vida: 0, cd: 3, aturdido: 2.5, arrastra: null }); avisa({ t: 'eco', a: a.k }) } }
+  acciones(dt); acaba();
+ }
+
+ /* ---------- los que lleva el ordenador ---------- */
+ function hacia(p, meta, dt, corre) { // un paso por el camino más corto. Devuelve las casillas que faltan
+  if (meta < 0) return 0; const c = campo(meta, p.rol === 'guardia' && G.salida), n = nodo(p.id, p.x, p.z); if (n < 0) { const q = N.por.get(p.id) && [...N.por.get(p.id).values()][0]; if (q != null) { p.x = N.X[q]; p.z = N.Z[q] } return 9 } if (c[n] === 65535 || c[n] === 0) { p.anda = false; return c[n] === 0 ? 0 : 9999 }
+  p.corre = !!corre && p.rol === 'guardia' && p.aire > 0; const v = velocidad(p) * dt; let q = n, r = n; for (let i = 0; i < 5; i++) { let m = -1, d = c[q]; for (let k = 0; k < 4; k++) { const w = N.V[q * 4 + k]; if (w >= 0 && c[w] < d) { d = c[w]; m = w } } if (m < 0) break; if (N.S[m] !== p.id) { if (q === n) { const kk = N.S[m] < p.id ? N.S[m] + '|' + p.id : p.id + '|' + N.S[m]; if (p.rol === 'guardia') { if (p.miedo > 0) G.cierre[kk] = G.t } else if (cerrada_(p, N.S[m], kk)) { if ((p.empuja = (p.empuja ?? C.PORTAZO) - dt) > 0) { p.anda = false; return c[n] } delete G.cierre[kk] } p.empuja = null; p.id = N.S[m]; p.x = N.X[m]; p.z = N.Z[m]; r = -1 } break } q = r = m; if (i > 1 && !recto(p.id, p, { x: N.X[m], z: N.Z[m] })) break }
+  if (r >= 0) { const dx = N.X[r] - p.x, dz = N.Z[r] - p.z, l = hyp(dx, dz) || 1, s = Math.min(v, l); p.x += dx / l * s; p.z += dz / l * s; if (l > .05) p.yaw += mod(Math.atan2(-dx, -dz) - p.yaw) * Math.min(1, dt * 9) } p.anda = v > 0; return c[n];
+ }
+ const cerrada_ = (p, otra, kk) => sim ? G.t - (G.cierre[kk] ?? -99) < 30 : MUNDO.vanos(p.id).some(v => v.otro === otra && !v.p.arco && !v.p.rejilla && Math.abs(v.p.ang) < .9);
+ const metaEn = o => nodo(o.id, o.x, o.z), junto_ = (o, r) => { r = Math.round(r * 4) / 4; const kn = '_n' + r; if (o[kn] != null) return o[kn]; let m = -1, d = 99; for (const n of N.por.get(o.id).values()) { const l = hyp(N.X[n] - o.x, N.Z[n] - o.z); if (l < d && l >= r) { d = l; m = n } } Object.defineProperty(o, kn, { value: m, configurable: true }); return m }, salaAl = () => { const l = [...N.por.keys()].filter(id => id !== 'O'), id = al(l); return al([...N.por.get(id).values()]) };
+ const pasos_ = (p, meta) => { const n = nodo(p.id, p.x, p.z), c = campo(meta, G.salida); return n < 0 ? 9999 : c[n] }, DEF = nodo('O', 0, 1.1);
+ function sitiosDe(que) { const l = []; if (que === 'fusible') { for (const id in MUNDO.COFRES) if (N.por.has(+id || id)) MUNDO.COFRES[id].forEach((c, i) => c.que === 'herramientas' && l.push({ k: 'c' + id + i, id: +id || id, x: c.x, z: c.z, r: .55, c })); for (const id in MUNDO.MESAS) if (N.por.has(+id || id)) MUNDO.MESAS[id].forEach((m, i) => ['mesa_taller', 'lavadora'].includes(m.que) && l.push({ k: 'm' + id + i, id: +id || id, x: m.x, z: m.z, r: .5 })) } else for (const P of MUNDO.PASILLOS) if (!P.ducto && ['tecnico', 'almacen', 'generador', 'lavanderia'].includes(P.tema) && N.por.has(P.id)) { const e = P.ejes[P.ejes.length >> 1]; l.push({ k: 'g' + P.id, id: P.id, x: e.x + e.f[0] * e.L / 2, z: e.z + e.f[1] * e.L / 2, r: 0, ancho: 1 }) } return l }
+ const SITIOS = N ? { fusible: sitiosDe('fusible'), gasolina: sitiosDe('gasolina') } : {};
+ function quita(o, p) { const i = G.cosas.indexOf(o); if (i < 0) return; G.cosas.splice(i, 1); avisa({ t: 'quita', o: o.k, a: p.k }) }
+ function piensa(p, dt) {
+  if (p.est === 'preso') { if (!p.voz && p.tPreso > 25 && azar_() < dt * .06) pide(p.k, { t: 'voz' }); p.anda = false; return } if (p.est !== 'libre') { p.anda = false; return } if (p.aturdido > 0) { p.anda = false; return } p.dec -= dt; if (p.rol === 'guardia') { if (p.corre && p.anda) p.aire = Math.max(0, p.aire - dt); else p.aire = Math.min(C.AIRE, p.aire + dt * C.AIRE / C.RESPIRA); if (p.aire <= 0) p.cansado = true; if (p.aire > 2.5) p.cansado = false; piensaGuardia(p, dt) } else piensaPana(p, dt);
+ }
+ function piensaGuardia(p, dt) {
+  const v = panas().filter(m => m.aturdido <= 0 && !m.arrastra).map(m => ({ m, l: lejos(p, m) })).filter(q => q.l < 9 && ve(p, q.m) || q.l < 3.2).sort((a, b) => a.l - b.l)[0]; p.miedo = v ? 3 : Math.max(0, (p.miedo || 0) - dt); if (v) p.deQuien = v.m; p.luz = true; p.bajo = false;
+  if (p.oculto) { p.anda = false; p.tEsc -= dt; if (p.tEsc <= 0) p.oculto = null; return }
+  if (p.miedo > 0 && !(p.modo === 'rescata' && p.capt && p.capt.p > .5)) { p.hace = null; const m = p.deQuien;
+   if (p.modo !== 'huye' || p.dec <= 0 || p.falta < 3) { p.modo = 'huye'; p.dec = 3; let mejor = -1, s = -1e9; for (let i = 0; i < 7; i++) { const n = i === 6 && G.salida ? DEF : salaAl(), a = pasos_(p, n), b = pasos_(m, n), w = Math.min(b - a, 60) - Math.abs(a - 90) * .12 + (n === DEF ? 40 : 0); if (a < 9000 && w > s) { s = w; mejor = n } } p.meta = mejor }
+   if (!v && p.miedo < 2.2) { const e = (MUNDO.ESCONDITES[p.id] || []).find(e => hyp(e.x - p.x, e.z - p.z) < 1.6); if (e && azar_() < dt * 1.2) { p.oculto = e; p.tEsc = 6 + azar_() * 7; p.anda = false; return } }
+   p.falta = hacia(p, p.meta, dt, !p.cansado && (!v || v.l < 6.5 || p.miedo > 2)); return }
+  if (p.dec <= 0 || p.modo === 'huye') { p.dec = 1 + azar_(); decideGuardia(p) }
+  const cd = p.modo;
+  if (cd === 'levanta' || cd === 'rescata') { const o = p.capt, preso = cd === 'rescata'; if (preso ? !o.preso : o.est !== 'tirado') { p.dec = 0; return } const n = preso ? junto_(o, o.w + .25) : metaEn(o); if (cerca(p, o, preso ? o.w + 1 : 1.4)) { p.anda = false; p.hace = { que: preso ? 'suelta' : 'levanta', a: preso ? G.car.indexOf(o) : o.k, t: .3 } } else hacia(p, n, dt, lejos(p, o) < 14); return }
+  if (cd === 'sale') return void hacia(p, DEF, dt, !p.cansado);
+  if (cd === 'lleva' || cd === 'trabaja') { if (cerca(p, G.em, 1.5)) { p.anda = false; for (const q of ['fusible', 'gasolina']) if (p[q]) { p[q] = false; pide(p.k, { t: 'pon', que: q }) } if (G.em.fus && G.em.gas) { p.sint = (p.sint || 0) - dt; if (p.sint < -1.2) p.sint = 1.4 + azar_() * 4; p.hace = { que: 'emisora', bien: p.sint > 0, t: .3 } } else p.dec = 0 } else hacia(p, junto_(G.em, .85), dt, false); return }
+  if (cd === 'busca' && p.sitio) { const s = p.sitio; if (cerca(p, s, s.ancho ? 3 : 1.35)) { p.anda = false; if ((p.mira -= dt) <= 0) { G.vistos.add(s.k); const o = sim ? null : G.cosas.find(o => o.tipo === p.quiere && o.id === s.id && (s.ancho || hyp(o.x - s.x, o.z - s.z) < 1)); if (s.c && !sim) avisa({ t: 'cofre', id: s.id, i: MUNDO.COFRES[s.id].indexOf(s.c) }); if (o || sim && azar_() < (s.c ? .36 : s.ancho ? .34 : .16)) { if (o) quita(o, p); p[p.quiere] = true } p.dec = 0; p.sitio = null } } else { p.mira = 1.1; hacia(p, s.ancho ? metaEn(s) >= 0 ? metaEn(s) : junto_(s, 0) : junto_(s, .45), dt, false) } return }
+  p.falta = hacia(p, p.meta ?? (p.meta = salaAl()), dt, false); if (p.falta < 3) p.meta = null;
+ }
+ function decideGuardia(p) {
+  const otros = guardias().filter(a => a !== p), peligro = o => panas().some(m => lejos(m, o) < 6 && !m.arrastra && ve(m, o)), masCerca = o => !otros.some(a => a.est === 'libre' && a.bot && lejos(a, o) < lejos(p, o));
+  const t = otros.filter(a => a.est === 'tirado' && lejos(p, a) < 22 && !peligro(a) && masCerca(a))[0]; if (t) { p.modo = 'levanta'; p.capt = t; return }
+  const c = G.car.filter(c => c.preso && masCerca(c) && (!peligro(c) || G.jug.get(c.preso).tPreso < 32))[0]; if (c && !(G.salida && G.jug.get(c.preso).tPreso < 12)) { p.modo = 'rescata'; p.capt = c; return }
+  if (G.salida) { p.modo = 'sale'; return } const e = G.em; if (p.fusible || p.gasolina) { p.modo = 'lleva'; return } if (e.fus && e.gas) { p.modo = 'trabaja'; return }
+  const tiene = q => e[q === 'fusible' ? 'fus' : 'gas'] || otros.some(a => a[q]), que = ['fusible', 'gasolina'].filter(q => !tiene(q)); if (!que.length) { p.modo = 'ronda'; return } if (p.modo === 'busca' && p.sitio && que.includes(p.quiere)) return;
+  p.quiere = que.length > 1 && otros.some(a => a.modo === 'busca' && a.quiere === que[0]) ? que[1] : al(que); const l = SITIOS[p.quiere].filter(s => !G.vistos.has(s.k) && !otros.some(a => a.sitio === s)); if (!l.length) { G.vistos.clear(); p.modo = 'ronda'; return } p.sitio = l.map(s => [s, lejos(p, s) + azar_() * 8]).sort((a, b) => a[1] - b[1])[0][0]; p.mira = 1.1; p.modo = 'busca';
+ }
+ function piensaPana(p, dt) {
+  if (p.agarra > 0) { p.anda = false; return } if (p.arrastra) { const c = G.car.filter(c => !c.preso).map(c => [c, pasos_(p, junto_(c, c.w + .3))]).sort((a, b) => a[1] - b[1])[0]; if (!c) { suelta(p, G.jug.get(p.arrastra)); return } if (cerca(p, c[0], c[0].w + 1)) apresa(p, c[0]); else hacia(p, junto_(c[0], c[0].w + .3), dt); return }
+  if ((p.mirar = (p.mirar || 0) - dt) <= 0) { p.mirar = .2; const l = guardias().filter(a => (a.est === 'libre' && !a.oculto || a.est === 'tirado' && p.rol === 'pana' && G.car.some(c => !c.preso)) && (lejos(p, a) < 2.2 || lejos(p, a) < C.VISTA && ve(p, a))).map(a => [a, lejos(p, a) + (a.est === 'tirado' ? 4 : 0) - (a.vida === 1 ? 1.5 : 0)]).sort((a, b) => a[1] - b[1]); p.ve = l[0]?.[0] || null; if (p.ve) { p.rastro = { id: p.ve.id, x: p.ve.x, z: p.ve.z, t: G.t }; p.modo = 'caza' } }
+  if (p.ve && (p.ve.est === 'libre' && !p.ve.oculto || p.ve.est === 'tirado' && G.car.some(c => !c.preso))) { const a = p.ve; if (a.est === 'tirado') { if (p.rol === 'eco') { p.ve = null; return } if (junto(p, a, 1.5)) return void pide(p.k, { t: 'arrastra' }) } else if (p.cd <= 0 && a.inmune <= 0 && lejos(p, a) < C.GOLPE - .15) { const [x, z] = planta(p), [u, w] = planta(a); if (p.id === a.id) p.yaw = Math.atan2(p.x - a.x, p.z - a.z); return golpear(p) } if (p.id === a.id && recto(p.id, p, a)) { const l = hyp(a.x - p.x, a.z - p.z) || 1, s = Math.min(l, velocidad(p) * dt); p.x += (a.x - p.x) / l * s; p.z += (a.z - p.z) / l * s; p.yaw = Math.atan2(p.x - a.x, p.z - a.z); p.anda = true } else hacia(p, metaEn(a), dt); if (p.poder <= 0 && p.quien === 3 && lejos(p, a) < 7) pide(p.k, { t: 'poder' }); return }
+  if (p.rastro) { if (G.t - p.rastro.t < 9) { const f = hacia(p, metaEn(p.rastro), dt); if (f > 3) return; const e = guardias().find(a => a.oculto && a.id === p.id && hyp(a.oculto.x - p.x, a.oculto.z - p.z) < 5), l = MUNDO.ESCONDITES[p.id] || []; if (l.length && azar_() < .42) { const q = e && azar_() < .5 ? e.oculto : al(l); p.revisa = q } } p.rastro = null }
+  if (p.revisa) { const q = p.revisa; if (q._id == null) q._id = p.id; const o = { id: p.id, x: q.x + Math.sin(q.a) * .9, z: q.z + Math.cos(q.a) * .9 }, n = metaEn(o); if (n < 0 || hyp(q.x - p.x, q.z - p.z) < 1.5) { if (n >= 0) golpear(p); p.revisa = null } else { const f = hacia(p, n, dt); if (f > 400 || f < 1) p.revisa = null } return }
+  const r = G.ruidos.filter(r => G.t - r.t < 4 && lejos(p, r) < (r.f > 1 ? 34 : 17)).pop(); if (r && p.modo !== 'ruido') { p.modo = 'ruido'; p.meta = metaEn(r); p.dec = 9 }
+  if (p.dec <= 0 || p.falta < 3 || p.meta == null || p.meta < 0) { p.dec = 14 + azar_() * 10; const c = G.car.find(c => c.preso), q = azar_(); p.modo = 'ronda'; p.meta = G.salida && q < .7 ? metaEn(azar_() < .5 ? { id: 11, x: 0, z: 0 } : { id: 12, x: 0, z: 0 }) : c && q < .3 ? junto_(c, 3) : q < .62 ? junto_(G.em, 1.5 + azar_()) : salaAl(); if (p.poder <= 0 && p.quien === 2 && azar_() < .5) pide(p.k, { t: 'poder' }) }
+  p.falta = hacia(p, p.meta, dt);
+ }
+ return Object.assign(G, { tick, pide, velocidad, guardias, panas, cerca, junto, lejos, quita });
+}
+const estorba = G => { MUNDO.estorbos = {}; for (const o of [G.em, ...G.car]) (MUNDO.estorbos[o.id] = MUNDO.estorbos[o.id] || []).push([o.x, o.z, o.w, o.d, o.a]) };
+
+/* ---------- el simulador: muchas partidas seguidas entre ordenadores, sin dibujar nada ---------- */
+async function simular(n = 40, g = 2, p = 2, cambios = {}) {
+ const antes = { ...C }, est = MUNDO.estorbos; Object.assign(C, cambios); construye(); const r = { partidas: 0, guardias: 0, seg: 0, golpes: 0, presos: 0, rescates: 0, apagadas: 0, tApaga: 0, tarde: 0, fus: 0, gas: 0, em: 0, ecos: 0, fueraMedia: 0 }, D = .1;
+ for (let i = 0; i < n; i++) { const gente = []; for (let k = 0; k < g; k++) gente.push({ k: 'g' + k, rol: 'guardia', bot: true }); for (let k = 0; k < p; k++) gente.push({ k: 'p' + k, rol: 'pana', quien: 2 + k % 2, bot: true }); const G = partida(gente, { sim: true }); while (!G.fin) G.tick(D); r.partidas++; r.guardias += G.fin.gana === 'guardias'; r.seg += G.t; r.golpes += G.dato.golpes; r.presos += G.dato.presos; r.rescates += G.dato.rescates; r.apagadas += !!G.dato.apagada; r.tApaga += G.dato.apagada; r.tarde += G.fin.tarde; r.fus += !!G.dato.fus; r.gas += !!G.dato.gas; r.em += Math.min(1, G.em.p); r.fueraMedia += G.fin.fuera / g; r.ecos += [...G.jug.values()].filter(q => q.rol === 'eco').length; if (i % 4 === 3) await new Promise(q => setTimeout(q, 0)) }
+ for (const k of ['seg', 'golpes', 'presos', 'rescates', 'ecos', 'fueraMedia', 'em']) r[k] = +(r[k] / n).toFixed(2); r.tApaga = Math.round(r.tApaga / (r.apagadas || 1)); r.gananGuardias = Math.round(r.guardias / n * 100) + '%'; Object.assign(C, antes); MUNDO.estorbos = est; return r;
+}
+return { C, PANA, construye, partida, simular, estorba, planta, lejos, ve, nodo, campo, get N() { return N } };
+})();

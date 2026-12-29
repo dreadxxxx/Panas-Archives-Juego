@@ -1,0 +1,94 @@
+/* ===== EL PLANO DIGITAL =====
+ El mismo mapa que usa el guardia en las cámaras, para quien anda por dentro: cada sala en su sitio, los pasillos
+ entre ellas y tú encima, en una pantalla verde que falla. Lo usan el paseo y los monstruos del multijugador. */
+window.PLANO = (() => {
+/* Todo sale de MUNDO.PLANTA: metros de verdad, mirando desde arriba, con el norte arriba. Nada está puesto a ojo. */
+const SALA = { 5: [-7.45, 7.45, -3.3, 5.7], 11: [-2.5, 2.5, -5.93, 5.41], 12: [-2.5, 2.5, -5.93, 5.41] }, rect = ([a, b, c, d]) => [[a, c], [b, c], [b, d], [a, d]];
+const CONTORNO = { O: [[-1.35, -3.03], [1.35, -3.03], [2.75, -2.1], [3, -2.1], [3, 1.9], [-3, 1.9], [-3, -2.1], [-2.75, -2.1]] };
+for (const id in SALAS) CONTORNO[id] = rect(SALA[id] || [-4.4, 4.4, -1.3, 5.41]).map(([x, z]) => MUNDO.enPlanta(id, x, z));
+const LINEAS = {}; const ZONAS = MUNDO.PASILLOS.filter(P => P.zona); for (const P of ZONAS) CONTORNO[P.id] = rect([-P.A, P.A, 0, P.ejes[0].L]).map(([x, z]) => MUNDO.enPlanta(P.id, x, z));
+for (const P of MUNDO.PASILLOS) if (!P.zona) LINEAS[P.id] = { arriba: P.arriba, v: [...P.ejes.map(e => [e.x, e.z]), [P.fin.x, P.fin.z]].map(([x, z]) => MUNDO.enPlanta(P.id, x, z)), ancho: 2 * P.A, P };
+for (const l of ['I', 'D']) { const L = MUNDO.LADOS[l]; LINEAS['O' + l] = { v: [[L.x, L.z], [L.x - Math.sin(L.a) * 10.34, L.z - Math.cos(L.a) * 10.34]], ancho: 1.5 } }
+const CENTRO = id => { const c = CONTORNO[id]; return id === 'O' ? [0, -.4] : [(c[0][0] + c[2][0]) / 2, (c[0][1] + c[2][1]) / 2] };
+const donde = o => o.id !== 'O' ? o.id : (b => b ? 'O' + b[0] : 'O')(MUNDO.enBoca(o.x, o.z));
+function pos(o) { // {id, x, z, yaw} -> [metros este, metros sur, rumbo]
+ const [x, z] = MUNDO.enPlanta(o.id, o.x, o.z), a = MUNDO.PLANTA[o.id].g + (o.yaw || 0); return [x, z, Math.atan2(-Math.sin(a), Math.cos(a))];
+}
+const nombre = id => id === 'O' ? 'OFICINA' : MUNDO.dato(id)?.nombre ? MUNDO.dato(id).nombre : LINEAS[id]?.P ? 'PASILLO ' + LINEAS[id].P.de + '-' + LINEAS[id].P.a : SALAS[id][0].toUpperCase();
+
+function aparato(ancho, alto, borde = 5) { // la caja de una pantalla y la sombra de su cristal, con 20 de margen por lado
+ const k = 3, hz = () => Object.assign(document.createElement('canvas'), { width: (ancho + 40) * k, height: (alto + 40) * k }), caja = hz(), cristal = hz();
+ let m = caja.getContext('2d'); m.scale(k, k); m.shadowColor = '#000'; m.shadowBlur = 12 * k; m.fillStyle = '#15171a'; m.beginPath(); m.roundRect(20 - borde, 20 - borde, ancho + 2 * borde, alto + 2 * borde, 4); m.fill(); m.shadowBlur = 0; m.strokeStyle = '#3c4248'; m.lineWidth = 1; m.stroke();
+ m = cristal.getContext('2d'); m.scale(k, k); m.translate(20 + ancho / 2, 20 + alto / 2); m.scale(ancho / alto / 1.27, 1); const v = m.createRadialGradient(0, 0, alto * .35, 0, 0, alto * .84); v.addColorStop(0, '#0000'); v.addColorStop(1, '#000b'); m.fillStyle = v; m.fillRect(-alto * .635, -alto / 2, alto * 1.27, alto);
+ return { caja, cristal };
+}
+function fallos(y, base, t, fuerza) { // lo que le pasa a la imagen en una pantalla vieja: tiras que se desplazan, colores separados, nieve y líneas
+ const W = base.width, H = base.height; if (calma) fuerza = 0; y.globalAlpha = 1; y.globalCompositeOperation = 'source-over'; y.drawImage(base, 0, 0);
+ if (fuerza > .05) { y.globalCompositeOperation = 'screen'; y.globalAlpha = .55 * fuerza; y.filter = 'hue-rotate(-120deg) saturate(3)'; y.drawImage(base, -5 * fuerza, 0); y.filter = 'hue-rotate(100deg) saturate(3)'; y.drawImage(base, 6 * fuerza, 1); y.filter = 'none'; y.globalCompositeOperation = 'source-over'; y.globalAlpha = 1 }
+ const tiras = calma ? 0 : Math.round((1 + fuerza * 12) * Math.min(1, H / 158)); for (let i = 0; i < tiras; i++) { const yy = Math.random() * H, hh = 2 + Math.random() * (4 + fuerza * 18), dx = (Math.random() - .5) * (3 + fuerza * 46); y.drawImage(base, 0, yy, W, hh, dx, yy, W, hh) }
+ y.globalAlpha = .05 + fuerza * .28; if (!baja) y.drawImage(azar(RUIDO), 0, 0, W, H); y.globalAlpha = 1;
+ y.fillStyle = '#0005'; for (let j = (t * 14) % 3; j < H; j += 3) y.fillRect(0, j, W, 1.2);
+ const barrido = (t * 60) % (H + 90) - 60; const q = y.createLinearGradient(0, barrido, 0, barrido + 60); q.addColorStop(0, '#7dffa800'); q.addColorStop(.8, '#7dffa81c'); q.addColorStop(1, '#7dffa800'); y.fillStyle = q; y.fillRect(0, barrido, W, 60);
+}
+const W = 400, H = 316, base = Object.assign(document.createElement('canvas'), { width: W, height: H }), fin = Object.assign(document.createElement('canvas'), { width: W, height: H });
+let salto = 0, golpe = 0, idAntes = null, pintado = -1, marco = null;
+/* info: {cam, I, D, otros: [{id,x,z,yaw,color}], t, humo} */
+function dibuja(g, yo, info, px, py, ancho) { // la pantalla se refresca a tirones, como las cámaras: queda mejor y cuesta mucho menos
+ if (info.t < pintado || info.t - pintado > (baja ? .14 : .08) || idAntes !== yo.id) { pintado = info.t; pantalla_(yo, info) }
+ const alto = ancho * H / W; if (marco?.ancho !== ancho) { // el aparato y las sombras del cristal, una sola vez
+  marco = { ancho, ...aparato(ancho, alto) };
+ }
+ g.save(); g.drawImage(marco.caja, px - 20, py - 20, ancho + 40, alto + 40); g.globalAlpha = calma ? 1 : .93 + .07 * Math.sin(info.t * 40) * Math.random(); g.drawImage(fin, px, py, ancho, alto); g.globalAlpha = 1; g.drawImage(marco.cristal, px - 20, py - 20, ancho + 40, alto + 40); g.restore();
+}
+const imagen = (yo, info) => { pantalla_(yo, info); return fin }; // sola, para la pantalla de la muñeca
+const fondo = Object.assign(document.createElement('canvas'), { width: W, height: H }); let clave = '';
+const E = 4.35, X = x => W / 2 + (x - 2.5) * E, Y = z => 289 + (z - 1.9) * E + baja2; let baja2 = 0; // píxeles por metro, igual en las dos direcciones
+function fondo_(yo, info) { baja2 = MUNDO.arriba(yo.id) ? 70 : 0; // la planta de arriba, centrada
+ // salas y pasillos con su resplandor: solo se repinta cuando algo cambia
+ const aqui = donde(yo), k = [aqui, info.cam, !!info.I, !!info.D, baja, document.fonts?.status].join(); if (k === clave) return; clave = k;
+ const x = fondo.getContext('2d'), letra = (s, a, b, tam, c, al) => { x.font = tam + "px 'VT323',Consolas,monospace"; x.textAlign = al; x.fillStyle = c; x.fillText(s, a, b) };
+ const f = x.createRadialGradient(W / 2, H / 2, 20, W / 2, H / 2, W * .65); f.addColorStop(0, '#0b2a18'); f.addColorStop(1, '#020805'); x.shadowBlur = 0; x.globalAlpha = 1; x.fillStyle = f; x.fillRect(0, 0, W, H);
+ x.strokeStyle = '#17442a'; x.lineWidth = 1; x.beginPath(); for (let i = 0; i <= W; i += 20) { x.moveTo(i + .5, 0); x.lineTo(i + .5, H) } for (let j = 0; j <= H; j += 20) { x.moveTo(0, j + .5); x.lineTo(W, j + .5) } x.stroke();
+ x.shadowColor = '#4dff8c'; x.shadowBlur = baja ? 0 : 5;
+ const via = v => { x.beginPath(); v.forEach(([a, b], i) => i ? x.lineTo(X(a), Y(b)) : x.moveTo(X(a), Y(b))) }; x.lineJoin = 'miter'; x.miterLimit = 6;
+ const pasillo = (id, on) => { const { v, ancho, P } = LINEAS[id]; via(v); if (P?.ducto) { x.shadowBlur = 0; x.strokeStyle = on ? '#eafff0' : '#59c7d6'; x.lineWidth = on ? 3 : 1.6; x.setLineDash(on ? [] : [2.5, 2.5]); x.stroke(); x.setLineDash([]); x.shadowBlur = baja ? 0 : 5; return } /* los conductos, en azul y a puntos */ x.strokeStyle = on ? '#d6ffe2' : '#3f9a5e'; x.lineWidth = ancho * E + 2; x.stroke(); x.shadowBlur = 0; x.strokeStyle = on ? '#1f6b3c' : '#051409'; x.lineWidth = ancho * E - 1; x.stroke(); x.strokeStyle = on ? '#8fe6ac' : '#2c7044'; x.lineWidth = 1; x.setLineDash([3, 3]); x.stroke(); x.setLineDash([]); x.shadowBlur = baja ? 0 : 5 };
+ const alta = MUNDO.arriba(yo.id); for (const id in LINEAS) if (id !== aqui && !!LINEAS[id].arriba === alta) pasillo(id); if (LINEAS[aqui]) pasillo(aqui, true);
+ for (const id of [...Object.keys(SALAS).map(Number), ...ZONAS.map(P => P.id), 'O']) { if (MUNDO.arriba(id) !== alta) continue;
+  const on = aqui === id, mira = info.cam === id, c = CENTRO(id), O = id === 'O'; via(CONTORNO[id]); x.closePath(); x.fillStyle = mira ? '#5a0d08' : on ? '#1f6b3c' : O ? '#231a05' : '#06180d'; x.strokeStyle = mira ? '#ff5a48' : on ? '#d6ffe2' : O ? '#ffb52e' : '#6fbf85'; x.lineWidth = on || mira ? 2.2 : 1.4; x.fill(); x.stroke();
+  const Z = MUNDO.dato(id); if (!Z || Z.corto) letra(O ? 'OF' : Z ? Z.corto : String(id).padStart(2, '0'), X(c[0]), Y(c[1]) + 5, O || Z ? Z?.anexo ? 11 : 14 : 18, mira ? '#ffb0a0' : on ? '#eafff0' : O ? '#ffd27a' : '#7fd098', 'center');
+ }
+ x.shadowBlur = 0; for (const v of [...MUNDO.PASILLOS.filter(P => !P.ducto && !!P.arriba === alta).flatMap(P => MUNDO.vanos(P.id).filter(v => !v.p.rejilla).map(v => [P.id, v])), ...(alta ? [] : MUNDO.vanos('O').filter(v => !v.p.rejilla).map(v => ['O', v]))]) { const [id, q] = v, c = Math.cos(q.m.a) * .55, s = Math.sin(q.m.a) * .55, [a, b] = MUNDO.enPlanta(id, q.m.x - c, q.m.z + s), [d, e] = MUNDO.enPlanta(id, q.m.x + c, q.m.z - s); x.strokeStyle = '#c9ffd8'; x.lineWidth = 2; x.beginPath(); x.moveTo(X(a), Y(b)); x.lineTo(X(d), Y(e)); x.stroke() } // las puertas
+ for (const l of ['I', 'D']) if (info[l] && !alta) { const L = MUNDO.LADOS[l], c = Math.cos(L.a) * 1.1, s = Math.sin(L.a) * 1.1; x.strokeStyle = '#ff5a48'; x.lineWidth = 4; x.beginPath(); x.moveTo(X(L.x - c), Y(L.z + s)); x.lineTo(X(L.x + c), Y(L.z - s)); x.stroke() } // compuerta bajada
+}
+function marca_(x, m, t, aqui) { // {tipo, x, z en metros de la planta, y: 1 si es arriba, edad}
+ const a = X(m.x), b = Y(m.z), late = .5 + .5 * Math.sin(t * 6); x.save(); if (!aqui) { if (m.tipo === 'ruido' || m.tipo === 'carcel') return x.restore(); x.globalAlpha = .55 } x.translate(a, b);
+ if (m.tipo === 'ruido') { x.strokeStyle = `rgba(255,90,72,${1 - m.edad})`; x.lineWidth = 2.5; for (const k of [0, .3]) { x.beginPath(); x.arc(0, 0, 4 + (m.edad + k) * (m.f > 1 ? 34 : 22), 0, 7); x.stroke() } }
+ else if (m.tipo === 'carcel') { x.strokeStyle = '#ff8a70'; x.lineWidth = 1.5; x.strokeRect(-6, -4, 12, 8) }
+ else { const c = m.tipo === 'preso' ? '#ff3a22' : m.tipo === 'salida' ? '#eafff0' : m.off ? '#3f9a5e' : '#ffb52e'; x.fillStyle = c; x.strokeStyle = c; x.lineWidth = 2; if (m.tipo === 'emisora') { x.beginPath(); x.moveTo(0, -8); x.lineTo(6, 7); x.lineTo(-6, 7); x.closePath(); x.fill(); if (!m.off) for (const k of [9, 14]) { x.globalAlpha *= .4 + .6 * late; x.beginPath(); x.arc(0, -8, k, -2.5, -.6); x.stroke() } } else if (m.tipo === 'preso') { x.globalAlpha *= .45 + .55 * late; x.lineWidth = 3.5; x.beginPath(); x.moveTo(-7, -7); x.lineTo(7, 7); x.moveTo(7, -7); x.lineTo(-7, 7); x.stroke() } else { x.lineWidth = 2.5; x.strokeRect(-9 - late * 3, -9 - late * 3, 18 + late * 6, 18 + late * 6) } }
+ if (!aqui) { x.globalAlpha = 1; x.font = "15px 'VT323',monospace"; x.textAlign = 'center'; x.fillStyle = '#eafff0'; x.fillText(m.y ? '▲ PLANTA 2' : '▼ PLANTA 1', 0, 22) } x.restore();
+}
+function pantalla_(yo, info) {
+ const t = info.t, x = base.getContext('2d'), VE = '#7dffa8', letra = (s, a, b, tam, c = VE, al = 'left') => { x.font = tam + "px 'VT323',Consolas,monospace"; x.textAlign = al; x.fillStyle = c; x.fillText(s, a, b) };
+ if (idAntes !== yo.id) { idAntes = yo.id; golpe = 1 } // al cambiar de sitio, la señal se rompe un momento
+ golpe = Math.max(0, golpe - .16); if (!calma && Math.random() < .05) salto = 2 + Math.random() * 3; salto = Math.max(0, salto - 1);
+ fondo_(yo, info); x.shadowBlur = 0; x.globalAlpha = 1; x.drawImage(fondo, 0, 0);
+ for (const o of info.objetos || []) { if (MUNDO.arriba(o.id) !== MUNDO.arriba(yo.id)) continue; const [a, b] = pos(o); x.fillStyle = '#ffd27a'; x.fillRect(X(a) - 1.5, Y(b) - 1.5, 3, 3) }
+ for (const o of info.otros || []) { if (MUNDO.arriba(o.id) !== MUNDO.arriba(yo.id)) continue; const [a, b] = pos(o); x.fillStyle = o.color || '#ffb52e'; x.beginPath(); x.arc(X(a), Y(b), 4, 0, 7); x.fill() }
+ for (const m of info.marcas || []) marca_(x, m, t, !!m.y === MUNDO.arriba(yo.id));
+ const [a, b, r] = pos(yo), late = (t * 1.3) % 1; x.save(); x.translate(X(a), Y(b));
+ x.strokeStyle = 'rgba(214,255,226,' + (1 - late) + ')'; x.lineWidth = 2; x.beginPath(); x.arc(0, 0, 6 + late * 20, 0, 7); x.stroke();
+ x.rotate(r); const c = x.createLinearGradient(0, 0, 0, -38); c.addColorStop(0, '#eafff080'); c.addColorStop(1, '#eafff000'); x.fillStyle = c; x.beginPath(); x.moveTo(0, 0); x.lineTo(-15, -30); x.lineTo(15, -30); x.fill(); // hacia dónde miras
+ x.fillStyle = '#f4fff7'; x.strokeStyle = '#03140a'; x.lineWidth = 2; x.beginPath(); x.moveTo(0, -8); x.lineTo(5.5, 5.5); x.lineTo(0, 3); x.lineTo(-5.5, 5.5); x.closePath(); x.stroke(); x.fill(); x.restore();
+ x.shadowBlur = 0; x.fillStyle = '#04140bdd'; x.fillRect(0, 0, W, 21); x.fillRect(0, H - 22, W, 22);
+ const txt = nombre(yo.id), roto = golpe > .1 ? [...txt].map(q => Math.random() < golpe * .7 ? '#%&/01█'[Math.random() * 7 | 0] : q).join('') : txt; letra((t % 1 < .6 ? '► ' : '  ') + roto, 7, H - 6, 20, '#eafff0');
+ letra('PLANO // ' + (MUNDO.arriba(yo.id) ? 'PLANTA 2' : 'ARCHIVO-90'), 7, 16, 18); letra(golpe > .3 || salto ? 'SEÑAL ▂▁▁' : 'SEÑAL ▂▄▆', W - 7, 16, 18, golpe > .3 || salto ? '#ff8a70' : VE, 'right');
+ fallos(fin.getContext('2d'), base, t, Math.max(golpe, salto / 5));
+}
+/* el mapa de las cámaras del guardia, sobre la misma planta: mismas salas, mismos pasillos, mismo sitio */
+{ const m = $('map'), k = 84, px = x => 50 + (x - 1.5) / k * 100, py = z => 91 + z / (k * .75) * 100;
+ const s = m.querySelector('svg'); s.setAttribute('viewBox', '0 0 100 100'); s.setAttribute('preserveAspectRatio', 'none'); s.innerHTML = Object.values(LINEAS).filter(l => !l.P?.ducto && !l.arriba).map(l => `<polyline fill="none" vector-effect="non-scaling-stroke" points="${l.v.map(([x, z]) => px(x).toFixed(2) + ',' + py(z).toFixed(2)).join(' ')}"/>`).join('');
+ for (const b of m.querySelectorAll('[data-id]')) { const c = CENTRO(+b.dataset.id); b.style.left = px(c[0]) + '%'; b.style.top = py(c[1]) + '%'; b.style.width = '16.5%' }
+ const e = m.querySelector('.estado'); e.style.cssText = 'top:auto;bottom:3%;right:3%'; m.querySelector('.aviso').style.cssText = 'top:auto;bottom:3%;left:3%';
+ const of = [...m.querySelectorAll('button,span,p,i')].find(e => !e.dataset.id && /oficina|guardia|t[uú]/i.test(e.textContent) && e.style.left); if (of) { of.style.left = px(0) + '%'; of.style.top = py(-.4) + '%' } }
+return { dibuja, imagen, aparato, fallos, pos, nombre, LINEAS, CONTORNO, X, Y, E, base, fondo };
+})();
