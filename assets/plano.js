@@ -17,13 +17,13 @@ function pos(o) { // {id, x, z, yaw} -> [metros este, metros sur, rumbo]
 const nombre = id => id === 'O' ? 'OFICINA' : MUNDO.dato(id)?.nombre ? MUNDO.dato(id).nombre : LINEAS[id]?.P ? 'PASILLO ' + LINEAS[id].P.de + '-' + LINEAS[id].P.a : SALAS[id][0].toUpperCase();
 
 function aparato(ancho, alto, borde = 5) { // la caja de una pantalla y la sombra de su cristal, con 20 de margen por lado
- const k = 3, hz = () => Object.assign(document.createElement('canvas'), { width: (ancho + 40) * k, height: (alto + 40) * k }), caja = hz(), cristal = hz();
+ const suya = PANTALLAS.clave ? PANTALLAS.aparato(ancho, alto, borde) : null, k = 3, hz = () => Object.assign(document.createElement('canvas'), { width: (ancho + 40) * k, height: (alto + 40) * k }), caja = hz(), cristal = hz();
  let m = caja.getContext('2d'); m.scale(k, k); m.shadowColor = '#000'; m.shadowBlur = 12 * k; m.fillStyle = '#15171a'; m.beginPath(); m.roundRect(20 - borde, 20 - borde, ancho + 2 * borde, alto + 2 * borde, 4); m.fill(); m.shadowBlur = 0; m.strokeStyle = '#3c4248'; m.lineWidth = 1; m.stroke();
  m = cristal.getContext('2d'); m.scale(k, k); m.translate(20 + ancho / 2, 20 + alto / 2); m.scale(ancho / alto / 1.27, 1); const v = m.createRadialGradient(0, 0, alto * .35, 0, 0, alto * .84); v.addColorStop(0, '#0000'); v.addColorStop(1, '#000b'); m.fillStyle = v; m.fillRect(-alto * .635, -alto / 2, alto * 1.27, alto);
- return { caja, cristal };
+ return { caja, cristal, ...suya }; // la de un Pana, de lo suyo (assets/hud.js)
 }
 function fallos(y, base, t, fuerza) { // lo que le pasa a la imagen en una pantalla vieja: tiras que se desplazan, colores separados, nieve y líneas
- const W = base.width, H = base.height; if (calma) fuerza = 0; y.globalAlpha = 1; y.globalCompositeOperation = 'source-over'; y.drawImage(base, 0, 0);
+ PANTALLAS.tine(y); const W = base.width, H = base.height; if (calma) fuerza = 0; y.globalAlpha = 1; y.globalCompositeOperation = 'source-over'; y.drawImage(base, 0, 0);
  if (fuerza > .05) { y.globalCompositeOperation = 'screen'; y.globalAlpha = .55 * fuerza; y.filter = 'hue-rotate(-120deg) saturate(3)'; y.drawImage(base, -5 * fuerza, 0); y.filter = 'hue-rotate(100deg) saturate(3)'; y.drawImage(base, 6 * fuerza, 1); y.filter = 'none'; y.globalCompositeOperation = 'source-over'; y.globalAlpha = 1 }
  const tiras = calma ? 0 : Math.round((1 + fuerza * 12) * Math.min(1, H / 158)); for (let i = 0; i < tiras; i++) { const yy = Math.random() * H, hh = 2 + Math.random() * (4 + fuerza * 18), dx = (Math.random() - .5) * (3 + fuerza * 46); y.drawImage(base, 0, yy, W, hh, dx, yy, W, hh) }
  y.globalAlpha = .05 + fuerza * .28; if (!baja) y.drawImage(azar(RUIDO), 0, 0, W, H); y.globalAlpha = 1;
@@ -35,18 +35,18 @@ let salto = 0, golpe = 0, idAntes = null, pintado = -1, marco = null;
 /* info: {cam, I, D, otros: [{id,x,z,yaw,color}], t, humo} */
 function dibuja(g, yo, info, px, py, ancho) { // la pantalla se refresca a tirones, como las cámaras: queda mejor y cuesta mucho menos
  if (info.t < pintado || info.t - pintado > (baja ? .14 : .08) || idAntes !== yo.id) { pintado = info.t; pantalla_(yo, info) }
- const alto = ancho * H / W; if (marco?.ancho !== ancho) { // el aparato y las sombras del cristal, una sola vez
-  marco = { ancho, ...aparato(ancho, alto) };
+ const alto = ancho * H / W; if (marco?.ancho !== ancho || marco.piel !== PANTALLAS.clave) { // el aparato y las sombras del cristal, una sola vez
+  marco = { ancho, piel: PANTALLAS.clave, ...aparato(ancho, alto) };
  }
- g.save(); g.drawImage(marco.caja, px - 20, py - 20, ancho + 40, alto + 40); g.globalAlpha = calma ? 1 : .93 + .07 * Math.sin(info.t * 40) * Math.random(); g.drawImage(fin, px, py, ancho, alto); g.globalAlpha = 1; g.drawImage(marco.cristal, px - 20, py - 20, ancho + 40, alto + 40); g.restore();
+ g.save(); g.drawImage(marco.caja, px - 20, py - 20, ancho + 40, alto + 40); g.globalAlpha = calma ? 1 : .93 + .07 * Math.sin(info.t * 40) * Math.random(); g.drawImage(fin, px, py, ancho, alto); g.globalAlpha = 1; g.drawImage(marco.cristal, px - 20, py - 20, ancho + 40, alto + 40); if (marco.encima) g.drawImage(marco.encima, px - 20, py - 20, ancho + 40, alto + 40); g.restore(); PANTALLAS.vivo(g, px, py, ancho, alto, info.t);
 }
 const imagen = (yo, info) => { pantalla_(yo, info); return fin }; // sola, para la pantalla de la muñeca
 const fondo = Object.assign(document.createElement('canvas'), { width: W, height: H }); let clave = '';
 const E = 4.35, X = x => W / 2 + (x - 2.5) * E, Y = z => 289 + (z - 1.9) * E + baja2; let baja2 = 0; // píxeles por metro, igual en las dos direcciones
 function fondo_(yo, info) { baja2 = MUNDO.arriba(yo.id) ? 70 : 0; // la planta de arriba, centrada
  // salas y pasillos con su resplandor: solo se repinta cuando algo cambia
- const aqui = donde(yo), k = [aqui, info.cam, !!info.I, !!info.D, baja, document.fonts?.status].join(); if (k === clave) return; clave = k;
- const x = fondo.getContext('2d'), letra = (s, a, b, tam, c, al) => { x.font = tam + "px 'VT323',Consolas,monospace"; x.textAlign = al; x.fillStyle = c; x.fillText(s, a, b) };
+ const aqui = donde(yo), k = [aqui, info.cam, !!info.I, !!info.D, baja, PANTALLAS.clave, document.fonts?.status].join(); if (k === clave) return; clave = k;
+ const x = PANTALLAS.tine(fondo.getContext('2d')), letra = (s, a, b, tam, c, al) => { x.font = tam + "px 'VT323',Consolas,monospace"; x.textAlign = al; x.fillStyle = c; x.fillText(s, a, b) };
  const f = x.createRadialGradient(W / 2, H / 2, 20, W / 2, H / 2, W * .65); f.addColorStop(0, '#0b2a18'); f.addColorStop(1, '#020805'); x.shadowBlur = 0; x.globalAlpha = 1; x.fillStyle = f; x.fillRect(0, 0, W, H);
  x.strokeStyle = '#17442a'; x.lineWidth = 1; x.beginPath(); for (let i = 0; i <= W; i += 20) { x.moveTo(i + .5, 0); x.lineTo(i + .5, H) } for (let j = 0; j <= H; j += 20) { x.moveTo(0, j + .5); x.lineTo(W, j + .5) } x.stroke();
  x.shadowColor = '#4dff8c'; x.shadowBlur = baja ? 0 : 5;
@@ -70,12 +70,13 @@ function marca_(x, m, t, aqui) { // {tipo, x, z en metros de la planta, y: 1 si 
  else if (m.tipo === 'cinta') { x.strokeStyle = x.fillStyle = '#ffb0a0'; x.lineWidth = 2; x.globalAlpha *= .6 + .4 * late; x.beginPath(); x.arc(0, 0, 7.5, 0, 7); x.stroke(); for (let k = 0; k < 3; k++) { x.beginPath(); x.arc(Math.cos(k * 2.09 + t) * 4, Math.sin(k * 2.09 + t) * 4, 1.6, 0, 7); x.fill() } }
  else if (m.tipo === 'falso') { x.fillStyle = '#ff5a48'; x.fillRect(-3, -3, 6, 6) }
  else if (m.tipo === 'sabotaje') { x.globalAlpha = m.listo ? 1 : .4; x.strokeStyle = x.fillStyle = '#ffb52e'; x.lineWidth = 1.5; x.strokeRect(-6.5, -6.5, 13, 13); x.font = "14px 'VT323',monospace"; x.textAlign = 'center'; x.fillText(m.que === 'luz' ? 'L' : 'V', 0, 4.5) }
- else if (m.tipo === 'carcel') { x.strokeStyle = '#ff8a70'; x.lineWidth = 1.5; x.strokeRect(-6, -4, 12, 8) }
+ else if (m.tipo === 'carcel') { x.strokeStyle = m.mia ? '#ffd27a' : '#ff8a70'; x.lineWidth = m.mia ? 2.5 : 1.5; if (!m.mia) x.globalAlpha *= .6; x.strokeRect(-6, -4, 12, 8) }
+ else if (m.tipo === 'aqui') { x.fillStyle = x.strokeStyle = '#fff2c4'; x.lineWidth = 2.5; x.fillRect(-8, -6, 16, 12); const k = t * 1.1 % 1, a = x.globalAlpha; for (const q of [k, (k + .5) % 1]) { x.globalAlpha = a * (1 - q); x.strokeRect(-10 - q * 20, -8 - q * 20, 20 + q * 40, 16 + q * 40) } x.globalAlpha = a; x.fillStyle = '#04140a'; x.beginPath(); x.moveTo(0, 4); x.lineTo(-4.5, -3); x.lineTo(4.5, -3); x.closePath(); x.fill() } // adonde llevar a quien va a rastras
  else { const c = m.tipo === 'preso' ? '#ff3a22' : m.tipo === 'salida' ? '#eafff0' : m.off ? '#3f9a5e' : '#ffb52e'; x.fillStyle = c; x.strokeStyle = c; x.lineWidth = 2; if (m.tipo === 'emisora') { x.beginPath(); x.moveTo(0, -8); x.lineTo(6, 7); x.lineTo(-6, 7); x.closePath(); x.fill(); if (!m.off) for (const k of [9, 14]) { x.globalAlpha *= .4 + .6 * late; x.beginPath(); x.arc(0, -8, k, -2.5, -.6); x.stroke() } } else if (m.tipo === 'preso') { x.globalAlpha *= .45 + .55 * late; x.lineWidth = 3.5; x.beginPath(); x.moveTo(-7, -7); x.lineTo(7, 7); x.moveTo(7, -7); x.lineTo(-7, 7); x.stroke() } else { x.lineWidth = 2.5; x.strokeRect(-9 - late * 3, -9 - late * 3, 18 + late * 6, 18 + late * 6) } }
  if (!aqui) { x.globalAlpha = 1; x.font = "15px 'VT323',monospace"; x.textAlign = 'center'; x.fillStyle = '#eafff0'; x.fillText(m.y ? '▲ PLANTA 2' : '▼ PLANTA 1', 0, 22) } x.restore();
 }
 function pantalla_(yo, info) {
- const t = info.t, x = base.getContext('2d'), VE = '#7dffa8', letra = (s, a, b, tam, c = VE, al = 'left') => { x.font = tam + "px 'VT323',Consolas,monospace"; x.textAlign = al; x.fillStyle = c; x.fillText(s, a, b) };
+ const t = info.t, x = PANTALLAS.tine(base.getContext('2d')), VE = '#7dffa8', letra = (s, a, b, tam, c = VE, al = 'left') => { x.font = tam + "px 'VT323',Consolas,monospace"; x.textAlign = al; x.fillStyle = c; x.fillText(s, a, b) };
  if (idAntes !== yo.id) { idAntes = yo.id; golpe = 1 } // al cambiar de sitio, la señal se rompe un momento
  if (info.apagado) { x.shadowBlur = 0; x.globalAlpha = 1; x.fillStyle = '#020a05'; x.fillRect(0, 0, W, H); x.fillStyle = '#7dffa8'; for (let i = 0; i < 260; i++) { x.globalAlpha = Math.random() * .22; x.fillRect(Math.random() * W, Math.random() * H, 2 + Math.random() * 14, 1.5) } x.globalAlpha = 1; letra('SIN SEÑAL', W / 2, H / 2 - 12, 40, t % 1 < .6 ? '#ff8a70' : '#7a3a2c', 'center'); letra('CORTE DE LUZ', W / 2, H / 2 + 16, 20, VE, 'center'); letra(info.apagado, W / 2, H / 2 + 42, Math.min(20, 760 / info.apagado.length), '#eafff0', 'center'); return fallos(fin.getContext('2d'), base, t, .5) }
  golpe = Math.max(0, golpe - .16); if (!calma && Math.random() < .05) salto = 2 + Math.random() * 3; salto = Math.max(0, salto - 1);

@@ -6,7 +6,7 @@
 <title>Panas Archives</title>
 <link rel="icon" href="assets/icono.png">
 <meta name="claude:search" content="Panas Archives es un juego de terror de guardia nocturna, al estilo Five Nights at Freddy’s. Vigilas un archivo con 12 cámaras y un mapa, usas luces y puertas y administras la energía hasta las 6 AM.">
-<link href="https://fonts.googleapis.com/css2?family=Special+Elite&family=VT323&family=Caveat:wght@700&family=Reenie+Beanie&family=Kalam&family=Rock+Salt&family=Shadows+Into+Light&family=Homemade+Apple&display=swap" rel="stylesheet">
+<link href="assets/letras.css" rel="stylesheet">
 <style>
 :root{--bg:#060705;--ink:#d7ece0;--amber:#ffb53f;--line:#4d6a5c;--hud:'VT323',Consolas,monospace;color-scheme:dark;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
 html{scroll-padding-top:env(safe-area-inset-top,0px)}
@@ -416,10 +416,11 @@ canvas.tinta{position:absolute;left:0;top:0;pointer-events:none;mix-blend-mode:m
 .sl-mandos{position:absolute;right:2.5cqw;bottom:2.5cqw;width:24cqw;display:flex;flex-direction:column;gap:.7cqw}
 .sl-bots{display:flex;align-items:center;gap:.7cqw;padding:.2cqw .8cqw;background:#020805d9}.sl-bots span{flex:1}.sl-bots b{min-width:1.6cqw;text-align:center;font-weight:400;color:#eafff0}
 #sala .sl-traje{flex-wrap:wrap}#sala .sl-traje b{min-width:9cqw;flex:1}#sala .sl-traje small{flex-basis:100%;font-size:1.15cqw;text-align:center;color:#ffd27a}#sala .sl-traje span{flex:0 1 auto}
+.sl-guia{color:#ffd27a!important}
 #sala .sl-bots button{padding:.1cqw .9cqw}
 .sl-falta{margin:0;padding:.2cqw .8cqw;color:#ffd27a;background:#020805d9}
 .sl-pie{display:flex;gap:.8cqw}#sala .sl-va{flex:1;font-size:2.2cqw;color:#04140a;background:#a9e6b8;border-color:#eafff0}#sala .sl-va:enabled:hover{background:#eafff0;color:#04140a}#sala .sl-va.si{color:#eafff0;background:#0f3320}
-.sl-estado{position:absolute;left:50%;top:3cqw;translate:-50% 0;width:28cqw;margin:0;text-align:center;color:#c8f0d2;text-shadow:0 1px 3px #000,0 0 6px #000}
+.sl-estado{position:absolute;left:60%;top:3cqw;translate:-50% 0;width:20cqw;margin:0;text-align:center;color:#c8f0d2;text-shadow:0 1px 3px #000,0 0 6px #000}
 #m3,#mh{position:fixed;inset:0;margin:auto;width:min(100vw,177.78vh);aspect-ratio:16/9;z-index:15}
 #m3{image-rendering:auto}#mh{z-index:16;cursor:crosshair}
 #m3[hidden],#mh[hidden]{display:none}
@@ -535,6 +536,7 @@ canvas.tinta{position:absolute;left:0;top:0;pointer-events:none;mix-blend-mode:m
 <script src="assets/modelos/poses.js"></script>
 <script src="assets/modelos/poses_nikelu.js"></script>
 <script src="assets/modelos/poses_panas.js"></script>
+<script src="assets/modelos/poses_agarre.js"></script>
 <script>
 /* ===== EDITABLE: mapa y animatrónicos ===== */
 const HORA=60; // segundos reales por hora del juego
@@ -2895,7 +2897,7 @@ const SIENTE={correr:[.55,.1],agarrado:[1,.5],rastras:[1,.25],recibe:[.4,1],heri
 function cara(anim,t,miedo=0){const [m,d]=SIENTE[anim]||[0,0], M_=Math.max(m,miedo), jadea=.5+.5*Math.sin(t*(3+M_*5)), p=parpadeo(t)[0];return {parpados:[Math.max(p,-.2*M_+.55*d*(.8+.2*Math.sin(t*2.1))),0,0],cejas:[-.13*M_+.1*d,0,0],mandibula:[.035*jadea*(.4+M_)+.13*M_*(.7+.3*Math.sin(t*2.3))+.17*d,0,0]}}
 /* los guardias son cuatro personas, cada una con el equipo de las cuatro clases a su medida: se cargan cuando hacen falta */
 window.PERSONAS=['Guardia','Guardia2','Guardia3','Guardia4'];
-window.quienEs=(l,q)=>{const s={Rufo:0,Vera:1,'Tomás':2}, libres=[0,1,2,3].filter(i=>!l.some(p=>p.bot&&s[p.nom]===i)); if(q.bot&&s[q.nom]!=null) return PERSONAS[s[q.nom]]; return PERSONAS[libres[Math.max(0,l.filter(p=>!(p.bot&&s[p.nom]!=null)).indexOf(q))%libres.length]]}; // cada guardia, una cara: los del ordenador, siempre la suya
+window.quienEs=(l,q)=>{const s={Romeo:0,Noa:1,Chase:2,Alma:3}, libres=[0,1,2,3].filter(i=>!l.some(p=>p.bot&&s[p.nom]===i)); if(q.bot&&s[q.nom]!=null) return PERSONAS[s[q.nom]]; return PERSONAS[libres[Math.max(0,l.filter(p=>!(p.bot&&s[p.nom]!=null)).indexOf(q))%libres.length]]}; // cada guardia, una cara: los del ordenador, siempre la suya
 window.cargaGente=()=>window.GENTE_??=Promise.all(PERSONAS.map(p=>p.toLowerCase()).map(n=>new Promise(ok=>{const s=document.createElement('script');s.src='assets/modelos/'+n+'.js';s.onload=s.onerror=ok;document.head.append(s)})));
 /* la cara de quien la tiene de verdad: cada gesto va de 0 a 1 y A dice cuánto gira su hueso */
 function caraReal(A,anim,t,miedo=0){const [m,d]=SIENTE[anim]||[0,0], M_=Math.max(m,miedo), li=(x,a=0,b=1)=>Math.max(a,Math.min(b,x)), jadea=.5+.5*Math.sin(t*(2.2+M_*5)), p=parpadeo(t)[0]/1.05, lento=Math.sin(t*.43)*Math.sin(t*.171+1);
@@ -2981,15 +2983,28 @@ const arco=(a,b)=>{const d=a[0]*b[0]+a[1]*b[1]+a[2]*b[2], v=[a[1]*b[2]-a[2]*b[1]
 const sobre=([x,y,z],a)=>{const c=Math.cos(a),s=Math.sin(a),k=1-c;return new Float32Array([x*x*k+c,x*y*k+z*s,x*z*k-y*s,0,x*y*k-z*s,y*y*k+c,y*z*k+x*s,0,x*z*k+y*s,y*z*k-x*s,z*z*k+c,0,0,0,0,1])}; // giro alrededor de un eje
 const uni=v=>{const l=Math.hypot(...v)||1;return v.map(q=>q/l)}, resta3=(a,b)=>[a[0]-b[0],a[1]-b[1],a[2]-b[2]];
 /* la mano l va al punto p (en la sala), con s de 0 a 1. Dobla hombro y codo; `palma`: lo que hay de la muneca a donde agarra */
-function alcanza(H,mundo,l,{p,s=1,palma=.085,codo=[0,-1,-.4],dir,rueda=0}){ // rueda: cuánto gira la muñeca sobre sí misma (0, palma arriba; 1, hacia dentro; 2, abajo) · dir: hacia dónde apunta la mano; sin ella, sigue al antebrazo
+/* hacia dónde mira la linterna que cada guardia lleva en el puño, en las medidas de su mano: sale de su propia malla, del mango a la lente */
+const EJES_L={};
+function ejeLinterna(nombre){
+ if(nombre in EJES_L) return EJES_L[nombre]; const {huesos,mallas}=crudoPiel(nombre,'baja'), m=huesos.findIndex(z=>z.n==='manoD'), o=huesos[m]?.fijo, P=[]; if(!o||!MODELOS[nombre].gente) return EJES_L[nombre]=null;
+ for(const z of mallas) if(!z.clase) for(let i=0;i<z.v.length/8;i++) if(z.h[i*4]===m&&(z.h[i*4+2]||0)<30){const v=[0,1,2].map(j=>z.v[i*8+j]-o[j]);if(Math.hypot(...v)<.3) P.push(v)}
+ if(P.length<40) return EJES_L[nombre]=null; const c=[0,1,2].map(j=>P.reduce((a,v)=>a+v[j],0)/P.length); let e=[1,.3,.2]; for(let k=0;k<40;k++){const r=[0,0,0];for(const v of P){const d=v.map((q,j)=>q-c[j]),t=d[0]*e[0]+d[1]*e[1]+d[2]*e[2];for(let j=0;j<3;j++) r[j]+=d[j]*t}e=uni(r)}
+ const t=P.map(v=>{const d=v.map((q,j)=>q-c[j]),x=d[0]*e[0]+d[1]*e[1]+d[2]*e[2];return [x,Math.hypot(...d.map((q,j)=>q-e[j]*x))]}), a=Math.min(...t.map(q=>q[0])), b=Math.max(...t.map(q=>q[0])), gordo=(x,y)=>Math.max(...t.filter(q=>q[0]>=x&&q[0]<=y).map(q=>q[1])); // la cabeza es más ancha que el mango
+ return EJES_L[nombre]=gordo(b-.03,b)>gordo(a,a+.03)?e:e.map(v=>-v);
+}
+function alcanza(H,mundo,l,{p,s=1,palma=.085,codo=[0,-1,-.4],dir,rueda=0,apunta,eje}){ // rueda: cuánto gira la muñeca sobre sí misma (0, palma arriba; 1, hacia dentro; 2, abajo) · dir: hacia dónde apunta la mano; sin ella, sigue al antebrazo
  const de=n=>H.findIndex(z=>z.n===n+l), b=de('brazo'), a=de('antebrazo'), m=de('mano'); if(b<0||s<=0) return;
  const pos=i=>[mundo[i][12],mundo[i][13],mundo[i][14]], O=pos(b), E0=pos(a), W0=pos(m), L1=Math.hypot(...resta3(E0,O)), L2=Math.hypot(...resta3(W0,E0));
- const hacia=dir?uni(dir):uni(resta3(p,O)), W1=p.map((v,i)=>v-hacia[i]*palma), W=W0.map((v,i)=>v+(W1[i]-v)*s), d=uni(resta3(W,O)), D=Math.max(Math.min(Math.hypot(...resta3(W,O)),(L1+L2)*.995),(L1+L2)*.34), q=(L1*L1+D*D-L2*L2)/(2*D), h=Math.sqrt(Math.max(0,L1*L1-q*q));
+ let hacia=dir?uni(dir):uni(resta3(p,O)); if(apunta&&eje){const f=uni(apunta),e=uni(H.find(z=>z.n==='dedos'+l).eje),c=e[0]*eje[0]+e[1]*eje[1]+e[2]*eje[2],k=hacia[0]*f[0]+hacia[1]*f[1]+hacia[2]*f[2],b=uni(hacia.map((v,i)=>v-f[i]*k)),n=Math.sqrt(1-c*c);hacia=f.map((v,i)=>v*c+b[i]*n)} // adonde acabarán los dedos, para que la muñeca siga unida al brazo
+ const W1=p.map((v,i)=>v-hacia[i]*palma), W=W0.map((v,i)=>v+(W1[i]-v)*s), d=uni(resta3(W,O)), D=Math.max(Math.min(Math.hypot(...resta3(W,O)),(L1+L2)*.995),(L1+L2)*.34), q=(L1*L1+D*D-L2*L2)/(2*D), h=Math.sqrt(Math.max(0,L1*L1-q*q));
  const c=mundo[H.findIndex(z=>z.n==='torax')], po=[0,1,2].map(i=>c[i]*codo[0]*(l==='I'?-1:1)+c[4+i]*codo[1]+c[8+i]*codo[2]), e0=resta3(E0,O), pl=po.map((v,i)=>v*s+e0[i]/L1*(1-s)), x=pl[0]*d[0]+pl[1]*d[1]+pl[2]*d[2], pe=uni(pl.map((v,i)=>v-d[i]*x)), E=O.map((v,i)=>v+d[i]*q+pe[i]*h), F=O.map((v,i)=>v+d[i]*D);
  const pone=(i,R,P)=>{const r=M(R,mundo[i]);r[12]=P[0];r[13]=P[1];r[14]=P[2];return r};
  const R1=arco(uni(e0),uni(resta3(E,O))), nb=pone(b,R1,O), v1=resta3(W0,E0), v2=[0,1,2].map(i=>R1[i]*v1[0]+R1[4+i]*v1[1]+R1[8+i]*v1[2]), R2=M(arco(uni(v2),uni(resta3(F,E))),R1);
  const hijos=new Set([m]); mundo[b]=nb; const an=mundo[m]; mundo[a]=pone(a,R2,E); mundo[m]=pone(m,R2,F);
  if(dir){const q=mundo[m], e=H.find(z=>z.n==='dedos'+l).eje, a=uni([0,1,2].map(i=>q[i]*e[0]+q[4+i]*e[1]+q[8+i]*e[2])), w=uni(a.map((v,i)=>v+(hacia[i]-v)*s*.9));mundo[m]=pone(m,arco(a,w),F);if(rueda) mundo[m]=pone(m,sobre(w,rueda*s*Math.PI/2*(l==='I'?-1:1)),F)}
+ if(apunta&&eje){ // lo que lleva en el puño mira adonde se le dice, y la mano gira alrededor hasta quedar lo más cerca posible de `dir`
+  const e=H.find(z=>z.n==='dedos'+l).eje, por=(q,v)=>uni([0,1,2].map(i=>q[i]*v[0]+q[4+i]*v[1]+q[8+i]*v[2])), f=uni(apunta), en=mundo[m], g=por(en,eje); let R=M(arco(g,f),en); const plano=v=>{const k=v[0]*f[0]+v[1]*f[1]+v[2]*f[2];return uni(v.map((q,i)=>q-f[i]*k))}, a=plano(por(R,e)), b=plano(hacia), x=[a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]]; R=M(sobre(f,Math.atan2(x[0]*f[0]+x[1]*f[1]+x[2]*f[2],a[0]*b[0]+a[1]*b[1]+a[2]*b[2])),R);
+  mundo[m]=pone(m,M(R,invRT(en)),F) }
  const inv=M(mundo[m],invRT(an)); H.forEach((z,i)=>{if(i!==m&&hijos.has(z.padre)){hijos.add(i);mundo[i]=M(inv,mundo[i])}});
 }
 const invRT=m=>{const r=new Float32Array([m[0],m[4],m[8],0,m[1],m[5],m[9],0,m[2],m[6],m[10],0,0,0,0,1]);for(let i=0;i<3;i++) r[12+i]=-(r[i]*m[12]+r[4+i]*m[13]+r[8+i]*m[14]);return r};
@@ -3017,7 +3032,7 @@ function esqueleto(H,nombre,base,anim,t,k,clave,marco,toca,gesto){ // donde qued
   if(pose.oculta?.includes(z.n)) mundo[i]=M(mundo[i],S3(.001,.001,.001));
  });
  if(marco) alcanza(H,mundo,'I',marco.toca);
- if(toca) for(const l in toca) alcanza(H,mundo,l,o.mano?{...toca[l],palma:(toca[l].palma??.085)*o.mano}:toca[l]);
+ if(toca) for(const l in toca){const q=toca[l].apunta?{...toca[l],eje:ejeLinterna(nombre)}:toca[l];alcanza(H,mundo,l,o.mano?{...q,palma:(q.palma??.085)*o.mano}:q)}
  if(pose.tapa) H.forEach((z,i)=>{if(pose.tapa.includes(z.n)) mundo[i]=M(mundo[i],S3(.001,.001,.001))}); // como oculta, pero lo que cuelga de ese hueso se sigue viendo
  return mundo;
 }
@@ -3388,7 +3403,7 @@ function zonas(){
 }
 const rotulos=()=>[['PUERTA',...proyecta(-1.12,1.46,-2.9)],['PUERTA',...proyecta(1.12,1.46,-2.9)]];
 const boca=l=>proyecta(...punto3(LADO[l],0,1.25,0)); // el centro de cada hueco en la pantalla
-return {escritorio,anota,icono,mideRitmo,lienzo,dibuja,zonas,rotulos,proyecta,boca,DONDE,foto,sala3d,mirada,reposo,esViva,salaViva,hazSala,enPantalla,enPantalla2,crudoPiel,matricesPiel,esqueleto,PALETA_C,ROTULO_C,T,RY,M};
+return {escritorio,anota,icono,mideRitmo,lienzo,dibuja,zonas,rotulos,proyecta,boca,DONDE,foto,sala3d,mirada,reposo,esViva,salaViva,hazSala,enPantalla,enPantalla2,crudoPiel,matricesPiel,esqueleto,ejeLinterna,PALETA_C,ROTULO_C,T,RY,M};
 })();
 window.O3D_=O3D;
 /* ---- el puente con el juego ---- */
@@ -4263,11 +4278,15 @@ if(O3D) TODOS.forEach((p,k)=>{ // quien ya tiene modelo 3D sustituye tambien su 
 requestAnimationFrame(ciclo);
 </script>
 <script src="assets/escritorio.js"></script>
+<script src="assets/hud.js"></script>
 <script src="assets/plano.js"></script>
 <script src="assets/mochila.js"></script>
 <script src="assets/sonido.js"></script>
+<script src="assets/voces.js"></script>
 <script src="assets/ambiente.js"></script>
 <script src="assets/cinematica.js"></script>
+<script src="assets/guia.js"></script>
+<script src="assets/voz.js"></script>
 <script src="assets/trajes.js"></script>
 <script src="assets/sala.js"></script>
 <script src="assets/multi.js"></script>
@@ -4275,8 +4294,8 @@ requestAnimationFrame(ciclo);
 <script src="assets/paseo.js"></script>
 <script src="assets/minijuegos.js"></script>
 <script src="assets/averias.js"></script>
+<script src="assets/agarre.js"></script>
 <script src="assets/antena_vista.js"></script>
-<script src="assets/voz.js"></script>
 <script>
 $('multi').onclick=()=>{RED.abrir();$('red-poder').textContent=RED.PODER[+$('red-quien').value].d};
 $('red-quien').onchange=()=>{$('red-poder').textContent=RED.PODER[+$('red-quien').value].d};

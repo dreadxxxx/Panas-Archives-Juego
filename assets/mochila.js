@@ -40,7 +40,7 @@ function foto(tipo) { // el icono en verde: encendido (en la mano) y apagado. Se
 const visto = {}, cajas = {}; // cada sitio de la pantalla recuerda su último aviso, para que aparezcan y se vayan sin saltar
 function escribe(v, tam, rojo) { // la pantallita de un aviso, quieta; los fallos se le echan encima después
  const px = tam * PX, m = lz(1, 1).getContext('2d'), mide = s => { m.font = px + "px 'VT323',Consolas,monospace"; return m.measureText(s).width }, tw = v.letra ? Math.max(px * .78, mide(v.letra) + px * .4) : 0, w = Math.ceil(px * .4 * 2 + tw + (tw ? px * .35 : 0) + mide(v.texto)), h = Math.round(px * 1.32);
- const b = v.base = lz(w, h), x = b.getContext('2d'), c = rojo ? ROJO : CLARO, q = px * .4; vidrio(x, w, h); v.fin = lz(w, h); v.w = Math.round(w / PX); v.h = h / PX; x.shadowColor = rojo ? '#ff5a48' : '#4dff8c'; x.shadowBlur = baja ? 0 : 5;
+ const b = v.base = lz(w, h), x = PANTALLAS.tine(b.getContext('2d')), c = rojo ? ROJO : CLARO, q = px * .4; vidrio(x, w, h); v.fin = lz(w, h); v.w = Math.round(w / PX); v.h = h / PX; x.shadowColor = rojo ? '#ff5a48' : '#4dff8c'; x.shadowBlur = baja ? 0 : 5;
  if (tw) { x.fillStyle = rojo ? '#ff8a70' : '#9dffbd'; x.fillRect(q, h * .15, tw, h * .7); x.shadowBlur = 0; letra(x, v.letra, q + tw / 2, h / 2 + px * .29, px, '#04140b', 'center'); x.shadowBlur = baja ? 0 : 5 } // la tecla, en negativo
  letra(x, v.texto, q + tw + (tw ? px * .35 : 0), h / 2 + px * .29, px, c); x.shadowBlur = 0;
 }
@@ -48,11 +48,11 @@ function aviso(g, sitio, tecla, texto, x, y, dt, tam = 14, rojo = false) { // x,
  const v = visto[sitio] = visto[sitio] || { k: 0, t: 0, pintado: -1, golpe: 0, texto: '', letra: '' }; v.t += dt;
  if (texto && (texto !== v.texto || tecla !== v.letra || rojo !== v.rojo)) { v.texto = texto; v.letra = tecla; v.rojo = rojo; v.k = Math.min(v.k, .3); v.golpe = 1; v.base = null }
  v.k += ((texto ? 1 : 0) - v.k) * Math.min(1, dt * (texto ? 13 : 10)); if (v.k < .02) { v.k = 0; return } if (!v.texto) return;
- const f = document.fonts?.status; if (!v.base || v.fuente !== f) { v.fuente = f; escribe(v, tam, rojo); v.pintado = -1 }
+ const f = document.fonts?.status; if (!v.base || v.fuente !== f || v.piel !== PANTALLAS.clave) { v.fuente = f; v.piel = PANTALLAS.clave; escribe(v, tam, rojo); v.pintado = -1 }
  if (v.pintado < 0 || v.t - v.pintado > (baja ? .14 : .08)) { v.pintado = v.t; v.golpe = Math.max(0, v.golpe - .3); if (!calma && Math.random() < .03) v.golpe = .45; PLANO.fallos(v.fin.getContext('2d'), v.base, v.t, v.golpe * .7) }
- const clave = v.w + 'x' + v.h, c = cajas[clave] = cajas[clave] || PLANO.aparato(v.w, v.h, 2.5);
+ const clave = v.w + 'x' + v.h + PANTALLAS.clave, c = cajas[clave] = cajas[clave] || PLANO.aparato(v.w, v.h, 2.5);
  g.save(); g.globalAlpha = Math.min(1, v.k * 1.3); g.translate(x, y); g.scale(1, Math.min(1, .08 + v.k * 1.02)); // se enciende como un tubo: de una raya a la imagen entera
- g.drawImage(c.caja, -v.w / 2 - 20, -v.h / 2 - 20, v.w + 40, v.h + 40); g.drawImage(v.fin, -v.w / 2, -v.h / 2, v.w, v.h); g.restore();
+ g.drawImage(c.caja, -v.w / 2 - 20, -v.h / 2 - 20, v.w + 40, v.h + 40); g.drawImage(v.fin, -v.w / 2, -v.h / 2, v.w, v.h); if (c.encima) g.drawImage(c.encima, -v.w / 2 - 20, -v.h / 2 - 20, v.w + 40, v.h + 40); g.restore();
 }
 
 /* ---------- la pantalla de los huecos ---------- */

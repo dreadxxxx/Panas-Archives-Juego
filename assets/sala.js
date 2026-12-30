@@ -7,11 +7,11 @@ const COLOR = ['#7dffa8', '#7dc8ff', '#ffd27a', '#ff9ad0']; // los mismos que en
 const hace = (tag, clase, txt) => { const e = document.createElement(tag); if (clase) e.className = clase; if (txt != null) e.textContent = txt; return e };
 let D = null, t = 0, foco = null; const figuras = new Map(), caja = hace('div'); caja.id = 'sala'; caja.hidden = true; $('stage').append(caja);
 const cod = hace('b'), copia = hace('button', 'sl-copia', 'Copiar'), cuantos = hace('span', 'sl-cuantos'), papeles = hace('div', 'sl-papeles'), mandos = hace('div', 'sl-mandos'), estado = hace('p', 'sl-estado'), lista = hace('ul', 'sl-lista');
-estado.setAttribute('aria-live', 'polite'); { const c = hace('div', 'sl-codigo'); c.append(hace('span', '', 'SALA'), cod, copia, cuantos); caja.append(c, lista, papeles, mandos, estado) }
+estado.setAttribute('aria-live', 'polite'); { const c = hace('div', 'sl-codigo'); const guia = hace('button', 'sl-guia', '? Cómo se juega'); guia.onclick = () => GUIA.abre(); caja.guia = guia; c.append(hace('span', '', 'SALA'), cod, copia, cuantos, guia); caja.append(c, lista, papeles, mandos, estado) }
 copia.onclick = async () => { try { await navigator.clipboard.writeText(D.codigo); copia.textContent = 'Copiado' } catch { copia.textContent = D.codigo } setTimeout(() => copia.textContent = 'Copiar', 1500) };
 
 function abre(d) {
- D = d; t = 0; figuras.clear(); caja.hidden = false; $('ov').hidden = true; $('red').hidden = true; cod.textContent = d.codigo; copia.hidden = d.codigo.length !== 4 || d.codigo === 'SOLO'; estado.textContent = ''; pinta();
+ D = d; t = 0; figuras.clear(); caja.hidden = false; $('ov').hidden = true; $('red').hidden = true; cod.textContent = d.codigo; copia.hidden = d.codigo.length !== 4 || d.codigo === 'SOLO'; estado.textContent = ''; caja.guia.hidden = !d.traje; pinta(); if (d.traje) GUIA.primera();
  cargaGente();
 }
 function cierra(empieza) { if (!D) return; D = null; caja.hidden = true; figuras.clear(); if (!empieza) $('ov').hidden = false }
@@ -29,7 +29,7 @@ function pinta() {
   b.append(hace('b', '', p.nom + (p.max > 1 && !p.img ? ` ${l.filter(q => q.v === p.v).length}/${p.max}` : '')), hace('small', '', p.sub), hace('em', '', suyos.length ? suyos.map(q => q.k === D.yo ? 'tú' : q.nom).join(', ') : l.some(q => q.v === p.v) ? 'ordenador' : 'libre')); b.onclick = () => { if (!mio) D.elige(p.v) }; return b }));
  if (foc) papeles.querySelector(`[data-v="${foc}"]`)?.focus();
  const m = []; if (D.host && D.bots) for (const [que, nom, max] of D.bots.filas) { const f = hace('div', 'sl-bots'), n = D.bots.lee(que), pone = (s, v, si) => { const b = hace('button', '', s); b.disabled = !si; b.setAttribute('aria-label', `${nom} del ordenador: ${v}`); b.onclick = () => D.bots.pon(que, v); return b }; f.append(hace('span', '', 'Bots: ' + nom.toLowerCase()), pone('−', n - 1, n > 0), hace('b', '', n), pone('+', n + 1, n < max)); m.push(f) }
- if (window.VOZ && D.voz?.()) { const f = hace('div', 'sl-bots sl-voz'), b = hace('button', VOZ.puesto ? 'si' : '', VOZ.puesto ? 'Apagar' : 'Encender'); b.onclick = async () => { b.disabled = true; await VOZ.cambia(); pinta() }; f.append(hace('span', '', VOZ.texto()), b); m.push(f) }
+ if (window.VOZ && D.voz?.()) { const f = hace('div', 'sl-bots sl-voz'), b = hace('button', VOZ.puesto ? 'si' : '', VOZ.puesto ? 'Apagar' : 'Encender'); b.onclick = async () => { b.disabled = true; await VOZ.cambia(); pinta() }; const a = hace('button', '', 'Ajustes'); a.onclick = () => VOZ.panel(); f.append(hace('span', '', VOZ.texto()), b, a); m.push(f) }
  if (D.traje && yo) { const q = D.traje.ve(), f = hace('div', 'sl-bots sl-traje'), b = (s, n) => { const x = hace('button', '', s); x.setAttribute('aria-label', n > 0 ? 'Traje siguiente' : 'Traje anterior'); x.onclick = () => D.traje.pasa(n); return x }; f.append(hace('span', '', 'Traje:'), b('◄', -1), hace('b', '', q.n), b('►', 1)); if (!q.tiene) f.append(hace('small', '', `Para tenerlo, ${q.txt}` + (q.pide[1] > 1 ? ` (${q.van}/${q.pide[1]})` : ''))); m.push(f) }
  const faltan = reales.filter(q => !q.listo && q.k !== D.yo).length, pie = hace('div', 'sl-pie'), fuera = hace('button', 'sl-salir', 'Salir'), va = hace('button', 'sl-va'); fuera.onclick = () => D.sal();
  if (D.host) { const no = D.falta(l); va.textContent = faltan ? `Empezar (${faltan === 1 ? 'falta 1' : 'faltan ' + faltan})` : 'Empezar'; va.disabled = !!no; va.title = no || ''; va.onclick = () => { va.disabled = true; D.empezar() }; if (no) m.push(hace('p', 'sl-falta', no)) }

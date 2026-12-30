@@ -214,6 +214,7 @@ for (const n in GENIO) { const G = GENIO[n], P = POSES[n];
 }
 function pulsoDe(k, c, w) { const q = Math.abs(k - c) / w; return q > 1 ? 0 : 1 - q * q }
 const GU = POSES.Guardia;
+window.POSTURAS_ = { mezPose, pisa, espejo, echado, tramo, GENIO }; // para modelos/poses_agarre.js
 /* el golpe lo tuerce y lo echa hacia atrás; se lleva la mano a donde le ha dado */
 GU.recibe = (t, k = 0) => { const b = GU.herido(t, 0), g = { ...GU.quieto(t), sube: -.1, lado: .06, lumbar: [-.3, .35, .12], torax: [-.28, .5, .12], cuello: [-.1, .2, 0], craneo: [-.3, .55, .28], brazoI: [-1.5, 0, -.85], antebrazoI: [-1.1, 0, .2], dedosI: [-.1, 0, 0], brazoD: [-.2, 0, 1.0], antebrazoD: [-.9, 0, 0], pies: pisa(.2, -.34) }; return mezPose(mezPose(GU.quieto(t), g, tramo(k, 0, .2)), b, tramo(k, .32, 1)) };
 /* caer: las rodillas ceden, y el cuerpo va detrás con las manos por delante. La inclinación la pone quien lo dibuja (tumba) */

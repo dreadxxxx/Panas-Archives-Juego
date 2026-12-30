@@ -4,10 +4,14 @@
   - Un Pana: solo los demás Panas, estén donde estén, como por una radio vieja. A los guardias no les llega nunca.
   - Un fantasma: los demás fantasmas; a los vivos, solo mientras susurra por las radios.
   - Quien ya está a salvo: solo los que ya no juegan. En la sala de espera y al acabar, todos.
- El micrófono está apagado hasta que uno lo enciende. ANTENA.voz dice cómo está la red y la partida (assets/antena_vista.js). */
+ El micrófono está apagado hasta que uno lo enciende. Abierto (V lo silencia) o de pulsar para hablar (mantener V). VOZ.panel() es la hoja de ajustes: N en la partida y un botón en la sala.
+ Este archivo va antes que los demás de la partida para que sus teclas lleguen siempre. ANTENA.voz dice cómo está la red y la partida (assets/antena_vista.js). */
 window.VOZ = (() => {
 const ALCANCE = 17, salen = new Map(), entran = new Map(), ids = new Map(); // salen: a quién le hablo · entran: a quién oigo · ids: la dirección de cada uno
 let flujo = null, puesto = false, mudo = false, medidor = null, datos = null, nivel = 0, peer = null, tHabla = 0, aviso = '';
+const AJ = { modo: 'abierto', vol: 1, mic: '', ...(() => { try { return JSON.parse(localStorage.getItem('panas-voz-ajustes')) || {} } catch { return {} } })() }, guardaAj = () => { try { localStorage.setItem('panas-voz-ajustes', JSON.stringify(AJ)) } catch {} };
+const deCada = new Map(), suyo = k => deCada.get(k) || deCada.set(k, { vol: 1, mudo: false }).get(k); // a cada jugador, su volumen; solo mientras dure la sala
+let pulsa = false, tPulsa = 0, prueba = null; const abierto = () => puesto && (AJ.modo === 'pulsa' ? pulsa : !mudo), pasa = () => { for (const t of flujo?.getAudioTracks() || []) t.enabled = abierto() || !!prueba };
 const V = () => ANTENA.voz, rolDe = k => { const j = V().J.get(k); return !j ? null : j.est === 'fuera' ? 'fuera' : j.rol }; // guardia, pana, eco o fuera
 const suelto = () => { const v = V(); return !v.jugando || v.final }; // en la sala o con la partida acabada
 
@@ -17,13 +21,20 @@ function oye(de, a) { // ¿puede `a` oír a `de`?
 }
 async function pon() { // encender el micrófono: el navegador pregunta
  if (flujo) { puesto = true; mudo = false; return true }
- try { flujo = window.VOZ_PRUEBA || await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true } }) } catch (e) { aviso = e.name === 'NotAllowedError' ? 'Sin permiso para el micrófono' : e.name === 'NotFoundError' ? 'No hay micrófono' : 'El micrófono no responde'; return false }
+ try { flujo = window.VOZ_PRUEBA || await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true, ...(AJ.mic ? { deviceId: { ideal: AJ.mic } } : {}) } }) } catch (e) { aviso = e.name === 'NotAllowedError' ? 'Sin permiso para el micrófono' : e.name === 'NotFoundError' ? 'No hay micrófono' : 'El micrófono no responde'; return false }
  aviso = ''; try { audio = audio || new AudioContext(); audio.resume(); const f = audio.createMediaStreamSource(flujo); medidor = audio.createAnalyser(); medidor.fftSize = 512; datos = new Float32Array(512); f.connect(medidor) } catch {}
- puesto = true; mudo = false; try { localStorage.setItem('panas-voz', '1') } catch {} repasa(); return true;
+ puesto = true; mudo = false; pasa(); try { localStorage.setItem('panas-voz', '1') } catch {} repasa(); return true;
 }
-function quita() { puesto = false; try { localStorage.removeItem('panas-voz') } catch {} for (const c of salen.values()) c.close(); salen.clear(); if (flujo && !window.VOZ_PRUEBA) for (const t of flujo.getTracks()) t.stop(); flujo = medidor = null; nivel = 0 }
+function quita() { paraPrueba(); puesto = false; try { localStorage.removeItem('panas-voz') } catch {} for (const c of salen.values()) c.close(); salen.clear(); if (flujo && !window.VOZ_PRUEBA) for (const t of flujo.getTracks()) t.stop(); flujo = medidor = null; nivel = 0 }
 async function cambia() { if (puesto) quita(); else await pon(); return puesto }
-function calla() { if (!puesto) return pon(); mudo = !mudo; for (const t of flujo.getAudioTracks()) t.enabled = !mudo; if (mudo) nivel = 0 }
+function calla() { if (!puesto) return pon(); if (AJ.modo === 'pulsa') return; mudo = !mudo; pasa(); if (mudo) nivel = 0 }
+function aprieta(si) { if (AJ.modo !== 'pulsa' || !puesto) return; clearTimeout(tPulsa); if (si) { pulsa = true; pasa() } else tPulsa = setTimeout(() => { pulsa = false; pasa(); nivel = 0 }, 220) } // al soltar se espera un poco, para no comerse la última sílaba
+const escribe = e => /^(INPUT|TEXTAREA|SELECT)$/.test(e.target?.tagName) && e.target.type !== 'range';
+addEventListener('keydown', e => { if (e.key.toLowerCase() === 'v' && !e.repeat && !escribe(e)) aprieta(true) }, true); addEventListener('keyup', e => { if (e.key.toLowerCase() === 'v') aprieta(false) }, true); addEventListener('blur', () => aprieta(false));
+async function otroMic(id) { AJ.mic = id; guardaAj(); if (!puesto) return; const antes = [mudo, !!prueba]; for (const c of salen.values()) c.close(); salen.clear(); paraPrueba(); if (flujo && !window.VOZ_PRUEBA) for (const t of flujo.getTracks()) t.stop(); flujo = null; if (await pon()) { mudo = antes[0]; pasa(); if (antes[1]) prueba_() } }
+/* oírse a uno mismo, con un poco de retraso, para saber si se oye bien */
+function prueba_() { if (!flujo || prueba) return; const f = audio.createMediaStreamSource(flujo), d = audio.createDelay(1), g = audio.createGain(); d.delayTime.value = .35; g.gain.value = 1.2; f.connect(d).connect(g).connect(salida_()); prueba = { f, g, t: setTimeout(() => { paraPrueba(); refresca?.() }, 8000) }; pasa() }
+function paraPrueba() { if (!prueba) return; clearTimeout(prueba.t); try { prueba.f.disconnect(); prueba.g.disconnect() } catch {} prueba = null; pasa() }
 
 /* ---------- las llamadas: una por cada par y en un solo sentido ---------- */
 function atiende(c, van = 0) {
@@ -47,14 +58,32 @@ const fuerza = (m, d) => { m.getFloatTimeDomainData(d); let s = 0; for (const x 
 
 /* ---------- cada fotograma: a qué volumen llega cada voz ---------- */
 function paso(dt) {
- if (puesto && !mudo && medidor) nivel += (fuerza(medidor, datos) - nivel) * Math.min(1, dt * 12);
+ if ((abierto() || prueba) && medidor) nivel += (fuerza(medidor, datos) - nivel) * Math.min(1, dt * 12);
  const v = V(), yo = v.yoK, mio = rolDe(yo);
  for (const [k, e] of entran) { let g = 1, corte = 9000, bajo = 60, pan = 0; const j = v.J.get(k), r = rolDe(k);
   if (!suelto() && j) { if (r === 'pana') { g = .75; corte = 2600; bajo = 380 } else if (r === 'eco' && mio !== 'eco') { g = .7; corte = 1900; bajo = 700 } else if (r === 'guardia') { const d = v.dist(j), pared = !v.ve(j); g = Math.max(0, 1 - d / ALCANCE) ** 1.5 * (pared ? .5 : 1); corte = pared ? 750 : 9000 - 4500 * Math.min(1, d / ALCANCE); pan = v.pan(j) * Math.min(1, d / 2) } }
-  const t = audio.currentTime; e.g.gain.setTargetAtTime(g * 1.5, t, .06); e.bajo.frequency.setTargetAtTime(corte, t, .08); e.alto.frequency.setTargetAtTime(bajo, t, .08); e.p.pan.setTargetAtTime(pan, t, .06); e.n += (fuerza(e.m, e.d) - e.n) * Math.min(1, dt * 12) }
- if (mio === 'guardia' && !suelto() && nivel > .025 && (tHabla -= dt) <= 0) { tHabla = 1.4; v.manda({ t: 'habla', f: nivel > .09 ? 2 : 1 }) } else if (nivel <= .025) tHabla = Math.max(0, tHabla - dt);
+  const t = audio.currentTime, q = suyo(k); e.g.gain.setTargetAtTime(q.mudo ? 0 : g * 1.5 * q.vol * AJ.vol, t, .06); e.bajo.frequency.setTargetAtTime(corte, t, .08); e.alto.frequency.setTargetAtTime(bajo, t, .08); e.p.pan.setTargetAtTime(pan, t, .06); e.n += (fuerza(e.m, e.d) - e.n) * Math.min(1, dt * 12) }
+ if (mio === 'guardia' && !suelto() && abierto() && nivel > .025 && (tHabla -= dt) <= 0) { tHabla = 1.4; v.manda({ t: 'habla', f: nivel > .09 ? 2 : 1 }) } else if (nivel <= .025) tHabla = Math.max(0, tHabla - dt);
 }
+/* ---------- la hoja de ajustes ---------- */
+let refresca = null;
+function panel() {
+ const { hace } = HOJA, dentro = hace('div', 'hj-dentro'), fila = (n, ...q) => hace('div', 'hj-fila', hace('span', '', n), ...q), boton = (s, f, si) => { const b = hace('button', si ? 'si' : '', s); b.onclick = f; return b };
+ const barra = (v, max, f, nom) => { const i = hace('input'), o = hace('output', '', Math.round(v * 100) + '%'); i.type = 'range'; i.min = 0; i.max = max * 100; i.step = 5; i.value = v * 100; i.setAttribute('aria-label', nom); i.oninput = () => { o.textContent = i.value + '%'; f(i.value / 100) }; return [i, o] }, luz = () => { const e = hace('div', 'hj-nivel', hace('i')); return e }, sube = (e, n) => { e.firstChild.style.clipPath = 'inset(0 ' + (100 - Math.min(100, Math.sqrt(n * 5) * 100)).toFixed(0) + '% 0 0)' };
+ const mio = luz(), suyas = new Map(); let firma = '';
+ const gente = () => { const v = V(); return (v.jugando || v.final ? [...v.J.values()].filter(j => !j.bot && !j.bo) : [...ANTENA.lista.values()].filter(q => !q.bot)).filter(j => j.k !== v.yoK) };
+ const pinta = async () => {
+  const l = gente(), f = [fila('Micrófono', boton(puesto ? 'Apagar' : 'Encender', async () => { await cambia(); refresca?.() }, puesto), hace('span', 'crece', texto()))]; suyas.clear();
+  f.push(fila('Hablar', boton('Siempre abierto', () => { AJ.modo = 'abierto'; guardaAj(); pulsa = false; pasa(); refresca?.() }, AJ.modo === 'abierto'), boton('Pulsar V', () => { AJ.modo = 'pulsa'; mudo = false; guardaAj(); pasa(); refresca?.() }, AJ.modo === 'pulsa'), hace('span', 'crece', AJ.modo === 'pulsa' ? 'Solo te oyen mientras la mantienes.' : 'V te silencia.')));
+  if (puesto) { f.push(fila('Tu voz', mio, boton(prueba ? 'Parar' : 'Oírme', () => { prueba ? paraPrueba() : prueba_(); refresca?.() }, !!prueba))); try { const mics = (await navigator.mediaDevices.enumerateDevices()).filter(d => d.kind === 'audioinput' && d.deviceId !== 'communications'); if (mics.length > 1) { const s = hace('select'); s.setAttribute('aria-label', 'Qué micrófono'); for (const m of mics) { const o = hace('option', '', m.label || 'Micrófono'); o.value = m.deviceId === 'default' ? '' : m.deviceId; s.append(o) } s.value = AJ.mic; if (s.selectedIndex < 0) s.value = ''; s.onchange = () => otroMic(s.value); f.push(fila('Cuál', s)) } } catch {} }
+  f.push(fila('Volumen de voces', ...barra(AJ.vol, 2, v => { AJ.vol = v; guardaAj() }, 'Volumen de las voces'))); const h = hace('h3', '', 'Jugadores'); h.style.marginTop = '1cqw'; f.push(h); if (!l.length) f.push(hace('p', '', 'Todavía no hay nadie más. Aquí podrás subir, bajar o silenciar a cada uno.'));
+  for (const j of l) { const q = suyo(j.k), n = luz(); n.style.flex = '0 0 9cqw'; suyas.set(j.k, n); f.push(fila(j.nom, n, ...barra(q.vol, 2, v => { q.vol = v }, 'Volumen de ' + j.nom), boton(q.mudo ? 'Silenciado' : 'Silenciar', () => { q.mudo = !q.mudo; refresca?.() }, q.mudo))) }
+  if (refresca) { const i = [...dentro.querySelectorAll('button,input,select')].indexOf(document.activeElement); dentro.replaceChildren(...f); if (i >= 0) dentro.querySelectorAll('button,input,select')[i]?.focus({ focusVisible: false }) } firma = l.map(j => j.k + j.nom).join();
+ };
+ refresca = pinta; HOJA.abre('voz', 'Voz y jugadores', [dentro], { estrecha: true, alCerrar: () => { clearInterval(reloj); refresca = null; paraPrueba(); window.SALA?.pinta() }, pie: hace('div', 'hj-pie', hace('span', '', 'Los guardias se oyen de cerca, y los Panas también los oyen. A los Panas solo los oyen los Panas.')) });
+ const reloj = setInterval(() => { sube(mio, abierto() || prueba ? nivel : 0); for (const [k, e] of suyas) sube(e, suyo(k).mudo ? 0 : entran.get(k)?.n || 0); if (gente().map(j => j.k + j.nom).join() !== firma) pinta() }, 70); return pinta();
+}
+const texto = () => aviso || (!puesto ? 'Micrófono apagado' : AJ.modo === 'pulsa' ? pulsa ? 'Te están oyendo' : 'Mantén V para hablar' : mudo ? 'Micrófono en silencio' : 'Micrófono encendido');
 setInterval(() => { try { if (window.ANTENA?.voz) repasa() } catch (e) { console.error('voz', e) } }, 500);
-return { cambia, calla, pon, quita, paso, recibe, oye, habla: k => k === ANTENA.yoK ? puesto && !mudo && nivel > .025 : (entran.get(k)?.n || 0) > .02, get puesto() { return puesto }, get mudo() { return mudo }, get nivel() { return nivel }, get aviso() { return aviso }, get entran() { return entran }, get salen() { return salen }, get ids() { return ids },
- texto: () => aviso || (!puesto ? 'Micrófono apagado' : mudo ? 'Micrófono en silencio' : 'Micrófono encendido') };
+return { panel, AJ, suyo, aprieta, cambia, calla, pon, quita, paso, recibe, oye, habla: k => k === ANTENA.yoK ? abierto() && nivel > .025 : (entran.get(k)?.n || 0) > .02, get puesto() { return puesto }, get mudo() { return puesto && !abierto() }, get nivel() { return nivel }, get aviso() { return aviso }, get entran() { return entran }, get salen() { return salen }, get ids() { return ids }, texto };
 })();

@@ -106,5 +106,6 @@ const puerta = (que = 'madera', abre, v = .7, pan = 0, eco_ = .5) => abre && toc
 /* se van calculando de una en una mientras se anda, para que la primera vez no dé un tirón */
 const FALTAN = ['loseta', 'madera', 'alfombra', 'cemento', 'tierra', 'charco', 'cristal'].flatMap(q => Array.from({ length: TOMAS[q] }, (_, i) => 'paso_' + q + i)).concat([0, 1, 2, 3, 4].map(i => 'tabla' + i), [0, 1, 2].flatMap(i => ['puerta_madera' + i, 'cierra_madera' + i, 'chapa' + i]), 'taquilla_abre', 'taquilla_cierra', 'ropero_abre', 'ropero_cierra', 'ropa', 'cajon_abre', 'armarito_abre', 'pulsera', 'rejilla', 'puerta_acero0', 'cierra_acero0');
 const prepara = () => { if (audio && FALTAN.length) muestra(FALTAN.shift()) };
-return { paso, puerta, portazo, prepara, FALTAN };
+const taller = { R, blanco, vacio, ruido_, filtra, modos, suma, a1_, clac, peso, golpe_, granos, crujir, acaba_, CERROJO, CHAPA }; // para assets/voces.js
+return { paso, puerta, portazo, prepara, FALTAN, taller };
 })();
