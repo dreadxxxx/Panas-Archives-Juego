@@ -91,6 +91,7 @@ function pantalla_(yo, info) {
 }
 /* el mapa de las cámaras del guardia: la misma planta. Cada sala, centrada donde está de verdad, y cada pasillo con su recorrido real.
  No salen los conductos, la planta de arriba ni los cuartos pequeños de los pasillos. */
+let sitio;
 { const m = $('map'), px = x => 50 + x * 1.33, py = z => 3 + (z + 58.8) * 1.48, ANCHO = { 1: 17.5, 2: 16, 3: 16, 8: 15.5, 7: 16, 6: 20, 9: 20, 10: 20, 4: 22, 11: 17.5, 12: 17.5, O: 14, zl: 14, za: 14, zc: 13 }, ALTO_ = 11;
  const EXTRA_ = { zc: 'Comedor', zl: 'Lavan-<br>dería', za: 'Almacén' }, caja = {}; // salas sin cámara a las que también dan los pasillos
  for (const id of [...Object.keys(SALAS), 'O', ...Object.keys(EXTRA_)]) { const c = CONTORNO[id], xs = c.map(p => px(p[0])), ys = c.map(p => py(p[1])), a = Math.min(...xs), b = Math.max(...xs), d = Math.min(...ys), e = Math.max(...ys), gira = id === '11' || id === '12';
@@ -106,11 +107,12 @@ function pantalla_(yo, info) {
   else if (id === 'h-lav' || id === 'h-alm') cortes.push([real(L[id === 'h-lav' ? 'p7-9' : 'p6-10'])[1], ...v, c(id === 'h-lav' ? 'zl' : 'za')]);
   else if (id === 'h-lav2' || id === 'h-alm2') cortes.push([c(id === 'h-lav2' ? 'zl' : 'za'), ...v, c(id === 'h-lav2' ? 11 : 12)]) }
  for (const q of MUNDO.vanos('zc').filter(q => !q.p.rejilla)) { const [x, z] = MUNDO.enPlanta('zc', q.m.x, q.m.z); if (Math.abs(x) > 5) trazos.push([[px(0), py(z)], [px(Math.sign(x) * 7), py(z)]]) } // las puertas del comedor a los pasillos 1-2 y 1-3
+ sitio = id => { if (id === 'I' || id === 'D') { const v = real(L['O' + id]); return [0, 1].map(j => (v[0][j] + v[1][j]) / 2) } const q = caja[id]; return [q.x, q.y + q.h / 2] }; // dónde pone su punto el escáner: en el borde de abajo de la sala, o en mitad del pasillo de la puerta
  const s = m.querySelector('svg'); s.setAttribute('viewBox', '0 0 100 100'); s.setAttribute('preserveAspectRatio', 'none');
  const linea = (v, clase = '') => `<polyline class="${clase}" fill="none" vector-effect="non-scaling-stroke" points="${v.map(([x, y]) => x.toFixed(2) + ',' + y.toFixed(2)).join(' ')}"/>`;
  const tapa = ([x, y]) => Object.values(caja).some(b => Math.abs(x - b.x) < b.w / 2 + 1.5 && Math.abs(y - b.y) < b.h / 2 + 2); // el aspa va en mitad del trozo que se ve
  const aspa = v => { const p = []; for (let i = 1; i < v.length; i++) for (let k = 0; k <= 40; k++) { const q = [0, 1].map(j => v[i - 1][j] + (v[i][j] - v[i - 1][j]) * k / 40); if (!tapa(q)) p.push(q) } if (!p.length) return ''; const [x, y] = p[p.length >> 1]; return linea([[x - 1.5, y - 2], [x + 1.5, y + 2]], 'aspa') + linea([[x - 1.5, y + 2], [x + 1.5, y - 2]], 'aspa') };
  s.innerHTML = cortes.map(v => linea(v, 'corte')).join('') + trazos.map(v => linea(v)).join('') + cortes.map(aspa).join('');
  m.querySelector('.estado').style.cssText = 'top:3%;left:2%;right:auto'; m.querySelector('.aviso').style.cssText = 'top:3%;left:auto;right:2%' }
-return { dibuja, imagen, aparato, fallos, pos, nombre, LINEAS, CONTORNO, X, Y, E, base, fondo };
+return { sitio, dibuja, imagen, aparato, fallos, pos, nombre, LINEAS, CONTORNO, X, Y, E, base, fondo };
 })();

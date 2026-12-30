@@ -11,6 +11,8 @@ const OBJETOS = { // modelo, nombre, cómo se le hace la foto y cuánto pesa al 
  gasolina: { modelo: 'sa_bidon', nombre: 'Gasolina', foto: { yaw: .5, alza: .22, centro: [0, .222, 0], alto: .545 }, tono: [.78, .62, .56], peso: 1 },
  refresco: { modelo: 'sa_refresco', nombre: 'Refresco', foto: { yaw: .5, alza: .3, centro: [0, .058, 0], alto: .15 }, tono: [.85, .75, .7], usa: 'Q BEBER' },
  lata: { modelo: 'sa_lata', nombre: 'Lata vacía', foto: { yaw: .6, alza: .55, centro: [0, .03, 0], alto: .13 }, tono: [.8, .72, .68], usa: 'Q LANZAR' },
+ ladrillo: { modelo: 'sa_ladrillo', nombre: 'Ladrillo', foto: { yaw: .55, alza: .5, centro: [0, .035, 0], alto: .26 }, tono: [.36, .37, .34], peso: .8, usa: 'Q LANZAR' },
+ botella: { modelo: 'sa_botella', nombre: 'Botella', foto: { yaw: .4, alza: .25, centro: [0, .125, 0], alto: .31 }, tono: [.8, .85, .78], peso: .4, usa: 'Q LANZAR' },
  moneda: { modelo: 'sa_moneda', nombre: 'Moneda', foto: { yaw: .5, alza: .9, centro: [0, .004, 0], alto: .06 }, tono: [1, .85, .5] },
  botiquin: { modelo: 'sa_botiquin', nombre: 'Botiquín', foto: { yaw: .5, alza: .72, centro: [0, .062, .01], alto: .44 }, tono: [.82, .77, .68], peso: .6, usa: 'Q CURAR' },
  cepo: { modelo: 'sa_cepo', nombre: 'Cepo', foto: { yaw: .5, alza: .85, centro: [0, .02, .03], alto: .4 }, tono: [.7, .6, .52], peso: .8, usa: 'Q PONER' },

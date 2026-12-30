@@ -16,6 +16,10 @@ RECETAS.trago = sr => onda(sr, 2, pon => { pon(0, ruido(.03, 90, 7200, .9)); pon
  encima de los muebles y los bidones en el suelo de los sitios de máquinas. Cada vez en unos distintos */
 const OBJ = MOCHILA.OBJETOS, mezcla_ = l => { l = [...l]; for (let i = l.length; i > 1;) { const k = Math.random() * i-- | 0; [l[i], l[k]] = [l[k], l[i]] } return l };
 const EN_MESA = { pila: [4, ['mesilla', 'mesa_taller', 'mostrador', 'carrito', 'lavadora']], fusible: [2, ['mesa_taller', 'lavadora']], refresco: [3, ['mesa_comedor', 'mostrador', 'mesilla', 'pupitre']], moneda: [9, ['mesilla', 'mesa_comedor', 'mostrador', 'pupitre', 'banco', 'lavadora', 'carrito']] };
+RECETAS.cae_ladrillo = sr => onda(sr, .7, pon => { pon(0, golpe(150, 60, 20, 1)); pon(0, ruido(.05, 60, 3200, .8)); pon(.13, golpe(180, 80, 26, .5)); pon(.13, ruido(.04, 70, 2600, .45)); pon(.22, ruido(.12, 24, 1900, .25)) });
+RECETAS.cae_botella = sr => onda(sr, .6, pon => { pon(0, metal([[2350, .3, 22], [4100, .2, 30], [6200, .1, 40]], .3, .9)); pon(.14, metal([[2500, .2, 26], [4400, .12, 34]], .2, .5)) });
+RECETAS.rompe_botella = sr => onda(sr, 1.2, pon => { pon(0, ruido(.09, 40, 9000, 1)); pon(0, golpe(420, 160, 40, .5)); for (let i = 0; i < 16; i++) pon(Math.random() ** 1.6 * .7, metal([[3000 + Math.random() * 4200, .3, 40 + Math.random() * 40]], .12, .7 * (1 - i / 20))) });
+RECETAS.cristal_pisa = sr => onda(sr, .5, pon => { for (let i = 0; i < 9; i++) { const q = Math.random() * .22; pon(q, ruido(.02, 90, 8600, .7)); pon(q, metal([[3600 + Math.random() * 3800, .2, 60]], .06, .5)) } });
 RECETAS.cae_cepo = sr => RECETAS.cae_botiquin(sr); RECETAS.cae_radio = sr => RECETAS.cae_botiquin(sr);
 function repartir(conRadio) { // las radios solo sirven con gente en el edificio
  const l = [], pon = (tipo, id, p, mas) => l.push({ tipo, id, x: p.x, y: p.y, z: p.z, giro: Math.random() * 6.28, ...mas }), cofres = Object.entries(MUNDO.COFRES).flatMap(([id, v]) => v.map(c => ({ id, c }))); for (const { c } of cofres) c.ang = c.meta = 0;
@@ -23,6 +27,10 @@ function repartir(conRadio) { // las radios solo sirven con gente en el edificio
  const cajas = mezcla_(cofres.filter(q => q.c.que === 'herramientas')).slice(0, -2).flatMap(({ id, c }, n) => mezcla_(c.sitios).slice(0, 1 + (n * 7 % 3 > 0) + (n % 4 === 0)).map(p => ({ id, c, p }))), que = mezcla_(cajas.map((_, i) => ['pila', 'fusible', 'pila', 'moneda', 'fusible', 'pila', 'refresco'][i % 7])); // dos cajas se quedan vacías
  cajas.forEach(({ id, c, p }, i) => pon(que[i], id, p, { cofre: c, giro: c.a + (Math.random() - .5) * .7 }));
  const mesas = mezcla_(Object.entries(MUNDO.MESAS).flatMap(([id, v]) => v.map(m => ({ id, m })))), usadas = new Set(); for (const tipo of [...(conRadio ? ['radio'] : []), ...Object.keys(EN_MESA)]) { const [cu, muebles] = EN_MESA[tipo] || [3, ['mesa_taller', 'mostrador', 'mesilla', 'carrito', 'mesa_comedor']]; let n = cu; for (const q of mesas) { if (!n) break; if (usadas.has(q) || !muebles.includes(q.m.que) || l.some(o => o.id === q.id && o.tipo === tipo && !o.cofre)) continue; usadas.add(q); pon(tipo, q.id, q.m); n-- } }
+ if (conRadio) { // ladrillos junto a las paredes de los sitios de obra; botellas en el suelo de los pasillos y donde se bebe
+  const tira = (tipo, cu, temas) => { const s = MUNDO.PASILLOS.filter(P => !P.ducto && !/ASEO/.test(P.nombre || '') && (!temas || temas.includes(P.tema))); for (let n = 0, k = 0; n < cu && k < 600 && s.length; k++) { const P = azar(s), w = azar(P.paredes); if (!w) continue; const i = P.ejes.indexOf(w.eje), d = w.a + .4 + Math.random() * Math.max(.1, w.b - w.a - .8), [x, z] = P.en(i, d, w.s * (P.A - .24)); if (!MUNDO.libre(...P.en(i, d, w.s * (P.A - .4)), P.id) || MUNDO.vanos(P.id).some(v => Math.hypot(v.m.x - x, v.m.z - z) < 1.1) || l.some(o => o.id === P.id && (o.tipo === tipo || Math.hypot(o.x - x, o.z - z) < .6))) continue; pon(tipo, P.id, { x, y: 0, z }); n++ } };
+  tira('ladrillo', 9, ['tecnico', 'almacen', 'generador', 'lavanderia']); tira('botella', 9);
+ }
  const suelos = MUNDO.PASILLOS.filter(P => !P.ducto && ['tecnico', 'almacen', 'generador', 'lavanderia'].includes(P.tema) && !/ASEO/.test(P.nombre || '')); for (let n = 0, k = 0; n < 5 && k < 500; k++) { const P = azar(suelos), w = azar(P.paredes), d = w.a + .5 + Math.random() * Math.max(.1, w.b - w.a - 1), [x, z] = P.en(P.ejes.indexOf(w.eje), d, w.s * (P.A - .3)); if (!MUNDO.libre(...P.en(P.ejes.indexOf(w.eje), d, w.s * (P.A - .36)), P.id) || MUNDO.vanos(P.id).some(v => Math.hypot(v.m.x - x, v.m.z - z) < 1.3) || l.some(o => o.id === P.id && o.tipo === 'gasolina')) continue; pon('gasolina', P.id, { x, y: 0, z }); n++ }
  return l;
 }
@@ -151,8 +159,11 @@ function usarMano() {
  if (tipo === 'refresco') { yo.uso = { tipo, t: 1.9 }; return tocar('trago', .55, 0, 0, .15) }
  if (tipo === 'botiquin') { if (yo.vida >= 1) return dice_('No estás herido'); yo.uso = { tipo, t: 2.2 }; return tocar('venda', .5, 0, 0, .15) }
  if (tipo === 'cepo' || tipo === 'radio') { if (!RD()) return; let x = yo.x, z = yo.z; for (const d of [.75, .5, .25]) { const a = yo.x - Math.sin(yo.yaw) * d, b = yo.z - Math.cos(yo.yaw) * d; if (MUNDO.libre(a, b, yo.id)) { x = a; z = b; break } } yo.huecos[yo.sel] = null; RD().planta(tipo, x, z); return tocar(tipo === 'cepo' ? 'cierra_acero1' : 'cambio', tipo === 'cepo' ? .3 : .5, 0, 0, .2) }
- if (tipo !== 'lata') return; yo.huecos[yo.sel] = null; const c = Math.cos(yo.alza), v = 7.5;
- yo.cosas.push({ tipo, id: yo.id, x: yo.x, z: yo.z, y: 1.4 - .95 * yo.abajo, vx: -Math.sin(yo.yaw) * c * v, vz: -Math.cos(yo.yaw) * c * v, vy: Math.sin(yo.alza) * v + 1.6, giro: yo.yaw, vuelta: 9, cae: true, suena: true }); RD()?.suelta(yo.cosas[yo.cosas.length - 1]); tocar('ropa', .25, 0, 0, .1);
+ const v = { lata: 7.5, ladrillo: 6.4, botella: 7.6 }[tipo]; if (!v) return; if (yo.tira > 0) return; yo.tira = .55; yo.suelta_ = { tipo, v }; tocar('ropa', .25, 0, 0, .1);
+}
+function lanza() { // sale de la mano cuando el brazo llega delante
+ const { tipo, v } = yo.suelta_; yo.suelta_ = null; if (yo.F?.quieto || yo.huecos[yo.sel] !== tipo) return; yo.huecos[yo.sel] = null; const c = Math.cos(yo.alza);
+ yo.cosas.push({ tipo, id: yo.id, x: yo.x, z: yo.z, y: 1.4 - .95 * yo.abajo, vx: -Math.sin(yo.yaw) * c * v, vz: -Math.cos(yo.yaw) * c * v, vy: Math.sin(yo.alza) * v + 1.6, giro: yo.yaw, vuelta: 9, cae: true, suena: true }); RD()?.suelta(yo.cosas[yo.cosas.length - 1]);
 }
 function usando(dt) {
  if (yo.uso && (yo.uso.t -= dt) <= 0) { const i = yo.sel, { tipo } = yo.uso; yo.uso = null; if (yo.huecos[i] === tipo) { if (tipo === 'refresco') { yo.huecos[i] = 'lata'; yo.aire = 1; yo.sinAire = false; yo.azucar = 25 } else { yo.huecos[i] = null; yo.vida = 1; RD()?.cura() } } }
@@ -161,7 +172,7 @@ function usando(dt) {
 function rueda(o, dt) { // lo lanzado va por el aire, rebota en las paredes y cruza las puertas abiertas
  for (let n = 0, k = 4; n < k; n++) { const x = o.vx * dt / k, z = o.vz * dt / k, id = o.id, p = { id, x: o.x, z: o.z, yaw: 0 }; MUNDO.paso(p, x, z); if (p.id !== id) { const c = Math.cos(p.yaw), s = Math.sin(p.yaw), a = o.vx, b = o.vz; o.vx = a * c + b * s; o.vz = -a * s + b * c } else { const choca = (d, v) => Math.abs(d) < Math.abs(v) * .5; const cx = choca(p.x - o.x, x), cz = choca(p.z - o.z, z); if (cx) o.vx *= -.35; if (cz) o.vz *= -.35; if ((cx || cz) && Math.hypot(o.vx, o.vz) > .7) tocar('cae_lata', .35, 0, 0, .6) } Object.assign(o, { id: p.id, x: p.x, z: p.z }) }
 }
-function caen(dt) { for (const o of yo.cosas) if (o.cae) { if (o.vx != null) { rueda(o, dt); if (o.y <= .001) { o.vx *= 1 - Math.min(1, dt * 3); o.vz *= 1 - Math.min(1, dt * 3) } } o.vy -= 9.8 * dt; o.y += o.vy * dt; o.giro += o.vuelta * dt * 2; if (o.y <= 0) { o.y = 0; if (o.suena || o.vy < -1.4) tocar('cae_' + o.tipo, o.suena ? .6 : .2, 0, 0, .45); o.suena = false; if (o.vx != null) { o.vx *= .6; o.vz *= .6 } o.vy *= o.tipo === 'lata' ? -.42 : -.26; if (o.vy < .35) { o.vy = 0; o.cae = o.vx != null && Math.hypot(o.vx, o.vz) > .15 } } } }
+function caen(dt) { for (const o of yo.cosas) if (o.cae) { if (o.vx != null) { rueda(o, dt); if (o.y <= .001) { o.vx *= 1 - Math.min(1, dt * 3); o.vz *= 1 - Math.min(1, dt * 3) } } o.vy -= 9.8 * dt; o.y += o.vy * dt; o.giro += o.vuelta * dt * 2; if (o.y <= 0) { o.y = 0; if (o.tipo === 'botella' && o.vx != null && RD()) { o.cae = false; o.vx = o.vz = 0; o.suena = false; continue } if (o.suena || o.vy < -1.4) tocar('cae_' + o.tipo, o.suena ? .6 : .2, 0, 0, .45); o.suena = false; if (o.vx != null) { o.vx *= .6; o.vz *= .6 } o.vy *= o.tipo === 'lata' ? -.42 : -.26; if (o.vy < .35) { o.vy = 0; o.cae = o.vx != null && Math.hypot(o.vx, o.vz) > .15 } } } }
 function recargar() { // a oscuras mientras dura
  if (yo.F?.quieto || yo.recarga > 0 || yo.pila > .9 || yo.uso || yo.gatea) return; const i = yo.huecos[yo.sel] === 'pila' ? yo.sel : yo.huecos.indexOf('pila'); if (i < 0) return dice_('No llevas pilas'); yo.huecos[i] = null; yo.recarga = 1.6; tocar('cambio', .6, 0, 0, .15);
 }
@@ -230,7 +241,7 @@ function ciclo(dt) { // true: este fotograma es del paseo y el juego normal no d
  const P = MUNDO.dato(yo.id), tubo = !!P?.ducto, viaja = !!yo.gatea, bajo = tubo || viaja && yo.gatea.t < .8 || !!yo.agacha || !!F?.bajo; if (teclas.shift && yo.agacha && !tubo && !viaja && (teclas.w || teclas.a || teclas.s || teclas.d) && !yo.sinAire) yo.agacha = false; // echar a correr te pone de pie
  MUNDO.agachado = false; yo.abajo += ((bajo ? 1 : 0) - yo.abajo) * Math.min(1, dt * 7);
  const ve = teclas.tab && !F && !yo.esc && !yo.gatea && !yo.lee ? 1 : 0; if (ve && !yo.mapa) tocar('pulsera', .4, -.3, 0, .1); yo.mapa = Math.max(0, Math.min(1, yo.mapa + dt * (ve ? 3 : -4)));
- caen(dt); usando(dt); const E = yo.esc && oculto(dt), quieto = E || viaja || yo.lee || F?.quieto, av = quieto ? 0 : (teclas.w || teclas.arrowup ? 1 : 0) - (teclas.s || teclas.arrowdown ? 1 : 0), la = quieto ? 0 : (teclas.d ? 1 : 0) - (teclas.a ? 1 : 0), anda = av || la;
+ yo.tira = Math.max(0, (yo.tira || 0) - dt); if (yo.suelta_ && yo.tira < .3) lanza(); caen(dt); usando(dt); const E = yo.esc && oculto(dt), quieto = E || viaja || yo.lee || F?.quieto, av = quieto ? 0 : (teclas.w || teclas.arrowup ? 1 : 0) - (teclas.s || teclas.arrowdown ? 1 : 0), la = quieto ? 0 : (teclas.d ? 1 : 0) - (teclas.a ? 1 : 0), anda = av || la;
  const corre = anda && !bajo && teclas.shift && !yo.sinAire && !yo.uso; yo.corre = !!corre && yo.v > 2; yo.bajo_ = !!bajo; aguante(dt, corre && yo.v > 2); let hecho = 0;
  if (viaja) gateando(dt); else if (tubo) hecho = arrastrarse(P, dt, av, la); else {
  yo.v += ((anda ? (F?.v ?? (bajo ? 1.05 : corre ? 3.3 : yo.uso ? 1.1 : 1.7)) * (RD()?.vel() || 1) : 0) - yo.v) * Math.min(1, dt * 9); // arranca y frena con peso

@@ -20,6 +20,12 @@ POSES.Ethan = {
   const p = ethan(t); p.sube = -.005; p.lumbar = [.08, 0, 0];
   return andar(p, t, v, { T: 1.25, brazo: .05, codo: 0, giro: .1, balanceo: .034, alza: .055, planta: .15 });
  },
+ aura(t) { // nonchalant: la espalda en la pared, un pie contra ella y las manos en los bolsillos; de vez en cuando ladea la cabeza
+  const p = ethan(t * .6), mira = suave(sin(t * .55) * 2.2 - .6);
+  p.sube = -.045; p.lado = -.02; p.lumbar = [-.19, 0, .03]; p.torax = [-.05 + sin(t * .8) * .012, 0, .02]; p.cuello = [.12, 0, 0]; p.craneo = [.2 - mira * .12, .3 - mira * .5, .1 - mira * .16];
+  p.pies = { I: { x: -.08, z: .2, y: 0, yaw: -.2, cabeceo: 0 }, D: { x: .1, z: -.13, y: .36, yaw: .12, cabeceo: 1.15 } };
+  return p;
+ },
  puerta(t) { // se inclina hacia dentro y ladea la capucha; el humo entra con él
   const p = ethan(t), tose = pulso(t, 3.8, .35);
   p.lumbar = [.24 + tose * .12, -.06, 0]; p.torax = [.14 + tose * .1, 0, 0]; p.craneo = [-.26, sin(t * .6) * .1, .22];
@@ -161,10 +167,10 @@ Object.assign(POSES.Guardia, {
   const s = pulso(t, 3.3, .7), v = sin(t * 23) * .04 * s; return { sube: -.42, lumbar: [-.1 + s * .16, v, 0], torax: [-.06 + s * .12, v * 2, 0], cuello: [0, 0, 0], craneo: [-.05 - s * .2, sin(t * .9) * .3, v * 2], musloI: [-1.45, 0, -.1], musloD: [-1.45, 0, .1], espinillaI: [1.4, 0, 0], espinillaD: [1.4, 0, 0], pieI: [.05, 0, 0], pieD: [.05, 0, 0], brazoI: [-.3 + s * .05, 0, -.36], antebrazoI: [-1.2, 0, .3], manoI: [0, 0, 0], dedosI: [.2 + s * .8, 0, 0], brazoD: [-.3 + s * .05, 0, .36], antebrazoD: [-1.2, 0, -.3], manoD: [0, 0, 0], dedosD: [.2 + s * .8, 0, 0] } }
 });
 /* los Panas llevando a alguien a rastras: su propio andar, con un brazo hacia atrás */
-for (const n of ['Nikolas', 'Ethan', 'Claudenso', 'Lenningo']) POSES[n].arrastrar = (t, v = 1.6) => { const p = POSES[n].andar(t, v); p.lumbar = [(p.lumbar?.[0] || 0) + .16, -.16, 0]; p.torax = [(p.torax?.[0] || 0) + .06, -.22, 0]; p.brazoD = [.82, 0, .16]; p.antebrazoD = [-.12, 0, 0]; p.manoD = [.1, 0, 0]; p.dedosD = [.9, 0, 0]; if (p.oculta) p.oculta = ['manoI']; return p };
+for (const n of ['Nikolas', 'Ethan', 'Claudenso', 'Lenningo', 'Nikelu']) POSES[n].arrastrar = (t, v = 1.6) => { const p = POSES[n].andar(t, v); p.lumbar = [(p.lumbar?.[0] || 0) + .16, -.16, 0]; p.torax = [(p.torax?.[0] || 0) + .06, -.22, 0]; p.brazoD = [.82, 0, .16]; p.antebrazoD = [-.12, 0, 0]; p.manoD = [.1, 0, 0]; p.dedosD = [.9, 0, 0]; if (p.oculta) p.oculta = ['manoI']; return p };
 /* agarrar a quien ha caído: k de 0 a 1. Se agacha con los dos brazos por delante, cierra las manos, y se levanta tirando mientras se da la vuelta */
 const mezPose = (a, b, s) => { if (s <= 0) return a; if (s >= 1) return b; const r = {}, m = (x, y) => (x || 0) + ((y || 0) - (x || 0)) * s; for (const n of new Set([...Object.keys(a), ...Object.keys(b)])) { const p = a[n], q = b[n]; if (n === 'oculta') r[n] = s < .5 ? p : q; else if (n === 'pies') { if (p && q) { r.pies = {}; for (const l of ['I', 'D']) { r.pies[l] = {}; for (const c of new Set([...Object.keys(p[l]), ...Object.keys(q[l])])) r.pies[l][c] = m(p[l][c], q[l][c]) } } else r.pies = s < .5 ? p : q } else if (Array.isArray(p) || Array.isArray(q)) r[n] = [0, 1, 2].map(i => m(p?.[i], q?.[i])); else r[n] = m(p, q) } return r };
-for (const n of ['Nikolas', 'Ethan', 'Claudenso', 'Lenningo']) {
+for (const n of ['Nikolas', 'Ethan', 'Claudenso', 'Lenningo', 'Nikelu']) {
  const abajo = (t, garra) => { const p = POSES[n].espera(t), v = sin(t * 31) * .03 * garra; return { ...p, oculta: null, sube: -.4, lado: 0, lumbar: [.86, v, 0], torax: [.42, 0, v], cuello: [-.3, 0, 0], craneo: [-.62, sin(t * 2.1) * .1, .16 + v * 2], mandibula: [.42 + v * 2, 0, 0], brazoI: [-1.02, 0, .06], antebrazoI: [-.34, 0, .16], manoI: [-.1, 0, 0], dedosI: [.15 + garra * 1.0, 0, 0], brazoD: [-1.02, 0, -.06], antebrazoD: [-.34, 0, -.16], manoD: [-.1, 0, 0], dedosD: [.15 + garra * 1.0, 0, 0], pies: quieto(.11, .3, -.26, .25, .3) } };
  POSES[n].agarrar = (t, k = 0) => { const g = suave((k - .3) / .1), p = mezPose(POSES[n].espera(t), abajo(t, g), suave(k / .3)); return mezPose(p, POSES[n].arrastrar(t, .3), suave((k - .52) / .4)) };
  POSES[n].agarrarYo = (t, k) => { const p = POSES[n].agarrar(t, k), w = suave(k / .3) * (1 - suave((k - .52) / .4)); for (const [l, s] of [['I', -1], ['D', 1]]) { p['brazo' + l] = [0, 1, 2].map(i => (p['brazo' + l]?.[i] || 0) * (1 - w) + [-2.5, 0, -.1 * s][i] * w); p['antebrazo' + l] = [0, 1, 2].map(i => (p['antebrazo' + l]?.[i] || 0) * (1 - w) + [-.25, 0, -.08 * s][i] * w) } return { ...p, oculta: ['craneo', 'cuello', 'cola', 'cinta0', 'cinta1'] } }; // con los brazos por delante de los ojos: // visto por él mismo: sin la cabeza delante de los ojos
@@ -180,12 +186,13 @@ const GENIO = { // cómo pega cada uno: hunde, cuánto gira y por dónde baja el
  Nikolas: { hunde: -.06, giro: .62, alto: -2.5, codo: -1.05, cruza: -.55, muerde: .5, cara: -.15 },
  Lenningo: { hunde: -.17, giro: .5, alto: -2.1, codo: -1.7, cruza: -.8, muerde: .85, cara: -.42 },
  Claudenso: { hunde: -.16, giro: .75, alto: -1.35, codo: -1.5, cruza: -1.0, muerde: .35, cara: -.35 },
- Ethan: { hunde: -.04, giro: .85, alto: -1.6, codo: -.7, cruza: -1.15, muerde: 0, cara: -.1 } };
+ Ethan: { hunde: -.04, giro: .85, alto: -1.6, codo: -.7, cruza: -1.15, muerde: 0, cara: -.1 },
+ Nikelu: { hunde: -.05, giro: .8, alto: -1.9, codo: -1.35, cruza: -.7, muerde: .4, cara: -.05 } };
 for (const n in GENIO) { const G = GENIO[n], P = POSES[n];
  const carga = t => ({ ...P.espera(t), oculta: null, sube: G.hunde - .03, lado: .03, lumbar: [-.04, G.giro * .55, .06], torax: [-.1, G.giro * .6, .08], cuello: [.05, -G.giro * .4, 0], craneo: [G.cara, -G.giro * .7, -.08], mandibula: [G.muerde * .4, 0, 0], brazoD: [G.alto, 0, .62], antebrazoD: [G.codo, 0, -.1], manoD: [-.35, 0, 0], dedosD: [-.15, 0, 0], brazoI: [-.75, 0, -.35], antebrazoI: [-1.15, 0, .1], dedosI: [.1, 0, 0], pies: pisa(.1, -.24) });
  const da = t => ({ ...P.espera(t), oculta: null, sube: G.hunde - .07, lado: -.04, lumbar: [.27, -G.giro * .7, -.06], torax: [.15, -G.giro * .75, -.1], cuello: [-.15, G.giro * .45, 0], craneo: [G.cara - .25, G.giro * .7, .1], mandibula: [G.muerde, 0, 0], brazoD: [-1.32, 0, G.cruza * .75], antebrazoD: [-.2, 0, -.25], manoD: [.3, 0, 0], dedosD: [.1, 0, 0], brazoI: [.45, 0, -.55], antebrazoI: [-.75, 0, .1], dedosI: [.3, 0, 0], pies: pisa(.36, -.3) });
  P.golpe = (t, k = 0) => { const v = sin(t * 61) * .03 * pulsoDe(k, .3, .12), p = mezPose(mezPose(mezPose(P.espera(t), carga(t), tramo(k, 0, .22)), da(t), tramo(k, .22, .36)), P.espera(t), tramo(k, .46, 1)); p.torax = [p.torax[0], p.torax[1], p.torax[2] + v]; return p };
- P.golpeIz = (t, k) => { const p = espejo(P.golpe(t, k)), e = P.espera(t); for (const c in e) if (/^(cola|cinta|humo)/.test(c)) p[c] = e[c]; return p };
+ P.golpeIz = (t, k) => { const p = espejo(P.golpe(t, k)), e = P.espera(t); for (const c in e) if (/^(cola|cinta|humo|tela)/.test(c)) p[c] = e[c]; return p };
  /* patada a la puerta: recoge la rodilla, la suelta con todo el cuerpo detrás (llega en k = .55) y planta el pie dentro */
  const rodilla = t => ({ ...P.espera(t), oculta: null, sube: G.hunde - .02, lado: -.05, lumbar: [-.1, .12, -.05], torax: [.12, .18, 0], craneo: [G.cara, -.2, 0], mandibula: [G.muerde * .3, 0, 0], brazoI: [-.55, 0, -.6], antebrazoI: [-1.3, 0, .1], brazoD: [.2, 0, .7], antebrazoD: [-1.2, 0, 0], pies: pisa(-.05, .2, 0, .58, -.35) });
  const suelta_ = t => ({ ...P.espera(t), oculta: null, sube: G.hunde, lado: -.04, lumbar: [-.42, -.16, -.05], torax: [-.12, -.22, 0], craneo: [G.cara + .35, .25, 0], mandibula: [G.muerde * .8, 0, 0], brazoI: [.25, 0, -.95], antebrazoI: [-.6, 0, 0], brazoD: [-.75, 0, .9], antebrazoD: [-.5, 0, 0], pies: pisa(-.1, .82, 0, .7, -.75) });
@@ -214,6 +221,7 @@ const suelto = p => ({ ...p, manoI: [p.manoI?.[0] || 0, (p.manoI?.[1] || 0) + 1.
 const NATURAL = { ...POSES.Guardia };
 for (const n of ['quieto', 'andar', 'correr', 'agachado', 'herido', 'recibe']) NATURAL[n] = (t, k) => { const p = conLuz(suelto(GU[n](t, k))); if (n !== 'correr' && n !== 'recibe') { p.brazoD = [p.brazoD[0] + .2, p.brazoD[1], p.brazoD[2]]; p.antebrazoD = [p.antebrazoD[0] + .36, 0, -.2] } if (n === 'correr') p.antebrazoD = [p.antebrazoD[0] + .92, 0, -.2]; if (n === 'herido') { p.manoI = [-.25, 2.5, 0]; p.dedosI = [.25, 0, 0] } return p };
 NATURAL.espera = (t, k) => conLuz(GU.espera(t, k));
+for (const n of ['quieto', 'andar']) NATURAL[n + 'Yo'] = (t, k) => ({ ...NATURAL[n](t, k), lumbar: [0, 0, 0], torax: [-.02, 0, 0], lado: 0, oculta: ['craneo', 'cuello'] }); // visto por él mismo: las manos las lleva el juego a su sitio
 for (const n of ['', 2, 3, 4]) POSES['Guardia' + n] = NATURAL; // los cuatro se mueven igual
 /* ===== DORMIDOS =====
  Los que esta noche no juegan (y, en la secreta, los que aún no se han activado): sentados en el suelo, con la cabeza caída.

@@ -36,8 +36,8 @@ const cargarPeer = () => window.Peer ? Promise.resolve() : new Promise((ok, no) 
 async function conectar(esAnfitrion, cod, alRecibir, alPerder) {
  if (LOCAL) {
   const bc = new BroadcastChannel('panas-' + cod);
-  bc.onmessage = ({ data: m }) => { if (m._de !== yo && (!m._para || m._para === yo)) m.t === '_fuera' ? alPerder(m._de) : alRecibir(m, m._de) };
-  return { enviar: (m, para) => bc.postMessage({ ...m, _de: yo, _para: para }), cerrar: () => { bc.postMessage({ t: '_fuera', _de: yo }); bc.close() } };
+  bc.onmessage = ({ data: m }) => { if (m._de !== yo && (!m._para || m._para === yo)) m.t === '_fuera' ? (esAnfitrion || m.host) && alPerder(m._de) : alRecibir(m, m._de) };
+  return { enviar: (m, para) => bc.postMessage({ ...m, _de: yo, _para: para }), cerrar: () => { bc.postMessage({ t: '_fuera', _de: yo, host: esAnfitrion }); bc.close() } };
  }
  await cargarPeer();
  return new Promise((ok, no) => {
@@ -316,7 +316,7 @@ function marcador_() {
 }
 function vista(si) {
  if (!si) { MUNDO.oficina.guardia = false; return }
- for (const id of ['ov', 'guia', 'aviso', 'conf', 'sis', 'map', 'salir', 'sub', 'pila', 'tut', 'quedar']) $(id).hidden = true; S = null; pantalla();
+ for (const id of ['ov', 'guia', 'aviso', 'conf', 'sis', 'map', 'salir', 'pila', 'tut', 'quedar']) $(id).hidden = true; S = null; pantalla();
 }
 
 /* ---------- enganches con el juego ---------- */

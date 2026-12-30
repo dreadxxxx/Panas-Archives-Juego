@@ -62,6 +62,11 @@ button:disabled::before{background:#222;box-shadow:0 0 0 2px #000}
 #map .estado{top:3%;right:3%;padding:2px 5px;border:1px solid #3f7a52}
 #map .aviso{left:3%;top:3%;font-size:max(6px,1.7cqw)}
 #map i{font-style:normal;color:#a9e6b8}
+/* lo que ve el escáner: un punto rojo por enemigo, apagado si duerme */
+#map .punto{position:absolute;width:max(9px,3.1cqw);aspect-ratio:1;border-radius:50%;transform:translate(-50%,-50%);background:#ff3a22;border:1.5px solid #ffd0c4;box-shadow:0 0 6px 1px #ff3a22;pointer-events:none;z-index:2;animation:punto .8s ease-in-out infinite alternate}
+#map .punto.duerme{background:#5a1a10;border-color:#b0705f;box-shadow:none;animation:none}
+@keyframes punto{to{opacity:.55;scale:.8}}
+body.calma #map .punto{animation:none}
 
 /* guía de los trucos */
 #guia{position:absolute;inset:0;z-index:4;display:flex;overflow:auto;padding:20px;background:#000d}
@@ -69,9 +74,13 @@ button:disabled::before{background:#222;box-shadow:0 0 0 2px #000}
 .nota h3{margin:0 0 8px;font-size:1.5rem;color:#6d130e;text-transform:uppercase}
 .nota p{margin:6px 0}.nota ul{margin:8px 0;padding-left:18px}.nota li{margin-bottom:6px}
 .nota .teclas{font-size:.85rem;opacity:.8}
+/* «Cómo jugar»: dos hojas que siempre caben enteras; encajaGuia elige el tamaño de la letra */
+#guia{padding:10px;overflow:hidden}#guia .nota{box-sizing:border-box;width:min(60em,100%);padding:1.5em 2em 1.2em;font-size:16px;text-align:center}
+#guia section>:not(button){text-align:left}#guia h3{font-size:1.5em}#guia ul{padding-left:1.1em}#guia li{break-inside:avoid;margin-bottom:.45em}#guia .teclas{font-size:.9em}
+@media (min-width:640px){#guia ul{columns:2;column-gap:2.2em}}
 .nota button.arte{display:block;margin:8px auto 0}
 /* al morir: todo negro, quien te mató a la derecha y el consejo a la izquierda */
-#aviso{position:absolute;inset:0;z-index:6;background:#000;overflow:hidden;cursor:pointer;animation:muerte 1.4s ease-out}
+#aviso{position:absolute;inset:0;z-index:6;background:#000;overflow:hidden;cursor:pointer}#aviso>*{animation:muerte 1.4s ease-out}
 #aviso[hidden]{display:none}
 @keyframes muerte{from{opacity:0}}
 #av-c{position:absolute;left:auto;right:0;top:50%;width:min(100vh,56vw);height:min(100vh,56vw);max-width:none;translate:0 -50%;-webkit-mask:radial-gradient(closest-side,#000 45%,#0000 98%);mask:radial-gradient(closest-side,#000 45%,#0000 98%)}
@@ -99,7 +108,19 @@ input[type=checkbox]:hover{scale:1.1}
 input:focus-visible{outline:2px solid var(--amber);outline-offset:3px}
 #sis{position:absolute;left:8px;bottom:calc(max(0px,(100vh - 56.25vw)/2) + min(17vh,9.6vw));z-index:6;display:flex;flex-direction:column;gap:7px;width:clamp(170px,19%,250px)}
 #stage button:active{translate:0 2px;filter:brightness(1.35)} /* translate, no transform: hay botones colocados con transform */
-#sis button{font-size:.95rem;min-height:42px;border-width:8px;border-image-width:8px;text-align:left}
+#sis{box-sizing:border-box;padding:3px;border:12px solid transparent;border-image:var(--placa) 30 / 12px / 0 stretch;background:repeating-linear-gradient(#0000 0 2px,#0005 2px 4px),radial-gradient(#0b2415,#030b06 80%) padding-box;box-shadow:0 0 24px #000} /* la misma pantalla que el mapa */
+#sis button{--i:none;display:flex;align-items:center;gap:9px;min-height:42px;padding:2px 9px;border:1px solid #6fbf85;border-image:none;background:linear-gradient(90deg,#1f5a34 var(--p,0%),#06140b 0);color:#a9e6b8;font:max(17px,1.05rem)/1 var(--hud);letter-spacing:.05em;text-align:left;text-shadow:0 0 5px #4dff8c88}
+#sis button::before{position:static;flex:none;width:20px;height:20px;margin:0;border-radius:0;box-shadow:none;background:currentColor;-webkit-mask:var(--i) center/contain no-repeat;mask:var(--i) center/contain no-repeat}
+#sis button:enabled:hover::before{background:currentColor;box-shadow:none}
+#sis button::after{inset:0}
+@media (max-width:900px){#sis button{gap:6px;padding:2px 6px;letter-spacing:0;white-space:nowrap}#sis button::before{width:17px;height:17px}}
+#sis button:enabled:hover{background-color:#0f2f1b;color:#d9ffe4;animation:none}
+#sis button.on:enabled,#sis #yeat.on{background:#a9e6b8;color:#04140a;text-shadow:none;animation:activo 1s steps(2) infinite}
+#sis button:disabled{filter:none;color:#74a082;border-style:dashed}
+#sis #escaner.on{color:#d9ffe4;border-style:solid}
+#escaner{--i:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20' fill='none' stroke='%23000' stroke-width='1.6'%3E%3Ccircle cx='10' cy='10' r='8.500'/%3E%3Ccircle cx='10' cy='10' r='4.300'/%3E%3Cpath d='M10 10L16 4'/%3E%3Ccircle cx='13.500' cy='12.500' r='.8' fill='%23000'/%3E%3C/svg%3E")!important}
+#audio{--i:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20' fill='none' stroke='%23000' stroke-width='1.6'%3E%3Cpath fill='%23000' d='M2 7.500h3.500L10 3.500v13L5.500 12.500H2z'/%3E%3Cpath d='M12.500 7a4.200 4.200 0 0 1 0 6M15 4.500a8 8 0 0 1 0 11'/%3E%3C/svg%3E")!important}
+#yeat{--i:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20'%3E%3Cpath fill='none' stroke='%23000' stroke-width='1.8' d='M7 15V4l9-1.500V13'/%3E%3Cellipse cx='5' cy='15.500' rx='2.800' ry='2.200'/%3E%3Cellipse cx='14' cy='13.500' rx='2.800' ry='2.200'/%3E%3C/svg%3E")!important}
 /* letreros del menú: metal oxidado renderizado en 3D, con brillo que lo recorre */
 @keyframes brillo{0%{background-position:100% 0}55%,100%{background-position:0 0}}
 @keyframes averia{0%,100%{translate:0 0;transform:none}46%{translate:-4px 0;transform:skewX(-7deg);filter:drop-shadow(5px 0 #ff2a3a99) drop-shadow(-5px 0 #22e0ff88)}48%{translate:3px 1px;transform:skewX(4deg)}50%{translate:0 0;transform:none}83%{transform:scaleY(1.07) skewX(2deg)}85%{transform:none}}
@@ -185,6 +206,7 @@ small{display:block;margin-top:8px;opacity:.7;font-size:1rem}
 #mesa .papel button:hover,.nota button:hover{background:#8a1410;color:#f0e4c4;rotate:0deg;animation:none}
 .nota button{display:block;margin:12px auto 0;padding:6px 22px;font-size:1.1rem;border-width:4px;border-image:none;clip-path:none}
 .nota button::before,.nota button::after{display:none}
+#guia button{display:inline-block;margin:.5em .6em 0;padding:.3em 1.2em;font-size:1.1em;border-width:3px}
 #mesa #niveles label{display:flex;align-items:center;gap:1cqw;margin-bottom:.4cqw;padding-left:.6cqw;font:1.35cqw 'Special Elite',monospace;background:none;-webkit-text-fill-color:currentColor;color:#2a1c0e;filter:none;transform:none}
 #mesa #niveles span{min-width:11cqw}
 #mesa #niveles input[type=range]{width:21cqw;height:3.5cqw}
@@ -304,12 +326,6 @@ canvas.tinta{position:absolute;left:0;top:0;pointer-events:none;mix-blend-mode:m
 #crt::after{display:none}
 #salir{opacity:.25;transition:opacity .2s}#salir:hover{opacity:1}
 @media (max-width:1000px){#mesa button.doc:enabled:hover,#mesa button.doc:focus-visible{scale:1.55;z-index:4}}
-#sub{position:absolute;left:50%;translate:-50% 0;bottom:calc(max(0px,(100vh - 56.25vw)/2) + min(11vh,6.5vw));width:min(760px,70vw);z-index:5;display:flex;gap:10px;align-items:center;justify-content:center;pointer-events:none;text-align:center}
-#sub[hidden]{display:none}
-#sub-t{background:#000c;color:#f2e8c8;font:clamp(12px,1.5vw,19px)/1.35 'Special Elite',monospace;padding:6px 12px}
-#sub-t.nota-voz{color:#9d9a88;font-style:italic}
-#sub button{pointer-events:auto;flex:none;font:13px 'Special Elite',monospace;color:#f2e8c8;background:#3a0e0acc;border:1px solid #a04030;padding:5px 9px;cursor:pointer;border-image:none;clip-path:none}
-#sub button::before,#sub button::after{display:none}
 #quedar[hidden]{display:none}
 #quedar::before,#quedar::after{display:none}
 #quedar{position:absolute;left:50%;translate:-50% 0;top:18%;z-index:6;font:clamp(14px,2vw,24px) 'Special Elite',monospace;color:#fff0d0;background:#2a1408ee;border:3px double #e0b060;border-image:none;clip-path:none;padding:12px 22px;cursor:pointer;animation:latir 1.6s ease-in-out infinite}
@@ -390,6 +406,7 @@ canvas.tinta{position:absolute;left:0;top:0;pointer-events:none;mix-blend-mode:m
 .sl-lista i{font-style:normal;color:#6fbf85;min-width:6.4cqw;text-align:right}.sl-lista .listo i{color:#eafff0}.sl-lista .bot{opacity:.6}
 #sala .sl-echa{padding:0 .5cqw;line-height:1;color:#ff8a70}
 .sl-papeles{position:absolute;left:2.5cqw;bottom:2.5cqw;display:flex;gap:.8cqw;align-items:stretch}
+.sl-papeles.dos{width:69.5cqw;flex-wrap:wrap;gap:.6cqw}#sala .sl-papeles.dos .sl-papel{flex:1 0 12.6cqw;width:auto;min-height:7.5cqw;padding:.4cqw .7cqw}#sala .sl-papeles.dos .sl-papel.clase{flex-basis:16cqw;min-height:7.5cqw}#sala .sl-papeles.dos b{font-size:1.75cqw;line-height:1}#sala .sl-papeles.dos small{font-size:1.12cqw;line-height:1}#sala .sl-papeles.dos em{font-size:1.2cqw;margin-top:.15cqw}#sala .sl-papeles.dos .sl-cosa{background-repeat:no-repeat;background-size:32%;background-position:right -4%;opacity:.8}#sala .sl-papeles.dos .sl-cara:not(.sl-cosa){background-repeat:no-repeat;background-size:58%;background-position:right 10%;opacity:.9;-webkit-mask:linear-gradient(90deg,#0000 35%,#000 62%);mask:linear-gradient(90deg,#0000 35%,#000 62%)}
 #sala .sl-papel{position:relative;display:flex;flex-direction:column;justify-content:flex-end;width:10.4cqw;min-height:12.5cqw;padding:.6cqw .8cqw;text-align:left;overflow:hidden}
 #sala .sl-papel.guardia{width:15cqw}
 #sala .sl-papel.clase{width:11.6cqw}#sala .sl-papel.clase small{font-size:1.2cqw;line-height:1.02}#sala .sl-cosa{background-size:50%;background-position:center 3%;background-repeat:no-repeat;opacity:1;-webkit-mask:none;mask:none}#sala .sl-papel.clase{min-height:14.5cqw}
@@ -434,30 +451,37 @@ canvas.tinta{position:absolute;left:0;top:0;pointer-events:none;mix-blend-mode:m
 <button id="quedar" hidden>Apagar la radio</button>
 <button id="pila" aria-label="Linterna" hidden></button>
 <div id="dicho" aria-live="polite"></div>
-<div id="sub" hidden><span id="sub-t" aria-live="polite"></span><button id="colgar">Colgar</button></div>
 <div id="nota-l" role="status" hidden><span id="nota-l-t"></span><button id="nota-l-ok">Vale</button></div>
 <div id="tut" hidden><span id="tut-t" aria-live="polite"></span><button id="tut-no">Saltar</button></div>
 <button id="salir">Menú (Esc)</button>
 <div id="map" hidden></div>
-<div id="sis" hidden><button id="audio">Poner audio</button><button id="yeat">Poner música</button></div>
+<div id="sis" hidden><button id="escaner">Escanear</button><button id="audio">Poner audio</button><button id="yeat">Poner música</button></div>
 <div id="guia" hidden><div class="nota">
+<section>
 <h3>Nota para el guardia nuevo</h3>
-<p>Esta noche escuchas La Hora de los Panas. Aguanta de las 12 a las 6. Puertas, luces y cámaras gastan energía. Si se acaba, las puertas se abren y solo te queda la linterna: la noche sigue, pero quien llegue entrará directo a por ti.</p>
+<p>Aguanta de las 12 a las 6. Puertas, luces y cámaras gastan energía. Si se acaba, las puertas se abren y solo te queda la linterna: quien llegue entrará directo a por ti.</p>
 <ul>
-<li><b>Nikolas</b> viene por la derecha y <b>Monika</b> por la izquierda. Alumbra los pasillos con la linterna (mueve el ratón); si ves a alguien, cierra la puerta hasta que se vaya. Con la puerta cerrada, alumbra la rejilla para ver si sigue ahí.</li>
-<li><b>Claudenso</b> duerme en el Cuarto de piezas. Solo lo frenas mirando su cámara (la 4), y con las cámaras bajadas se mueve el doble de rápido. Si ya no está, viene corriendo: oirás sus pisadas por un lado, primero en la cámara 11 o la 12 y luego en el pasillo. Cierra esa puerta antes de que llegue.</li>
-<li><b>Ethan</b> (desde la noche 4, a las 12:30) sale del Estudio y llena todo de humo. Mientras lo miras en su cámara (la 8) no puede salir. Búscalo en las cámaras y mantén pulsado «Poner música» donde esté, hasta que no quede humo. No dejes que llegue al 100%.</li>
-<li><b>Lenningo</b> (desde la noche 3, a la 1 AM): atráelo lejos con «Poner audio» en una cámara vecina a la suya. Recorre el pasillo en 8 segundos, sin hacer ruido y sin que lo note el sensor: si lo ves con la linterna, aún puedes llamarlo desde la cámara de esa puerta. Si llega, la destroza. Entre un audio y otro hay que esperar 6 segundos.</li>
-<li><b>La gorra</b> (en la mesa): lánzasela a Nikolas y se irá al Cementerio (cámara 5) a bailar con ella 20 segundos. Solo funciona si está en la cámara 10, en la 12 o ante la puerta derecha.</li>
-<li><b>La lista</b> (en la mesa): táchala y Monika volverá a Clase (cámara 2) a pasar lista 20 segundos. Solo funciona si está en la cámara 9, en la 11 o ante la puerta izquierda.</li>
-<li><b>La pila</b> (en la mesa): recarga la mitad de la batería de la linterna, <b>una sola vez por noche</b>. Úsala cuando te quede menos del 50% o perderás parte.</li>
-<li>La gorra y la lista se usan con las cámaras bajadas y <b>una sola vez por noche</b> cada una. Si ya han entrado, no sirven.</li>
-<li><b>La linterna</b> empieza apagada y va con batería: se gasta mientras está encendida y solo se recarga con la pila de la mesa. Al subir las cámaras se apaga sola. Enciéndela y apágala con la <b>F</b>, con el <b>clic derecho</b> o pulsando el cuadro de abajo a la izquierda, que marca lo que queda.</li>
-<li><b>El sensor de movimiento</b> se enciende y se apaga con el botón del monitor. Avisa mientras alguien camina por un pasillo de la oficina; si ya está quieto en la puerta, o si es Lenningo, no lo capta. Su batería no se recarga.</li>
+<li><b>Nikolas</b> viene por la derecha y <b>Monika</b> por la izquierda. Alumbra los pasillos y, si ves a alguien, cierra la puerta hasta que se vaya. Con ella cerrada, alumbra la rejilla para ver si sigue ahí.</li>
+<li><b>Claudenso</b> duerme en la cámara 4. Solo lo frenas mirándolo, y con las cámaras bajadas va el doble de rápido. Si ya no está, viene corriendo: escucha por qué lado y cierra esa puerta.</li>
+<li><b>Ethan</b> (desde la noche 4, a las 12:30) llena todo de humo. Mientras lo miras en la cámara 8 no puede salir. Si sale, búscalo y mantén pulsado «Poner música» donde esté. No dejes que el humo llegue al 100%.</li>
+<li><b>Lenningo</b> (desde la noche 3, a la 1 AM) rompe las puertas. Llámalo con «Poner audio» desde una cámara vecina a la suya. Cruza el pasillo en 8 segundos, sin ruido y sin que lo note el sensor: si lo ves, aún puedes llamarlo desde la cámara de esa puerta.</li>
+</ul>
+<button id="guia-sig">Siguiente hoja</button>
+</section>
+<section hidden>
+<h3>Lo que tienes a mano</h3>
+<ul>
+<li><b>El escáner</b>: con las cámaras abiertas, marca en el mapa dónde está cada uno durante 15 segundos. El punto apagado duerme. Tarda 1 minuto en recargarse.</li>
+<li><b>La linterna</b> gasta batería y se apaga al subir las cámaras. <b>La pila</b> de la mesa recarga la mitad, una vez por noche.</li>
+<li><b>La gorra</b>: manda a Nikolas a bailar 20 segundos a la cámara 5, si está en la 10, en la 12 o ante la puerta derecha.</li>
+<li><b>La lista</b>: manda a Monika a pasar lista 20 segundos a la cámara 2, si está en la 9, en la 11 o ante la puerta izquierda.</li>
+<li>La gorra y la lista se usan con las cámaras bajadas, <b>una vez por noche</b>. Si ya han entrado, no sirven.</li>
+<li><b>El sensor</b>, en el monitor, avisa si alguien camina por tus pasillos. No capta a Lenningo ni a quien está quieto. Su batería no se recarga.</li>
 <li>Una puerta rota se puede <b>atrancar</b> una vez, pulsando su palanca. Cuesta un 12% de energía.</li>
 </ul>
-<p class="teclas">Se juega con el ratón. Moverlo: apuntar la linterna · F o clic derecho: encenderla o apagarla · Clic: palancas de las puertas, monitores, objetos de la mesa y mapa de las cámaras · Esc: pausa</p>
-<button id="vale">Entendido</button>
+<p class="teclas">Ratón: apuntar la linterna · Clic: palancas, monitores, objetos y mapa · F, clic derecho o el cuadro de abajo a la izquierda: linterna · Esc: pausa</p>
+<button id="guia-ant">Hoja anterior</button><button id="vale">Entendido</button>
+</section>
 </div></div>
 <div id="aviso" hidden><canvas id="av-c" width="720" height="720"></canvas><div id="av-l"><h3 id="av-t"></h3><p id="av-x"></p><small>Haz clic para continuar</small></div></div>
 <div id="red" hidden><div class="nota">
@@ -468,7 +492,7 @@ canvas.tinta{position:absolute;left:0;top:0;pointer-events:none;mix-blend-mode:m
 <p><input id="ant-nombre" maxlength="12" placeholder="TU NOMBRE" size="12" aria-label="Tu nombre"> <button id="ant-crear">Crear sala</button></p>
 <p><input id="ant-cod" maxlength="4" placeholder="CÓDIGO" size="6" aria-label="Código de la sala"> <button id="ant-unir">Unirme</button> <button id="ant-solo">Practicar con el ordenador</button></p>
 </div>
-<div hidden><select id="ant-bg"><option>0<option>1<option>2<option>3</select><select id="ant-bp"><option>0<option>1<option>2</select></div>
+<div hidden><select id="ant-bg"><option>0<option>1<option>2<option>3</select><select id="ant-bp"><option>0<option>1<option>2<option>3<option>4</select></div>
 <p id="ant-estado" aria-live="polite"></p>
 <div id="red-inicio">
 <h4>Desde la oficina</h4>
@@ -506,12 +530,12 @@ canvas.tinta{position:absolute;left:0;top:0;pointer-events:none;mix-blend-mode:m
 <script src="assets/detalles_paredes.js"></script>
 <script src="assets/pasillos.js"></script>
 <script src="assets/modelos/poses.js"></script>
-<script src="assets/modelos/poses_panas.js"></script>
 <script src="assets/modelos/poses_nikelu.js"></script>
+<script src="assets/modelos/poses_panas.js"></script>
 <script>
 /* ===== EDITABLE: mapa y animatrónicos ===== */
 const HORA=60; // segundos reales por hora del juego
-const GASTO=.125; // % de energía por segundo y por barra de uso (más alto = se acaba antes)
+const GASTO=.1125; // % de energía por segundo y por barra de uso (más alto = se acaba antes)
 // id: [nombre, x% e y% en el mapa, decorado]. El fondo 3D de cada sala es ARTE.cam<id>
 const SALAS={
 1:['Los Archivos',50,14,'estantes'],
@@ -559,12 +583,11 @@ let S=null, antes=0;
 const uso=()=>1+S.I+S.D+S.lI+S.lD+S.cam;
 
 function empezar(noche){
- S={noche,paso:noche===1&&!tutorialHecho()?0:-1,pasoT:0,usado:{},dicho:null,bat:100,foco:false,batS:100,sensor:false,reto:'',hAnt:0,t:0,e:100,I:false,D:false,lI:false,lD:false,cam:false,sel:1,pI:0,pD:0,ruido:0,apagon:0,fin:null,atasco:{},espera:0,raro:null,falso:null,cambios:[],proxCambio:35+Math.random()*30,humo:false,tox:0,tos:0,apretando:false,base:0,rota:{},atrancado:{},proxFalso:90+Math.random()*90,sacudida:0,
+ S={noche,paso:noche===1&&!tutorialHecho()?0:-1,pasoT:0,usado:{},dicho:null,bat:100,foco:false,batS:100,sensor:false,reto:'',hAnt:0,t:0,e:100,I:false,D:false,lI:false,lD:false,cam:false,sel:1,pI:0,pD:0,ruido:0,apagon:0,fin:null,atasco:{},espera:0,escaner:0,recarga:0,raro:null,falso:null,cambios:[],proxCambio:35+Math.random()*30,humo:false,tox:0,tos:0,apretando:false,base:0,rota:{},atrancado:{},proxFalso:90+Math.random()*90,sacudida:0,
   panas:TODOS.filter(p=>p!==NIKELU||noche===SECRETA||noche===6&&+$('ia5')?.value>0).map((p,k)=>preparar({...p,ia:noche===SECRETA?1:noche>5?+$('ia'+k).value:Math.max(0,p.ia+EXTRA[noche-1]),x:[200,80,320,260,140][k%5]}))};
  prepararReto();
  $('ov').hidden=true; $('salir').hidden=false; ui(); pantalla();
  $('amenazas').textContent=S.panas.filter(enJuego).length;
- llamar(noche);
  if(noche===SECRETA) window.CINE?.empieza(); // antes de la secreta, la cinemática (assets/cinematica.js)
  IMG.forEach((m,k)=>S.panas[k]&&setTimeout(()=>lista(m)&&M3D&&M3D(m,m,k,{alto:100,fija:true}),300+k*200)); // prepara los modelos 3D
  try{audio=audio||new AudioContext();audio.resume()}catch{}
@@ -600,7 +623,13 @@ function susto(a){if(S.fin) return;if(S.red) RED.fin('monstruos',a.nombre);if(S.
 let tras=null, calma=false, baja=false;
 const estrellas=()=>{try{return JSON.parse(localStorage.getItem('panas-estrellas'))||[]}catch{return[]}};
 function premiar(q){const e=estrellas();if(!e.includes(q)){e.push(q);try{localStorage.setItem('panas-estrellas',JSON.stringify(e))}catch{}}}
-function ver(seguir){tras=seguir||null;$('guia').hidden=false}
+function ver(seguir){tras=seguir||null;$('guia').hidden=false;hojaGuia(0)}
+function encajaGuia(){ // la letra más grande con la que la hoja cabe entera
+ const n=$('guia').firstElementChild; if($('guia').hidden) return;
+ for(let t=19;t>=8;t-=.5){n.style.fontSize=t+'px';if(n.offsetHeight<=innerHeight-24) break}
+}
+function hojaGuia(i){document.querySelectorAll('#guia section').forEach((h,k)=>h.hidden=k!==i);encajaGuia()}
+addEventListener('resize',encajaGuia);
 /* ===== EL ARCHIVO: historia que se va destapando =====
  Cada noche tiene una carpeta. Sus páginas se abren al llegar a las 2, las 4 y las 6 de la mañana. Edítalo a tu gusto. */
 const LORE={ // En el aire: los cinco hacían un programa de terror desde el archivo, y una noche no salieron del personaje
@@ -632,58 +661,14 @@ const FICHAS={
  Monika:'La Chica de la Lista. Pasaba lista antes de cada programa, y todavía cuenta.',
  Nikelu:'No sale en ninguna lista. Si le cierras una puerta, prueba con la otra.'};
 const MECANICA={ // lo que hace cada uno, para la ficha de su foto
- humo:'Duerme en el Estudio. Cuando se despierta, aparece en otra cámara y el humo empieza a llenar la oficina: en 20 segundos te asfixia. Mientras lo miras en su cámara no puede empezar.',
+ humo:'Duerme en el Estudio. Cuando se despierta, aparece en otra cámara y el humo empieza a llenar la oficina: en 20 segundos te asfixia. Mientras lo miras en su cámara no puede empezar. Si lo echas con la música, pasa 15 segundos en el Estudio luciendo su aura antes de volver a las andadas.',
  foxy:'Duerme en el Cuarto de piezas y se va levantando si no lo miras; con las cámaras bajadas va el doble de rápido. A la tercera echa a correr: 5 segundos por una de las cámaras de las puertas y 3 más por el pasillo.',
- chica:'Sale del Cementerio y avanza sala a sala hacia la puerta derecha. Tarda 3 segundos en recorrer el pasillo y, si a los 5 siguientes la puerta sigue abierta, puede entrar.',
+ chica:'Sale del Cementerio y avanza sala a sala hacia la puerta derecha. Tarda 3 segundos en recorrer el pasillo y, si a los 6 siguientes la puerta sigue abierta, puede entrar.',
  springtrap:'Sale de Los Archivos y puede venir por los dos lados. Con las cámaras bajadas se mueve el doble de rápido. Cruza el pasillo en 8 segundos, sin ruido y sin que lo note el sensor. Si llega, no te mata: rompe la puerta y deja paso a los demás. Pero si se ha ido la energía, entra a por ti.',
- bonnie:'Sale del Cementerio y avanza sala a sala hacia la puerta izquierda. Tarda 3 segundos en recorrer el pasillo y, si a los 4 siguientes la puerta sigue abierta, puede entrar.',
- nikelu:'Sale de Los Archivos y puede pasar por cualquier cámara. Si encuentra una puerta cerrada, corre a la otra y vuelve, de 2 a 5 golpes. Si encuentra una abierta, entra. Después vuelve agotado a Los Archivos y descansa 5 segundos por cada golpe.'};
-/* ===== HISTORIA: llamadas, pistas y los dos finales =====
- Si existe assets/sonidos/llamada1.mp3 ... llamada5.mp3 o final.mp3, suena esa grabación; los subtítulos salen igual.
- Cada línea: texto, o ['*', acotación, segundos, efecto]. */
-const LLAMADAS={ // son emisiones viejas del programa: cortas
- 1:[['*','(estática y una sintonía)',2,'estatica'],'Buenas noches. Esto es La Hora de los Panas, en directo desde el archivo.','Si nos estás oyendo, esta noche te toca vigilar.',
-  'El de la gorra viene por la derecha. Llama dos veces, y dos. Alúmbralo y cierra.','La de la lista viene por la izquierda. La oirás contar.',['*','(risas; alguien pide silencio)',2],'Aguanta hasta las seis. Y no apagues la radio.'],
- 2:[['*','(estática)',1.5,'estatica'],'Segundo programa: el mecánico.','Duerme en el Cuarto de piezas. Si se levanta, no dejes de mirarlo.','Si ya no está, escucha por qué lado corre.',['*','(un chasquido y un zumbido)',2,'metal'],'Se nos ha fundido algo. Da igual: seguimos en el aire.'],
- 3:[['*','(aleteo cerca del micrófono)',1.5,'estatica'],'Tercer programa: ruidos en el archivo.','El pájaro no mira, escucha. Va detrás de los ruidos: llevadlo lejos.',['*','(pausa larga)',3],'Chicos... ya podéis quitaros los disfraces. ¿Chicos?'],
- 4:[['*','(tos)',1.5,'tos'],'Esto ya no es un programa. Grabo sola, y el estudio se está llenando de humo.','Si huele, buscad al de la capucha y ponedle su canción hasta que se aclare el aire.','No contestan a sus nombres. Solo a los de sus personajes.',['*','(golpes en una puerta)',3,'golpes'],'El contador de oyentes marca uno.'],
- 5:[['*','(estática)',2,'estatica'],'El oyente eres tú. Siempre has sido tú.','Mientras escuches, ellos siguen dentro.',['*','(cinco voces, muy bajo)',3,'golpes'],'A las seis puedes seguir escuchando.','O puedes apagar la radio.',['*','(clic)',1,'clic']]};
-let llamando=null;
-function efectoLlamada(e){
- if(!audio) return;
- if(e==='metal') tocar('portazo',.18,0,0,.9);
- else if(e==='tos') tos();
- else if(e==='estatica') soplo(1.6,3000,2500,.2);
- else if(e==='golpes') for(const t of [0,420,840]) setTimeout(()=>{son('sine',92,48,.16,.5);tocar('portazo',.12,0,0,.8)},t);
- else if(e==='clic') tocar('rele',.8);
-}
-function llamar(n){
- colgar(); if(!LLAMADAS[n]) return;
- const lineas=LLAMADAS[n].map(l=>typeof l==='string'?{txt:l,d:1.4+l.length*.062}:{txt:l[1],d:l[2],fx:l[3],nota:true});
- llamando={t:-3.2,i:-1,lineas,pista:grabado('llamada'+n),timbres:0};
- if(llamando.pista){llamando.pista.pause();const total=lineas.reduce((s,l)=>s+l.d,0),k=(llamando.pista.duration||total)/total;for(const l of lineas) l.d*=k}
-}
-function colgar(){if(llamando?.pista) llamando.pista.pause();llamando=null;$('sub').hidden=true}
-function llamada(dt){
- const c=llamando; if(!c) return;
- if(!S||S.fin||S.e<=0) return colgar();
- if(S.cine) return; // la cinemática habla antes
- const callado=S.pausa||document.hidden;
- if(c.pista){if(callado){if(!c.pista.paused) c.pista.pause()}else if(c.t>=0&&c.pista.paused&&!c.pista.ended) c.pista.play().catch(()=>{})}
- if(callado) return;
- c.t+=dt;
- if(c.t<0){ // suena el teléfono del escritorio
-  if(c.timbres<2&&c.t>-3.2+c.timbres*1.6){c.timbres++;for(let i=0;i<10;i++) setTimeout(()=>audio&&llamando===c&&son('square',i%2?1150:920,i%2?1150:920,.05,.06,-.5),i*55)}
-  return;
- }
- let t=c.t,i=0; while(i<c.lineas.length&&t>=c.lineas[i].d) t-=c.lineas[i++].d;
- if(i>=c.lineas.length) return colgar();
- if(i!==c.i){
-  c.i=i;const l=c.lineas[i];
-  $('sub').hidden=false;$('sub-t').textContent=l.txt;$('sub-t').classList.toggle('nota-voz',!!l.nota);
-  if(!c.pista){efectoLlamada(l.fx);if(!l.nota&&audio) for(let k=0;k<l.d*3.4;k++) setTimeout(()=>audio&&llamando===c&&!S.pausa&&son('sawtooth',105+Math.random()*60,90+Math.random()*40,.11,.025,-.35),k*260)} // murmullo al otro lado
- }
-}
+ bonnie:'Sale del Cementerio y avanza sala a sala hacia la puerta izquierda. Tarda 3 segundos en recorrer el pasillo y, si a los 5 siguientes la puerta sigue abierta, puede entrar.',
+ nikelu:'Sale de Los Archivos y puede pasar por cualquier cámara. No ataca mientras viene Lenningo o hay humo de Ethan, ni ellos mientras ataca. Si encuentra una puerta cerrada, corre a la otra y vuelve, de 2 a 5 golpes. Si encuentra una abierta, entra. Después vuelve agotado a Los Archivos y descansa 5 segundos por cada golpe.'};
+/* ===== HISTORIA: pistas y los dos finales =====
+ Si existe assets/sonidos/final.mp3, suena esa grabación en el final de la radio. */
 /* ---- las cinco pistas ---- */
 const PISTAS={ // noche: cámara donde aparece, posición, nombre y lo que revela
  1:{sala:1,x:262,y:286,id:'lista',nombre:'Parrilla del programa',texto:'«La Hora de los Panas», jueves a las doce. Cinco nombres con su personaje. Abajo, «oyente fijo», sin nombre.'},
@@ -735,7 +720,7 @@ function puerta6(){ // con las cinco pistas, cerca de las seis puedes elegir
 }
 function quedarse(){
  if(!S||S.fin) return;
- colgar();$('quedar').hidden=true;S.cam=false;S.humo=false;S.tox=0;S.I=S.D=false;
+ $('quedar').hidden=true;S.cam=false;S.humo=false;S.tox=0;S.I=S.D=false;
  registrar(5,6);libre=Math.max(libre,6);try{localStorage.setItem('panas-noche',libre)}catch{}
  premiar('n5');premiar('quedar');
  S.fin={t:0,quedas:true,msg:'Fin de la emisión.',dur:24};
@@ -1366,7 +1351,7 @@ function menu(msg=''){ // msg: solo avisos (noche superada, quién te atrapó...
  S=null;$('txt').textContent=msg;$('ov').hidden=false;
  $('estrellas').replaceChildren(...estrellas().map(q=>Object.assign(document.createElement('i'),{title:q==='n5'?'Superaste las 5 noches':q==='quedar'?'Dejaste la puerta abierta':'Superaste la noche personalizada al máximo'})));
  $('aviso').hidden=$('guia').hidden=$('sis').hidden=$('map').hidden=$('salir').hidden=$('conf').hidden=true;
- colgar();$('quedar').hidden=$('pila').hidden=$('tut').hidden=true;$('dicho').textContent='';
+ $('quedar').hidden=$('pila').hidden=$('tut').hidden=true;$('dicho').textContent='';
  if(window.RED&&RED.rol==='guardia'&&$('red').hidden) RED.salir();
  cerrarDoc();ordenarMesa();ponerPistas();encajarTodo();
 }
@@ -1407,14 +1392,14 @@ function notaNueva(dt){ // hasta que superes esa noche
 const parado=a=>!enJuego(a)||aunNo(a)||S.noche===SECRETA&&!nivel(a,S.t/HORA|0); // esta noche no juega, o aún no: duerme en su sala
 /* ===== COMPORTAMIENTOS =====
  tipo: 'humo' | 'bonnie' | 'chica' | 'foxy' | 'springtrap' */
-// todos tienen una oportunidad de moverse cada 5 segundos (Monika, cada 4; Ethan, cada 22; con las cámaras abiertas, Claudenso cada 15 y Lenningo cada 10; bajadas, la mitad), y su nivel (0 a 20) es la probabilidad: 5 = 25 %, 10 = 50 %, 20 = siempre
-const CADA={humo:22,bonnie:4,chica:5,foxy:15,springtrap:10,nikelu:5};
+// todos tienen una oportunidad de moverse cada 5 segundos (Nikolas, cada 6; Ethan, cada 22; con las cámaras abiertas, Claudenso cada 15 y Lenningo cada 10; bajadas, la mitad), y su nivel (0 a 20) es la probabilidad: 5 = 25 %, 10 = 50 %, 20 = siempre
+const CADA={humo:22,bonnie:5,chica:6,foxy:15,springtrap:10,nikelu:5};
 const FNAF1={bonnie:[0,3,0,3,6],chica:[0,1,5,5.5,8.5]}; // niveles de Bonnie y Chica en las noches 1 a 5 (la 4 y la 5, algo más fuertes)
 const SUBE={bonnie:[2,3,4],chica:[3,4],foxy:[3,4],humo:[3,4],springtrap:[2,3,4,5],nikelu:[3,4]}; // horas en que gana +1
 // fuerza de cada uno, ajustada con partidas simuladas para que las muertes se repartan
 const AJUSTE={bonnie:.8,chica:.5};
 const nivel=(a,h)=>{
- if(S.noche===SECRETA) return a.tipo==='nikelu'||a.tipo==='springtrap'?[5,10,15][h]??12:h<3?0:8; // hasta las 3, solo Nikelu y Lenningo
+ if(S.noche===SECRETA) return a.tipo==='nikelu'||a.tipo==='springtrap'?[5,10,15][h]??8:h<3?0:4+2*(h-3); // hasta las 3, solo Nikelu y Lenningo; el resto despierta con 4 y gana 2 cada hora
  if(S.noche>5&&!a.ia) return 0;
  let base=S.noche<=5&&FNAF1[a.tipo]?FNAF1[a.tipo][S.noche-1]*AJUSTE[a.tipo]:a.ia;
  if(a.tipo==='chica'&&S.noche===2) base=Math.max(base,1.6); // que Nikolas se deje ver la noche 2
@@ -1431,7 +1416,7 @@ const PUESTO={bonnie:5,chica:5,humo:8,nikelu:1};
 function preparar(a){
  a.casa=a.tipo in PUESTO?PUESTO[a.tipo]:a.rutas[0][0];
  a.ruta=[a.casa];
- Object.assign(a,{i:0,reloj:CADA[a.tipo],fase:0,va:null,llega:0,corre:0,pisada:0,golpes:0,dados:0,cansado:0,ocupado:0,dentro:false,espera:0,lado:null,roto:null});
+ Object.assign(a,{i:0,reloj:CADA[a.tipo],fase:0,va:null,llega:0,corre:0,pisada:0,golpes:0,dados:0,cansado:0,ocupado:0,aura:0,dentro:false,espera:0,lado:null,roto:null});
  return a;
 }
 const VECINOS={}; for(const [a,b] of UNIONES){(VECINOS[a]=VECINOS[a]||[]).push(b);(VECINOS[b]=VECINOS[b]||[]).push(a)}
@@ -1512,6 +1497,9 @@ function mFoxy(a,dt,h){ // Claudenso = Foxy: duerme, se levanta, se acerca a la 
  a.reloj=CADA.foxy;
  if(tirada(nivel(a,h))){a.fase++;if(a.casa===S.sel) S.ruido=.6}
 }
+/* Nikelu no ataca a la vez que Lenningo ni que Ethan: mientras uno está en ello, los demás se quedan en su sala. Sin corriente ya no hay turnos */
+const embiste=()=>!sinCorriente()&&S.panas.some(b=>b.tipo==='nikelu'&&b.va);
+const turnoOcupado=()=>!sinCorriente()&&(S.humo||S.panas.some(b=>b.tipo==='springtrap'&&b.llega>0)); // Lenningo viene por el pasillo, o hay humo de Ethan
 const DESCANSO=5; // segundos que descansa Nikelu en Los Archivos por cada puerta que ha golpeado
 const EMBESTIDA={primera:3,cruce:1.5,otra:2}; // segundos por el pasillo la primera vez, de una puerta a la otra, y por el pasillo las demás
 function mNikelu(a,dt,h){ // ronda por cualquier cámara y, si le cierras una puerta, corre a la otra y vuelve: de 2 a 5 golpes
@@ -1534,27 +1522,30 @@ function mNikelu(a,dt,h){ // ronda por cualquier cámara y, si le cierras una pu
  a.reloj=CADA.nikelu;
  if(!tirada(nivel(a,h))) return;
  const pos=sala(a), l=PUERTA_DE[pos];
- if(l&&!S.atasco[l]){a.golpes=2+(Math.random()*4|0);a.dados=0;a.va=a.lado=l;a.corre=a.dura=EMBESTIDA.primera;a.pisada=0;irA(a,l);return}
+ if(l&&!S.atasco[l]){if(turnoOcupado()) return;a.golpes=2+(Math.random()*4|0);a.dados=0;a.va=a.lado=l;a.corre=a.dura=EMBESTIDA.primera;a.pisada=0;irA(a,l);return}
  const salas=VECINOS[pos].filter(x=>x!=='O'), sigue=salas.filter(x=>x!==a.antes), cerca=sigue.filter(x=>LEJOS[x]<LEJOS[pos]);
  a.antes=pos;irA(a,azar(cerca.length&&Math.random()<.6?cerca:sigue.length?sigue:salas));
  pasos((SALAS[sala(a)][1]-50)/45,LEJOS[sala(a)]<=2?.7:.3);
 }
 /* ---- Ethan: humo tóxico ---- */
 const YEAT=20; // toxicidad que baja por segundo mientras mantienes la música (si sueltas, vuelve a subir)
+const AURA=15; // segundos que pasa luciéndose en el Estudio cuando lo echas, antes de que vuelva a contar para su siguiente oportunidad
 const HUMO=20; // segundos desde que aparece el humo hasta el 100% (te atrapa)
 function mHumo(a,dt,h){
  const n=nivel(a,h);
  if(S.humo){
   if(yeatSuena()&&S.sel===sala(a)){ // con el botón pulsado en su sala el humo baja; al llegar a 0 se va
    S.tox=Math.max(0,S.tox-dt*YEAT);
-   if(!S.tox){S.humo=false;irA(a,a.casa);a.reloj=CADA.humo}
+   if(!S.tox){S.humo=false;irA(a,a.casa);a.reloj=CADA.humo;a.aura=AURA}
    return;
   }
+
   S.tox=Math.min(100,S.tox+dt*100/HUMO);
   if(S.tox>=100) susto(a);
   return;
  }
- if(S.panas.some(b=>b.tipo==='foxy'&&b.fase===3)) return; // en pausa mientras Claudenso ataca
+ if(a.aura>0){if(!(a.aura=Math.max(0,a.aura-dt))&&S.cam&&S.sel===sala(a)) S.ruido=.6;return}
+ if(S.panas.some(b=>b.tipo==='foxy'&&b.fase===3)||embiste()) return; // en pausa mientras Claudenso o Nikelu atacan
  if((a.reloj-=dt)>0) return;
  a.reloj=CADA.humo;
  if(S.cam&&S.sel===sala(a)||!tirada(n)) return; // si lo estás mirando en su cámara, falla siempre
@@ -1644,9 +1635,9 @@ const SIGILO=8; // segundos que tarda Lenningo en recorrer el pasillo hasta la p
 const sigiloso=a=>a.tipo==='springtrap'&&a.llega>0&&!sinCorriente();
 function mSpring(a,dt,h){ // se guía con audio, y, si llega, rompe la puerta
  if(a.roto) return; // se queda mirándote hasta que entre otro (o hasta que se vaya la luz: remata)
+ if(embiste()) return;
  if(a.llega>0){ // viene por el pasillo
   if(sala(a)!=='I'&&sala(a)!=='D'){a.llega=0;return}
-  if(a.llega<=dt&&!sinCorriente()&&S.panas.some(b=>b.tipo==='nikelu'&&b.va)) return; // no la rompe en mitad de una embestida de Nikelu: espera a que acabe
   if((a.llega-=dt)>0||sinCorriente()) return;
   a.llega=0;a.roto=sala(a);romperPuerta(a.roto);return;
  }
@@ -1671,7 +1662,25 @@ function ponerAudio(){
  const pos=sala(a), boca={I:11,D:12}[pos], junto=boca?S.sel===boca||VECINOS[boca].includes(S.sel):(VECINOS[S.sel]||[]).includes(pos); // desde el pasillo oye la cámara de su puerta y las de al lado
  if(junto&&Math.random()<.85){a.llega=0;irA(a,S.sel);a.reloj=CADA.springtrap*1.6}
 }
+/* ---- el escáner: durante un rato, el mapa señala dónde está cada uno; luego tiene que recargarse ---- */
+const ESCANER=15, RECARGA=60; // segundos que dura y que tarda en poder usarse otra vez
+function escanear(){
+ if(!S||S.red||!S.cam||S.cine||S.fin||S.pausa||S.e<=0||S.escaner>0||S.recarga>0) return;
+ S.escaner=ESCANER;
+ if(audio){son('sine',420,1500,.5,.14);setTimeout(()=>audio&&S&&!S.fin&&son('sine',1500,1480,.35,.09),520)}
+}
+function puntosMapa(){ // un punto por enemigo, en su sala o en el pasillo de la puerta; se mueven con ellos
+ const m=$('map'), hay=S&&S.cam&&S.escaner>0?S.panas.filter(activo):[], P=m.querySelectorAll('.punto'), grupos={};
+ for(let k=P.length;k<hay.length;k++) m.append(Object.assign(document.createElement('b'),{className:'punto'}));
+ for(let k=hay.length;k<P.length;k++) P[k].remove();
+ if(!hay.length) return;
+ for(const a of hay) (grupos[sala(a)]=grupos[sala(a)]||[]).push(a);
+ const Q=[...m.querySelectorAll('.punto')]; let n=0;
+ for(const id in grupos) grupos[id].forEach((a,k)=>{const [x,y]=PLANO.sitio(id), q=Q[n++], X=(x+(k-(grupos[id].length-1)/2)*4.2).toFixed(1)+'%', Y=y.toFixed(1)+'%';
+  if(q.style.left!==X) q.style.left=X; if(q.style.top!==Y) q.style.top=Y; q.classList.toggle('duerme',parado(a))});
+}
 function sistemas(dt){
+ if(S.escaner>0){if((S.escaner-=dt)<=0){S.escaner=0;S.recarga=RECARGA}} else if(S.recarga>0) S.recarga=Math.max(0,S.recarga-dt);
  S.espera-=dt;
  if(!S.humo) S.tox=Math.max(0,S.tox-dt*12); // el humo se va despacio
  else if(S.tox>25&&(S.tos-=dt)<=0){S.tos=9-S.tox*.06;tos()}
@@ -1752,8 +1761,9 @@ function apagon(){ // lo que se ve sin luz
 function raros(dt){
  if(S.raro){if((S.raro.t-=dt)<=0) S.raro=null;return}
  if(S.fin||S.pausa||S.e<=0||Math.random()>=dt/80) return;
- const tipo=azar(S.cam?['cara','mensaje']:['carteles','sombra']);
- S.raro={tipo,t:tipo==='cara'?.35:tipo==='carteles'?2.2:1.1,quien:azar(S.panas),
+ const tipo=azar(S.cam?['cara','mensaje']:['carteles','sombra']), vale=S.panas.filter(a=>!parado(a)&&(tipo!=='sombra'||sala(a) in SALAS)); // ni de quien duerme, ni de quien ya está en un pasillo
+ if(!vale.length) return;
+ S.raro={tipo,t:tipo==='cara'?.35:tipo==='carteles'?2.2:1.1,quien:azar(vale),
   texto:azar(['NO MIRES','¿SIGUES AHÍ?','DETRÁS DE TI','SON LAS SEIS','TE VEMOS'])};
  son('sine',62,48,1,.25,Math.random()*1.4-.7);
 }
@@ -2050,7 +2060,7 @@ const CARRIL=[[-.75,.7,-.3,.35,0,.15],[.95,1.6,1.25,1.85,2.15,1.42]]; // a solas
 /* cuando coinciden varios, cada uno pasea dentro de su propio hueco: así nunca se atraviesan */
 const APARTE=1.15; // metros entre el centro de uno y el de otro
 let REPARTO={clave:'',mapa:new Map()};
-const quietoEn=a=>a.cansado>0||a.ocupado>0||!!CAMA[a.tipo]&&(parado(a)||S.noche===SECRETA&&sala(a)===a.casa&&S.t-3*HORA<2.2);
+const quietoEn=a=>a.cansado>0||a.ocupado>0||a.aura>0||!!CAMA[a.tipo]&&(parado(a)||S.noche===SECRETA&&sala(a)===a.casa&&S.t-3*HORA<2.2);
 function pasoDe(a){ // los sitios por los que cruza quien va a la carrera
  const s=a.va==='I'?-1:1, l=[];
  for(let k=0;k<=1.001;k+=.05) l.push(a.tipo==='foxy'?[-s*(.5-(k*k*.35+k*.65)*.7),-5.2+(k*k*.35+k*.65)*11.4]:[s*(k*4.4-2.2),3]);
@@ -2058,7 +2068,7 @@ function pasoDe(a){ // los sitios por los que cruza quien va a la carrera
 }
 function huecos(id){
  const aqui=S.panas.filter(a=>activo(a)&&a.ruta[a.i]===id&&(a.tipo!=='foxy'||a.va||zorro(a,id))), libres=aqui.filter(a=>a.tipo!=='foxy'&&!a.va&&!quietoEn(a));
- const clave=id+'|'+aqui.map(a=>a.nombre+(a.va||(libres.includes(a)?'':a.fase+','+(a.cansado>0)+(a.ocupado>0)))).join();
+ const clave=id+'|'+aqui.map(a=>a.nombre+(a.va||(libres.includes(a)?'':a.fase+','+(a.cansado>0)+(a.ocupado>0)+(a.aura>0)))).join();
  if(clave===REPARTO.clave) return REPARTO.mapa;
  if(REPARTO.clave.startsWith(id+'|')&&S.t-REPARTO.t<.3&&!(S.ruido>0)) S.ruido=.6; // el cambio de sitio lo tapa la interferencia
  const mapa=new Map(); REPARTO={clave,mapa,t:S.t}; if(aqui.length<2) return mapa;
@@ -2081,6 +2091,7 @@ function huecos(id){
 }
 function posar(a,id,hueco){
  if(a.cansado>0) return {nombre:a.nombre,x:-.7,z:1.6,yaw:.3,anim:'cansado',v:a.cansado}; // Nikelu, recuperando el aliento
+ if(a.aura>0) return {nombre:a.nombre,x:.25,z:-1,yaw:.12,anim:'aura'}; // Ethan, aurafarmeando apoyado en la pared del Estudio
  if(a.ocupado>0){
   const q=ENTRETENIDO-a.ocupado;
   if(a.tipo==='bonnie') return {nombre:a.nombre,x:-.25,z:2.5,yaw:0,anim:'lista',dice:LLAMA[nombra(a)]};
@@ -3013,15 +3024,19 @@ function figura(nombre,base,anim,t,k,op={}){
  if(o.chispas&&!op.solo){const m=mundo[huesos.findIndex(z=>z.n===o.chispas)], f=t%2.7; // el brazo roto suelta chispas
   if(f<.5&&!calma) for(let i=0;i<7;i++){const a=i*2.4+Math.floor(t/2.7), q=punto3(m,0,-.12,0), v=f*(.5+i%3*.3);bola(YO,q[0]+Math.cos(a)*v*.5,q[1]+v*.3-f*f*2.6,q[2]+Math.sin(a)*v*.5,.005,.005,.005,TX.blanco,{tono:[1,.75,.25],emite:3*(1-f*2)})}}
  if(o.humo&&!/Yo$/.test(anim)) HUMOS.push([c,o.humo,t,op.solo?.07:.2,o.bestia]);
+ if(anim==='aura') HUMOS.push([base,ANILLO,t*1.7,.3,0,o.color]);
 }
 /* el humo de Ethan: volutas blandas que salen de la capucha. Se pinta al final, con transparencia */
 const HUMOS=[], BOCANADA=textura(lz(128,128,x=>{const r=dado('humo');for(let i=0;i<46;i++){const a=r()*6.28,q=r()*r()*34,px=64+Math.cos(a)*q,py=64+Math.sin(a)*q,R=8+r()*18,d=x.createRadialGradient(px,py,0,px,py,R);d.addColorStop(0,'rgba(255,255,255,.13)');d.addColorStop(1,'rgba(255,255,255,0)');x.fillStyle=d;x.fillRect(0,0,128,128)}}));
+const ANILLO=[0,1,2,3,4,5,6].map(i=>[Math.cos(i*.9)*.42,.05,Math.sin(i*.9)*.34]); // el aura le sube desde los pies, todo alrededor
 let ojoHumo=[0,1,5];
+const NUBES=[]; // el gas que llena una sala (assets/antena_vista.js)
 function humos(){
- if(!HUMOS.length) return;
+ if(!HUMOS.length&&!NUBES.length) return;
  gl.enable(gl.BLEND);gl.blendFunc(gl.ONE,gl.ONE_MINUS_SRC_ALPHA);gl.depthMask(false);
  const N=baja?9:22;
- for(const [m,focos,t,fuerza,espeso] of HUMOS.splice(0)) focos.forEach((p,j)=>{
+ for(const [x,y,z,R,a,g] of NUBES.splice(0)){gl.uniform1f(u.nube,a);pinta(caja(1,1,.0001,0),BOCANADA,M(T(x,y,z),RY(Math.atan2(ojoHumo[0]-x,ojoHumo[2]-z)),RZ(g),S3(R*1.25,R,1)),{tono:[.36,.355,.3]})}
+ for(const [m,focos,t,fuerza,espeso,aura] of HUMOS.splice(0)) focos.forEach((p,j)=>{
   if(espeso){ // humo de tela quemada: gris, a jirones, que se abre y se deshace; por la boca, solo cuando suelta el aire
    const q=punto3(m,...p), n=baja?9:26, vida=j?3.8:2.1;
    for(let i=0;i<n;i++){
@@ -3032,9 +3047,9 @@ function humos(){
    }return}
   const q=punto3(m,...p), s=j%2?1:-1;
   for(let i=0;i<N;i++){
-   const k=((t*.2+i/N+j*.13)%1), w=k*7.5+t*.7+j*2, x=q[0]+s*(k*.17+Math.sin(w)*.07*Math.sqrt(k)), y=q[1]+k*.36+Math.cos(w)*.05*k, z=q[2]+Math.cos(w*.8)*.05*k-k*.05, R=.035+k*.2;
+   const k=((t*.2+i/N+j*.13)%1), w=k*7.5+t*.7+j*2, x=q[0]+s*(k*.17+Math.sin(w)*.07*Math.sqrt(k)), y=q[1]+k*(aura?1.9:.36)+Math.cos(w)*.05*k, z=q[2]+Math.cos(w*.8)*.05*k-k*.05, R=.035+k*.2;
    gl.uniform1f(u.nube,fuerza*Math.sin(Math.PI*Math.min(1,k*1.15+.04))*(1-k*.45));
-   pinta(caja(1,1,.0001,0),BOCANADA,M(T(x,y,z),RY(Math.atan2(ojoHumo[0]-x,ojoHumo[2]-z)),RZ(i*1.7+t*.3*s),S3(R*1.5,R,1)),{tono:[.55,.56,.6]});
+   pinta(caja(1,1,.0001,0),BOCANADA,M(T(x,y,z),RY(Math.atan2(ojoHumo[0]-x,ojoHumo[2]-z)),RZ(aura?0:i*1.7+t*.3*s),aura?S3(.2+k*.12,.5,1):S3(R*1.5,R,1)),{tono:aura||[.55,.56,.6],...(aura?{emite:1.6}:{})});
   }});
  gl.uniform1f(u.nube,0);gl.depthMask(true);gl.disable(gl.BLEND);
 }
@@ -3048,8 +3063,10 @@ let VPSALA=VPFIJA;
 function enPantalla(x,y,z){const V=VPSALA,w=V[3]*x+V[7]*y+V[11]*z+V[15];return [320+(V[0]*x+V[4]*y+V[8]*z+V[12])/w*336,180-(V[1]*x+V[5]*y+V[9]*z+V[13])/w*189]}
 const SOMBRAS=[0,1].map(()=>Object.assign(document.createElement('canvas'),{width:640,height:360}));
 const ALTO_=[1.95,1.85,1.82,1.9,1.72];
+const LC4=U('lc[4]');
 function unoEnSala(q,t,op){
- if(hay3d(q.nombre)) return figura(q.nombre,q.tumba?M(T(q.x,(q.y||0)+.95-.82*Math.min(1,q.tumba/1.5708),q.z),RY(q.yaw||0),RX(q.tumba),RY(q.rueda||0),T(0,-.95,0)):M(T(q.x,q.y||0,q.z),RY(q.yaw||0)),q.anim||'espera',t+(q.fase||0),q.v??1,{...op,clave:q.clave,marco:q.toca?null:enMarco(q,MODELOS[q.nombre]),toca:q.toca,equipo:q.equipo,lejos:!!KIT.ojo&&Math.hypot(KIT.ojo.x-q.x,KIT.ojo.z-q.z)>6.5,...(q.gesto?{gesto:q.gesto}:{}),...(q.ojos!=null?{ojos:q.ojos}:{}),...(q.tono?{tono:q.tono}:{})}); // tumba: echado, boca abajo o boca arriba
+ if(q.propio&&!op.sombra&&KIT.luzMano){KIT.luzMano(1);unoEnSala({...q,propio:0},t,op);return KIT.luzMano(0)}
+ if(hay3d(q.nombre)) return figura(q.nombre,q.tumba?M(T(q.x,(q.y||0)+.95-.82*Math.min(1,q.tumba/1.5708),q.z),RY(q.yaw||0),RX(q.tumba),RY(q.rueda||0),T(0,-.95,0)):M(T(q.x,q.y||0,q.z),RY(q.yaw||0)),q.anim||'espera',t+(q.fase||0),q.v??1,{...op,clave:q.clave,marco:q.toca?null:enMarco(q,MODELOS[q.nombre]),toca:q.toca,equipo:q.equipo,lejos:!!KIT.ojo&&Math.hypot(KIT.ojo.x-q.x,KIT.ojo.z-q.z)>(KIT.gentio>6?2.2:KIT.gentio>4?3.2:6.5),...(q.gesto?{gesto:q.gesto}:{}),...(q.ojos!=null?{ojos:q.ojos}:{}),...(q.tono?{tono:q.tono}:{})}); // tumba: echado, boca abajo o boca arriba
  const k=TODOS.findIndex(p=>p.nombre===q.nombre), m=IMG[k]; if(!lista(m)||!M3D) return; // sigue siendo su dibujo, con volumen
  if(q.anim==='dormido'){const e=ALTO_[k];return pinta(panaSentada(k),TEXDORM[k]||(TEXDORM[k]=textura(parpados(m,k))),M(T(q.x,0,q.z),RY(q.yaw||0),S3(e,e*(1+Math.sin(t*.9)*.006),e)),{corte:.45,...op})}
  if(q.anim==='lista'){ // pasa lista: mira el papel, levanta la vista y nombra a otro
@@ -3213,7 +3230,7 @@ function salaViva(quienes,id,t,color,g,ojo){ // ojo: quien anda por dentro (asse
  return miradas.map(([px,py,q,s])=>[(px-320)*320/336+320,(py-180)*180/189+180,q,s]);
 }
 function pasa(quienes,id,t,color,ojo,tijera,entrada){ // una sala entera, sobre lo que ya haya dibujado
- const R=hazSala(id), mundo=ojo?.mundo;KIT.dentro=!!ojo;KIT.ojo=ojo;KIT.sala=id;
+ const R=hazSala(id), mundo=ojo?.mundo;KIT.dentro=!!ojo;KIT.ojo=ojo;KIT.sala=id;KIT.gentio=quienes.length; /* con mucha gente junta, la versión ligera empieza antes */ KIT.nube=(...n)=>NUBES.push(n);KIT.luzMano=v=>gl.uniform3f(LC4,...(v?[1.15,1.05,.86].map(q=>q*(.38+.8*(ojo?.torcha||0))):[.05,.052,.06])); // lo que se lleva en las manos lo alumbra el rebote de la linterna
  const c=rgb(color), des=mundo&&id!=='O'&&!ojo.encendida?.(id)?MUNDO.destello(id,t):1; // andando por dentro no hay luz, salvo algún chispazo
  // la lámpara se mece y a veces falla: las sombras se mueven con ella
  const a=Math.sin(t*.9)*.075+Math.sin(t*2.3)*.012, b=Math.sin(t*.67+1)*.05, falla=!calma&&Math.sin(t*.61)*Math.sin(t*1.37)>.8&&Math.sin(t*47)>.1?.22:1, k=R.foco?Math.max(des,.09):(1+Math.sin(t*31)*.025)*falla*des*(R.corriente?.(t)??1)*(ojo&&!calma&&MUNDO.parpadeo>0&&Math.sin(t*70)>-.3?.25:1);
@@ -3368,6 +3385,7 @@ function estado(){
    panas.push({nombre:a.nombre,lado:l,z:a.vis.z,andando:true,corre:true,v:LARGO/dura});continue;
   }
   if(a.llega>0){ // Monika y Nikolas, andando desde el fondo
+
    const dura=a.tarda||LLEGADA;a.vis={lado:l,z:destino-LARGO*a.llega/dura};
    panas.push({nombre:a.nombre,lado:l,z:a.vis.z,andando:true,v:LARGO/dura,sigilo:sigiloso(a)});continue;
   }
@@ -3376,7 +3394,7 @@ function estado(){
   a.vis.z+=Math.sign(falta)*Math.min(Math.abs(falta),(S.dt||.016)*2.1); // vienen andando, no aparecen
   panas.push({nombre:a.nombre,lado:l,z:a.vis.z,andando,v:2.1});
  }
- if(S.raro?.tipo==='sombra'){const l=S.raro.quien.color>'#8'?'I':'D';if(!panas.some(p=>p.lado===l)) panas.push({nombre:S.raro.quien.nombre,lado:l,z:-5.5,andando:false})}
+ if(S.raro?.tipo==='sombra'){const l=S.raro.quien.color>'#8'?'I':'D';if(!panas.some(p=>p.lado===l||p.nombre===S.raro.quien.nombre)) panas.push({nombre:S.raro.quien.nombre,lado:l,z:-5.5,andando:false})}
  return {t:S.t,bateria:S.bat,encendida:S.foco,sensor:S.sensor,bateriaSensor:S.batS,aire:S.aire?.t>0,trucos:estadoTrucos(),oscuro:S.reto==='oscuro',golpe:S.golpe||0,apagado:S.e<=0&&(calma||S.red||S.t-S.corte>1.3||Math.random()<.55),hora:S.t/HORA,noche:S.noche,energia:Math.max(0,S.e),uso:uso(),peligro,panas,movimiento:panas.some(p=>p.andando&&!p.sigilo),golpea:S.golpea||golpea,
   luz:{I:S.lI?1:0,D:S.lD?1:0},p:{I:S.pI,D:S.pD},cerrada:{I:S.I,D:S.D},rota:S.rota,palanca:PALANCA,cambios:S.cambios||[],mira:[MIRA.x,MIRA.y],foco:linterna,sacude:S.sacudida||0};
 }
@@ -3721,9 +3739,13 @@ function marcador(){ // en la oficina la hora y la energía están en el reloj y
  vineta(.85);
 }
 function uiSis(){
- const l=!!S&&lenningo(), ver=!!S&&!S.fin&&S.cam&&!!(l||S.humo||S.apretando)&&$('conf').hidden;
- $('sis').hidden=!ver;
+ const l=!!S&&lenningo(), ver=!!S&&!S.fin&&S.cam&&!!(!S.red||l||S.humo||S.apretando)&&$('conf').hidden;
+ $('sis').hidden=!ver;puntosMapa();
  if(!ver) return;
+ const E=$('escaner'), txt=S.escaner>0?'Escaneando '+Math.ceil(S.escaner):S.recarga>0?'Recargando '+Math.ceil(S.recarga):'Escanear';
+ E.hidden=!!S.red;E.disabled=S.escaner>0||S.recarga>0;E.classList.toggle('on',S.escaner>0);if(E.textContent!==txt) E.textContent=txt;
+ E.style.setProperty('--p',(S.escaner>0?S.escaner/ESCANER:S.recarga>0?1-S.recarga/RECARGA:0)*100+'%'); // se vacía al escanear y se llena al recargar
+ $('audio').style.setProperty('--p',(S.espera>0?100-S.espera/6*100:0)+'%');
  $('audio').hidden=!l; $('yeat').hidden=!S.humo&&!S.apretando; // no desaparece hasta que lo sueltes
  $('audio').disabled=S.espera>0||!!(l&&l.roto);
  $('audio').textContent=S.espera>0?'Cargando...':'Poner audio';
@@ -4057,7 +4079,6 @@ function ciclo(ts){
  ambiente();if(S&&!S.fin&&!S.pausa&&!S.cam&&S.e>0) AMBIENTE.paso(dt,'oficina');
  uiSis();
  musica(dt);
- llamada(dt);
  puerta6();
  trucosUI(dt);
  notaNueva(dt);
@@ -4146,9 +4167,10 @@ $('calma2').onchange=()=>{$('calma').checked=$('calma2').checked;$('calma').onch
   for(const k of ['noche','horas','pistas','estrellas','guia','tutorial','record','nikelu']) try{localStorage.removeItem('panas-'+k)}catch{}
   olvida();libre=1;suelto=false;soltarNikelu();menu('Progreso borrado. Empiezas de cero.');
  };}
+$('guia-sig').onclick=()=>hojaGuia(1);$('guia-ant').onclick=()=>hojaGuia(0);
 $('vale').onclick=()=>{$('guia').hidden=true;try{localStorage.setItem('panas-guia','1')}catch{};const f=tras;tras=null;if(f) f()};
 $('stage').addEventListener('click',e=>{const b=e.target.closest('button');if(b&&!b.disabled&&audio) tocar(b.closest('#map')?'rele':'boton',.55*CLIC,0,0,.15)});
-$('audio').onclick=ponerAudio;
+$('audio').onclick=ponerAudio;$('escaner').onclick=escanear;
 $('yeat').onpointerdown=e=>{e.preventDefault();if(S&&!$('yeat').disabled) S.apretando=true};
 $('yeat').oncontextmenu=e=>e.preventDefault();
 for(const ev of ['pointerup','pointercancel','blur']) addEventListener(ev,()=>{if(S) S.apretando=false});
@@ -4157,7 +4179,6 @@ $('si').onclick=()=>menu();
 $('no').onclick=()=>confirmar(false);
 document.onfullscreenchange=()=>{if(!document.fullscreenElement)confirmar(true)};
 $('tut-no').onclick=acabarTutorial;
-$('colgar').onclick=colgar;
 $('nota-l-ok').onclick=()=>{if(S) S.nota=NOTA_DURA};
 $('pila').onclick=e=>{alternarLinterna();e.currentTarget.blur()};
 $('quedar').onclick=quedarse;
