@@ -61,10 +61,13 @@ function fondo_(yo, info) { baja2 = MUNDO.arriba(yo.id) ? 70 : 0; // la planta d
  for (const l of ['I', 'D']) if (info[l] && !alta) { const L = MUNDO.LADOS[l], c = Math.cos(L.a) * 1.1, s = Math.sin(L.a) * 1.1; x.strokeStyle = '#ff5a48'; x.lineWidth = 4; x.beginPath(); x.moveTo(X(L.x - c), Y(L.z + s)); x.lineTo(X(L.x + c), Y(L.z - s)); x.stroke() } // compuerta bajada
 }
 function marca_(x, m, t, aqui) { // {tipo, x, z en metros de la planta, y: 1 si es arriba, edad}
- const a = X(m.x), b = Y(m.z), late = .5 + .5 * Math.sin(t * 6); x.save(); if (!aqui) { if (/ruido|carcel|sabotaje|busca|falso/.test(m.tipo)) return x.restore(); x.globalAlpha = .55 } x.translate(a, b);
+ const a = X(m.x), b = Y(m.z), late = .5 + .5 * Math.sin(t * 6); x.save(); if (!aqui) { if (/ruido|carcel|sabotaje|busca|cinta|falso/.test(m.tipo)) return x.restore(); x.globalAlpha = .55 } x.translate(a, b);
  if (m.tipo === 'ruido') { x.strokeStyle = `rgba(255,90,72,${1 - m.edad})`; x.lineWidth = 2.5; for (const k of [0, .3]) { x.beginPath(); x.arc(0, 0, 4 + (m.edad + k) * (m.f > 1 ? 34 : 22), 0, 7); x.stroke() } }
  else if (m.tipo === 'averia') { x.globalAlpha *= .5 + .5 * late; x.strokeStyle = x.fillStyle = '#ff8a48'; x.lineWidth = 2.5; x.beginPath(); x.moveTo(0, -11); x.lineTo(11, 8); x.lineTo(-11, 8); x.closePath(); x.stroke(); x.fillRect(-1.5, -4, 3, 6); x.fillRect(-1.5, 4, 3, 2.5) }
  else if (m.tipo === 'busca') { x.globalAlpha *= .55 + .45 * late; x.font = "24px 'VT323',monospace"; x.textAlign = 'center'; x.fillStyle = '#ffd27a'; x.fillText('?', 0, 8) }
+ else if (m.tipo === 'suceso') { x.globalAlpha *= .5 + .5 * late; x.strokeStyle = x.fillStyle = '#9ad8ff'; x.lineWidth = 2; if (m.que === 'telefono') { for (const k of [6, 11]) { x.beginPath(); x.arc(0, 0, k, 0, 7); x.stroke() } x.fillRect(-2.5, -2.5, 5, 5) } else x.strokeRect(-7, -6, 14, 12), x.fillRect(-7, -1, 14, 2) }
+ else if (m.tipo === 'horno') { x.globalAlpha *= .6 + .4 * late; x.fillStyle = '#ff8a48'; x.beginPath(); x.moveTo(0, -11); x.quadraticCurveTo(10, 0, 5, 8); x.lineTo(-5, 8); x.quadraticCurveTo(-10, 0, -2, -4); x.closePath(); x.fill() }
+ else if (m.tipo === 'cinta') { x.strokeStyle = x.fillStyle = '#ffb0a0'; x.lineWidth = 2; x.globalAlpha *= .6 + .4 * late; x.beginPath(); x.arc(0, 0, 7.5, 0, 7); x.stroke(); for (let k = 0; k < 3; k++) { x.beginPath(); x.arc(Math.cos(k * 2.09 + t) * 4, Math.sin(k * 2.09 + t) * 4, 1.6, 0, 7); x.fill() } }
  else if (m.tipo === 'falso') { x.fillStyle = '#ff5a48'; x.fillRect(-3, -3, 6, 6) }
  else if (m.tipo === 'sabotaje') { x.globalAlpha = m.listo ? 1 : .4; x.strokeStyle = x.fillStyle = '#ffb52e'; x.lineWidth = 1.5; x.strokeRect(-6.5, -6.5, 13, 13); x.font = "14px 'VT323',monospace"; x.textAlign = 'center'; x.fillText(m.que === 'luz' ? 'L' : 'V', 0, 4.5) }
  else if (m.tipo === 'carcel') { x.strokeStyle = '#ff8a70'; x.lineWidth = 1.5; x.strokeRect(-6, -4, 12, 8) }

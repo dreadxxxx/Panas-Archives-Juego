@@ -15,6 +15,8 @@ const OBJETOS = { // modelo, nombre, cómo se le hace la foto y cuánto pesa al 
  botella: { modelo: 'sa_botella', nombre: 'Botella', foto: { yaw: .4, alza: .25, centro: [0, .125, 0], alto: .31 }, tono: [.8, .85, .78], peso: .4, usa: 'Q LANZAR' },
  moneda: { modelo: 'sa_moneda', nombre: 'Moneda', foto: { yaw: .5, alza: .9, centro: [0, .004, 0], alto: .06 }, tono: [1, .85, .5] },
  botiquin: { modelo: 'sa_botiquin', nombre: 'Botiquín', foto: { yaw: .5, alza: .72, centro: [0, .062, .01], alto: .44 }, tono: [.82, .77, .68], peso: .6, usa: 'Q CURAR' },
+ cinta: { modelo: 'sa_cinta', nombre: 'Cinta maestra', foto: { yaw: .5, alza: .8, centro: [0, .013, 0], alto: .2 }, tono: [.86, .8, .74], peso: .4 },
+ llave: { modelo: 'sa_llave', nombre: 'Llave inglesa', foto: { yaw: .6, alza: .7, centro: [0, .01, 0], alto: .27 }, tono: [.62, .6, .56], peso: .5 },
  cepo: { modelo: 'sa_cepo', nombre: 'Cepo', foto: { yaw: .5, alza: .85, centro: [0, .02, .03], alto: .4 }, tono: [.7, .6, .52], peso: .8, usa: 'Q PONER' },
  radio: { modelo: 'sa_radio', nombre: 'Radio', foto: { yaw: .45, alza: .3, centro: [.02, .19, 0], alto: .46 }, tono: [.8, .74, .66], peso: .5, usa: 'Q ENCENDER' }
 };

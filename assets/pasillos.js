@@ -277,13 +277,19 @@ const VENT = [.42, .85]; // medio ancho y alto de una rejilla
 const huecos = (id, pared) => (PUERTAS[id] || []).filter(q => pared === 'f' ? q[3] === PI : pared === 'n' ? q[3] === 0 : pared === 'i' ? q[3] === E : q[3] === -E).map(q => { const v = pared === 'f' || pared === 'n' ? q[1] : q[2]; return q[4] === 'a' ? [v, .7, 4.34, 2.04] : q[4] ? [v, ...VENT] : [v, .5, 2.3] });
 const huecosEn = (id, m, a, b) => vanos(id).flatMap(v => { const [u, w] = relativo(m, v.m.x, v.m.z); return Math.abs(w) < .04 && u > a - .01 && u < b + .01 ? [v.p.rejilla ? [u, ...VENT] : v.p.arco ? [u, .7, (v.m.y || 0) + 2.3, v.m.y || 0] : [u, .5, 2.3]] : [] }); // los que caen en una pared
 const marco3 = (K, v) => K.M(K.T(v.m.x, v.m.y || 0, v.m.z), K.RY(v.m.a));
+/* las rajas de una puerta a patadas: cada golpe abre más, siempre desde donde dio el pie */
+const GRIETAS = {}; function grietas(K, n) { // la madera se abre a lo largo de la veta, con algún salto de una raja a otra, y se hunde donde dio el pie
+ return GRIETAS[n] ??= K.textura(K.lz(400, 750, x => { const r = K.dado('grietas' + n), cx = 215, cy = 440; x.lineCap = 'butt';
+  for (let i = 0; i < 4 + n * 4; i++) { let px = cx + (r() - .5) * (50 + n * 75), py = cy + (r() - .5) * 60; const s = r() < .5 ? -1 : 1, l = 60 + r() * (70 + n * 75), w = .8 + r() * (1 + n * .9); let y = 0; x.beginPath(); x.moveTo(px, py); while (y < l) { const d = 7 + r() * 16; y += d; px += (r() - .5) * 4.5; if (r() < .1) px += (r() - .5) * 26; x.lineTo(px, py + s * y) } x.strokeStyle = `rgba(0,0,0,${.6 + r() * .4})`; x.lineWidth = w; x.stroke(); x.beginPath(); x.moveTo(px, py + s * y); x.lineTo(px + (r() - .5) * 3, py + s * (y + 22 + r() * 30)); x.lineWidth = .7; x.stroke() }
+  for (let i = 0; i < 8 + n * 12; i++) { const a = cx + (r() + r() - 1) * (22 + n * 22), b = cy + (r() + r() - 1) * (26 + n * 24), h = 8 + r() * (16 + n * 12), w = 1.5 + r() * (2 + n * 1.6); x.fillStyle = `rgba(0,0,0,${.45 + r() * .5})`; x.beginPath(); x.moveTo(a, b - h); x.lineTo(a + w, b); x.lineTo(a, b + h); x.lineTo(a - w * .7, b + (r() - .5) * 6); x.fill() }
+  if (n > 1) { const d = x.createRadialGradient(cx, cy, 2, cx, cy, 26 + n * 12); d.addColorStop(0, 'rgba(0,0,0,.75)'); d.addColorStop(1, 'rgba(0,0,0,0)'); x.fillStyle = d; x.fillRect(0, 0, 400, 750) } })) }
 function hojas(K, id, menos, sombra) { // lo que gira. Abierta, la ilumina el lado hacia el que se abre; al moverse, una luz se funde con la otra
  for (const v of vanos(id)) { if (v.p.arco) continue;
   const suya = v.p.ang > 0 ? !v.desdeSala : v.p.ang < 0 ? v.desdeSala : v.p !== menos, k = suya ? 1 : v.p === menos ? 0 : 1 - Math.min(1, Math.abs(v.p.ang) / 1.1);
   if (sombra ? k < .5 : k < .01) continue;
   const f = () => v.p.rejilla ? K.prop('sa_rejilla', K.M(marco3(K, v), K.RY(v.desdeSala ? 0 : PI), K.T(-.41, .42, .01), K.RY(v.p.ang), K.T(.41, 0, 0), K.S3(1.17, 1.84, 1)), { tono: [.5, .5, .48] }) : v.p.acero ? (() => {
    const H = K.M(marco3(K, v), K.RY(v.desdeSala ? 0 : PI), K.T(-.51, 0, 0), K.RY(v.p.ang)); K.prop('of_puerta_fondo', K.M(H, K.S3(1.22, 1.1, 1)), { tono: [.45, .42, .38] });
-   if (!sombra) K.pinta(K.caja(.7, .11, .008, 0), SALAS3D.comunes.placa(K, SALAS[v.p.sala][0].toUpperCase(), 512, 100), K.M(H, K.T(.51, 1.2, -.062), K.RY(PI))) })() : K.prop('sa_puerta_doble', K.M(marco3(K, v), K.RY(v.desdeSala ? 0 : PI), K.T(-.44, .01, 0), K.RY(v.p.ang), K.RZ(v.p.rota ? -.075 : 0)), HOJA); k < 1 && !sombra ? K.fundido(k, f) : f();
+   if (!sombra) K.pinta(K.caja(.7, .11, .008, 0), SALAS3D.comunes.placa(K, SALAS[v.p.sala][0].toUpperCase(), 512, 100), K.M(H, K.T(.51, 1.2, -.062), K.RY(PI))) })() : (() => { const H = K.M(marco3(K, v), K.RY(v.desdeSala ? 0 : PI), K.T(-.44, .01, 0), K.RY(v.p.ang), K.RZ(v.p.rota ? -.075 : 0), K.RX((v.p.tiembla || 0) * .02)); K.prop(v.p.rota ? 'sa_puerta_rota' : 'sa_puerta_doble', H, HOJA); if (v.p.dano && !sombra) for (const s of [1, -1]) K.calca(K.caja(.8, 1.5, .02, 0), grietas(K, Math.min(3, v.p.dano)), K.M(H, K.T(.44, 1.12, s * .0205), K.RY(s > 0 ? 0 : PI)), { tono: [.03, .02, .014], fuerza: 1 }) })(); k < 1 && !sombra ? K.fundido(k, f) : f();
  }
 }
 function cercos(K, id, menos) { // y lo que no
@@ -291,7 +297,7 @@ function cercos(K, id, menos) { // y lo que no
   if (v.p === menos) continue; const B = marco3(K, v);
   if (v.p.acero) { K.prop('of_marco_puerta', K.M(B, K.S3(1.22, 1.1, 1)), CHAPA); K.pinta(K.caja(1.02, .012, .3, .8), K.TX.metal, K.M(B, K.T(0, .005, .02)), { tono: [.4, .38, .36] }); continue }
   if (v.p.arco) { for (const s of [-1, 1]) K.pinta(K.caja(.12, 2.36, .14, 1.2), K.TX.pared, K.M(B, K.T(s * .74, 1.18, .04)), { tono: [.5, .47, .42] }); K.pinta(K.caja(1.6, .14, .14, 1.2), K.TX.pared, K.M(B, K.T(0, 2.36, .04)), { tono: [.5, .47, .42] }); continue }
-  if (v.p.rejilla) { for (const s of [-1, 1]) K.pinta(K.caja(.05, .92, .05, 0), K.TX.metal, K.M(B, K.T(s * .445, .45, .015)), { tono: [.4, .4, .38] }); K.pinta(K.caja(.94, .05, .05, 0), K.TX.metal, K.M(B, K.T(0, .885, .015)), { tono: [.4, .4, .38] }); continue } K.prop('sa_puerta_cerco', B, CERCO); if (v.p.tranca) K.prop('sa_tablones', K.M(B, K.T((3 - v.p.tranca) * .05, 1.22 - (3 - v.p.tranca) * .06, .085), K.RZ((3 - v.p.tranca) * .09), K.S3(.86, 1.05, 1)), HOJA); // con cada golpe, más torcidos
+  if (v.p.rejilla) { for (const s of [-1, 1]) K.pinta(K.caja(.05, .92, .05, 0), K.TX.metal, K.M(B, K.T(s * .445, .45, .015)), { tono: [.4, .4, .38] }); K.pinta(K.caja(.94, .05, .05, 0), K.TX.metal, K.M(B, K.T(0, .885, .015)), { tono: [.4, .4, .38] }); continue } K.prop('sa_puerta_cerco', B, CERCO); if (v.p.tranca) for (let k = 0; k < v.p.tranca; k++) K.prop('sa_tabla', K.M(B, K.T((k - 1) * .02, .72 + k * .46, .088 + k * .004), K.RZ([.12, -.2, .06][k] + (v.p.tiembla || 0) * .05 * (k % 2 ? 1 : -1)), K.S3(.86, 1, 1)), HOJA); // cada golpe tira uno, y ahí se queda
   K.pinta(K.caja(.98, .016, .3, .8), K.TX.madera, K.M(B, K.T(0, .006, .02)), { tono: [.34, .27, .22] }); // el umbral
   const t = SALAS3D.comunes.placa(K, v.texto || SALAS[v.rotulo][0].toUpperCase(), 512, 100);
   if (id === 5) K.pinta(K.caja(.8, .11, .01, 0), t, K.M(B, K.T(0, 2.325, .082))); else K.pinta(K.caja(.92, .18, .015, 0), t, K.M(B, K.T(0, 2.53, .03)));
@@ -428,11 +434,13 @@ function cuelga(K, n, m, t) { // el cuadro en la pared, mirándote
 
 /* lo que se abre: la taquilla y el armario donde se esconde uno, la tapa de la caja y la puerta del armarito. q.ang: cuánto */
 const REPOSO = { taquillas: .42, armario: .4 };
+const sale = q => { const k = Math.min(1, (q?.ang || 0) / 1.8); return k * k * (3 - 2 * k) }; // un cajón: cuánto ha salido, de 0 a 1
 function hojasDe(K, que, m, q, tono) {
  const { M, T, RX, RY, S3, prop } = K;
  if (que === 'taquillas') for (let i = 0; i < 4; i++) prop('sa_taquilla_hoja', M(m, T(-.6 + i * .305, 0, .2), RY(-(i === 2 ? q?.ang ?? REPOSO.taquillas : i ? 0 : .06))), tono);
  else if (que === 'armario') { prop('sa_armario_hoja', M(m, T(-.585, 0, .29)), tono); prop('sa_armario_hoja', M(m, T(.585, 0, .29), S3(-1, 1, 1), RY(-(q?.ang ?? REPOSO.armario))), tono) }
  else if (que === 'herramientas') prop('sa_herramientas_tapa', M(m, T(0, .2, -.125), RX(-(q?.ang || 0))), tono);
+ else if (CAJON[que]) { const [u, y, w, l] = CAJON[que]; prop(que === 'mesilla' ? 'sa_cajon_mesilla' : 'sa_cajon_taller', M(m, T(u, y, w + l * sale(q))), tono) }
  else if (que === 'armarito') prop('sa_armarito_puerta', M(m, T(-.225, 0, .195), RY(-(q?.ang || 0))), tono);
 }
 function hacer(P) { return K => {
@@ -504,7 +512,7 @@ function hacer(P) { return K => {
     else if (que === 'brazos') [-.8, -.27, .27, .8].forEach((x, i) => prop('sa_brazo_colgado', M(m, T(x, 2.9, .22), RZ(Math.sin(t * (.7 + i * .2) + i) * .04), RY(i)), i === 2 ? { tono: [1, .4, .3] } : CHAPA));
     else if (que === 'espumas') { if (!sombra) for (let a = 0; a < 2; a++) for (let b = 0; b < 4; b++) if (!((a + b) % 2) || !baja) prop('of_espuma', M(m, T(a * .5 - .25, 1 + b * .5, .05), S3(.575, .575, .8)), TONO.of_espuma) }
     else if (que === 'boquete') prop('sa_escombros', M(m, T(0, -(o.y || 0) / (o.esc || 1), .2), S3(.5, .5, .55)), PIEDRA);
-    else if (que !== 'cartel' && que !== 'rotulo' && que !== 'espejo') { prop(nombre(que), m, TONO[que]); hojasDe(K, que, m, o.q || o.cofre, TONO[que]) }
+    else if (que !== 'cartel' && que !== 'rotulo' && que !== 'espejo') { prop(nombre(que), m, TONO[que]); hojasDe(K, que, m, CAJON[que] ? o.cofre : o.q || o.cofre, TONO[que]) }
    }
    SUYO?.muebles(); if (sombra) return;
    for (const f of FOCOS) if (P.tema !== 'tunel') f.roto ? prop('sa_fluor_roto', M(f.m, T(0, .17, 0)), TONO.fluor_roto) : prop('of_fluorescente', f.m);
@@ -548,13 +556,15 @@ const EN_SALA = { 1: [], 2: [[-3, .4, .05, 'bajo', .36], [-1.55, -.1, -.03, 'baj
 const ESCONDITES = {}; for (const id in EN_SALA) ESCONDITES[id] = EN_SALA[id].map(([x, z, a, t, y, mat]) => ({ x, z, a, t, y, mat }));
 const hueco = (que, x, z, a) => { const h = ESCONDE[que], c = Math.cos(a), f = Math.sin(a), u = h.u || 0; return { x: x + u * c + h.w * f, z: z - u * f + h.w * c, a: a + (h.vuelta ? PI : 0), t: h.t, y: h.y, mat: h.mat, ang: REPOSO[que], reposo: REPOSO[que] } };
 /* encima de qué se puede dejar algo, y a qué altura: [a lo ancho, alto, hacia fuera] */
-const TABLERO = { mesilla: [[.14, .577, .03]], mesa_comedor: [[-.15, .755, .18], [.93, .755, -.2], [-1, .755, .15]], mesa_taller: [[-.95, .853, .12], [.35, .853, .16], [.95, .853, 0]], mostrador: [[-.72, 1.084, .1], [.2, 1.084, .12]], pupitre: [[.22, .72, .04]], carrito: [[-.32, .895, -.06]], banco: [[.32, .458, 0]], lavadora: [[.1, 1.102, .05]] }, HUECOS = { herramientas: [[-.15, .03, .01], [.03, .03, .035], [.17, .03, 0]], armarito: [[0, -.297, .03]] };
+const TABLERO = { mesilla: [[.14, .577, .03]], mesa_comedor: [[-.15, .755, .18], [.93, .755, -.2], [-1, .755, .15]], mesa_taller: [[-.95, .853, .12], [.35, .853, .16], [.95, .853, 0]], mostrador: [[-.72, 1.084, .1], [.2, 1.084, .12]], pupitre: [[.22, .72, .04]], carrito: [[-.32, .895, -.06]], banco: [[.32, .458, 0]], lavadora: [[.1, 1.102, .05]] }, HUECOS = { herramientas: [[-.15, .03, .01], [.03, .03, .035], [.17, .03, 0]], armarito: [[0, -.297, .03]], mesilla: [[-.02, .392, .3]], mesa_taller: [[.3, .658, .52], [.6, .658, .5]] };
+/* los cajones: [a lo ancho, alto, hacia fuera] del frente cerrado, y cuánto salen. Lo que guardan sale con ellos */
+const CAJON = { mesilla: [0, .43, .19, .24], mesa_taller: [.45, .69, .352, .32] };
 const MESAS = {}, COFRES = {}, enMueble = (c, u, w) => [c.x + u * Math.cos(c.a) + w * Math.sin(c.a), c.z - u * Math.sin(c.a) + w * Math.cos(c.a)];
 for (const P of PASILLOS) { ESCONDITES[P.id] = []; MESAS[P.id] = []; COFRES[P.id] = []; P.cosas = P.cosas.map(([que, i, d, s, o]) => {
  o = { ...o }; const e = P.ejes[i], k = o.esc || 1, m = TAM[que], sep = o.sep ?? (que in COLGADO ? COLGADO[que] : m ? (m[2] || m[1] + .02) * k : .02), [x, z] = P.en(i, d, o.lat ?? s * (P.A - sep)), a = (s ? Math.atan2(-s * e.q[0], -s * e.q[1]) : e.h) + (o.giro || 0), c = { x, z, a };
  if (ESCONDE[que] && !o.y) { o.q = hueco(que, x, z, s && Math.abs(o.giro) > 2 ? a - Math.sign(o.giro) * PI : a); if (o.pies) { const [u, w] = P.en(i, d + o.pies, o.lat); Object.assign(o.q, { x: u, z: w, a: e.h }) } ESCONDITES[P.id].push(o.q) } // desde debajo de un pupitre vuelto se mira al pasillo, no a la pared; de una cama metida al fondo, por los pies
  if (TABLERO[que] && !o.y) for (const [u, y, w] of TABLERO[que]) { const [a1, b1] = enMueble(c, u * k, w * k); MESAS[P.id].push({ que, x: a1, z: b1, y: y * k, a }) }
- if (HUECOS[que]) { o.cofre = { que, ...c, y: o.y || 0, ang: 0, meta: 0, tope: que === 'armarito' ? 1.95 : 1.8, sitios: HUECOS[que].map(([u, y, w]) => { const [a1, b1] = enMueble(c, u, w); return { x: a1, z: b1, y: (o.y || 0) + y } }) }; COFRES[P.id].push(o.cofre) }
+ if (HUECOS[que] && !(CAJON[que] && o.y)) { const cj = CAJON[que], fr = cj && enMueble(c, cj[0], cj[2]); o.cofre = { que, ...c, ...(cj ? { x: fr[0], z: fr[1], cajon: cj[3] } : {}), y: cj ? cj[1] : o.y || 0, ang: 0, meta: 0, tope: que === 'armarito' ? 1.95 : 1.8, sitios: HUECOS[que].map(([u, y, w]) => { const [a1, b1] = enMueble(c, u, w); return { x: a1, z: b1, y: (o.y || 0) + y } }) }; COFRES[P.id].push(o.cofre) }
  return [que, i, d, s, o] }) }
 for (const id in EXTRAS) { // en las salas: se suman a sus muebles y a lo que estorba
  for (const v of EXTRAS[id]) if (ESCONDE[v[0]]) ESCONDITES[id].push(v[4] = hueco(...v));
@@ -586,12 +596,12 @@ const LADOS = { I: { x: -2.05, z: -2.55, a: .571 }, D: { x: 2.05, z: -2.55, a: -
 const enBoca = (x, z) => { for (const l of ['I', 'D']) { const [u, w] = relativo(LADOS[l], x, z); if (Math.abs(u) < .9 && w <= .05) return [l, u, w] } return null }; // en qué pasillo de la oficina, y a cuánto de la puerta
 function libreOficina(x, z, abre = 0) {
  const b = enBoca(x, z);
- if (b) { const [l, u, w] = b; if (Math.abs(u) > .5 || w < -10.1) return false; if (w > -.42 && oficina['p' + l] > .35) return abre; const s = l === 'I' ? 1 : -1; return ![[.48 * s, -4.85, .24], [-.5, -7.1, .22]].some(([a, c, r]) => Math.abs(u - a) < r + RADIO && Math.abs(w - c) < r + RADIO) }
+ if (b) { const [l, u, w] = b; if (Math.abs(u) > .5 || w < -10.1) return false; if (w > -.42 && oficina['p' + l] > .35 && !M_.espiritu) return abre; const s = l === 'I' ? 1 : -1; return ![[.48 * s, -4.85, .24], [-.5, -7.1, .22]].some(([a, c, r]) => Math.abs(u - a) < r + RADIO && Math.abs(w - c) < r + RADIO) }
  const [ui, wi] = relativo(LADOS.I, x, z), [ud, wd] = relativo(LADOS.D, x, z); if (wi > 0 && wi < .5 && Math.abs(ui) < .5 || wd > 0 && wd < .5 && Math.abs(ud) < .5) return true;
  return Math.abs(x) < 2.6 && z > -2.6 && z < 1.5 && wi > .25 && wd > .25 && !(Math.abs(x) < 1.3 && z > -1.65 && z < -.35) && !(Math.abs(x) < .45 && z > -.4 && z < .5);
 }
 function libre(x, z, id) {
- for (const v of vanos(id)) if (Math.abs(v.p.ang) > .9) { const [u, w] = relativo(v.m, x, z); if (v.p.rejilla) continue; if (Math.abs(u) < (v.p.arco ? .46 : .26) && w > -.7 && w < .9) return true } // el paso de una puerta abierta
+ for (const v of vanos(id)) if (Math.abs(v.p.ang) > .9 || M_.espiritu && !v.p.rejilla) { const [u, w] = relativo(v.m, x, z); if (v.p.rejilla) continue; if (Math.abs(u) < (v.p.arco ? .46 : .26) && w > -.7 && w < .9) return true } // el paso de una puerta abierta
  if (id === 'O') return libreOficina(x, z);
  const C = window.O3D_.hazSala(id).paseo; return (C.dentro ? C.dentro(x, z) : x > C.x[0] && x < C.x[1] && z > C.z[0] && z < C.z[1]) && !choca(C, x, z) && !(M_.estorbos[id] && choca({ cajas: M_.estorbos[id] }, x, z));
 }
@@ -613,19 +623,26 @@ function paso(o, dx, dz) { // mueve a alguien {id,x,z,yaw}; si cruza una puerta,
   const x = x0 - dz * s, z = z0 + dx * s; if (libre(x, z, o.id)) { o.x = x; o.z = z } break;
  }
  for (const v of vanos(o.id)) {
-  if (!v.p.ang) continue; const [u, w] = relativo(v.m, o.x, o.z); if (w >= 0 || w < -1 || Math.abs(u) > (v.p.arco ? .7 : .5)) continue;
+  if (!v.p.ang && !(M_.espiritu && !v.p.rejilla)) continue; const [u, w] = relativo(v.m, o.x, o.z); if (w >= 0 || w < -1 || Math.abs(u) > (v.p.arco ? .7 : .5)) continue;
   const n = cruza(o, v), giro = n.yaw - o.yaw; o.id = v.otro; o.x = n.x; o.z = n.z; o.yaw = n.yaw; if (o.alto != null) o.alto += (v.alla.y || 0) - (v.m.y || 0); return giro;
  }
  return 0;
 }
+/* la hoja, vista desde uno de sus lados: a cuánto está de ella un cuerpo, y en qué punto. Bisagra a -.44, y .88 de ancho */
+function deHoja(p, ang, b) {
+ const v = vanos(b.id).find(v => v.p === p); if (!v) return null; const [u, w] = relativo(v.m, b.x, b.z); if (Math.abs(u) > 1.2 || w > 1.2 || w < -.3) return null;
+ const s = v.desdeSala ? 1 : -1, hu = -.44 * s, du = Math.cos(ang) * s, dw = -Math.sin(ang) * s, r = Math.max(0, Math.min(.88, (u - hu) * du + w * dw)); return { r, d: Math.hypot(u - hu - du * r, w - dw * r) };
+}
 function puertas(dt, prisa = 1, suena) { // las hojas giran hasta donde tengan que ir
  for (const p of PUERTAS_VIVAS) {
+  if (p.tiembla) p.tiembla = Math.abs(p.tiembla) < .03 ? 0 : -p.tiembla * Math.exp(-dt * 9);
   if (p.ang === p.meta) continue;
-  const v = (p.meta ? p.patada ? 11 : 2.6 : 3.4) * prisa, s = Math.sign(p.meta - p.ang), falta = Math.abs(p.meta - p.ang); p.ang += s * Math.min(falta, dt * v * Math.min(1, .25 + falta * 1.6));
-  if (Math.abs(p.meta - p.ang) < .012) { p.ang = p.meta; p.patada = 0; if (!p.meta) suena?.(p) }
+  const v = (p.meta ? p.patada ? 11 : 2.6 : 3.4) * prisa, s = Math.sign(p.meta - p.ang), falta = Math.abs(p.meta - p.ang); if (M_.enMedio && !p.rejilla && !p.arco && falta > .05) { const q = p.ang + s * Math.min(falta, dt * v), b = M_.enMedio(p, q, deHoja); if (b) { p.choca = (p.choca || 0) + dt; if (p.choca < 2.2 && !(p.patada && p.choca > .22)) continue } else p.choca = 0 }
+  p.ang += s * Math.min(falta, dt * v * Math.min(1, .25 + falta * 1.6));
+  if (Math.abs(p.meta - p.ang) < .012) { p.ang = p.meta; p.patada = 0; p.choca = 0; if (!p.meta) suena?.(p) }
  }
 }
 const POR_ID = new Map(PASILLOS.map(P => [P.id, P])), dato = id => POR_ID.get(id);
-const M_ = { estorbos: {}, apagon: false, luzHasta: 0, luzDura: 90, ESCONDITES, MESAS, COFRES, pisada, MAQUINAS, EXTRAS, arriba: id => !!dato(id)?.arriba, agachado: false, destello, dato, parpadeo: 0, PLANTA, enPlanta, puertas, oficina, LADOS, enBoca, libre, piso, paso, PUERTAS, PASILLOS, PUERTAS_VIVAS, vanos, relativo, cruza, huecos, hojas, cercos, muro, marco3 };
+const M_ = { espiritu: false, sale, estorbos: {}, apagon: false, luzHasta: 0, luzDura: 90, ESCONDITES, MESAS, COFRES, pisada, MAQUINAS, EXTRAS, arriba: id => !!dato(id)?.arriba, agachado: false, destello, dato, parpadeo: 0, PLANTA, enPlanta, puertas, oficina, LADOS, enBoca, libre, piso, paso, PUERTAS, PASILLOS, PUERTAS_VIVAS, vanos, relativo, cruza, huecos, hojas, cercos, muro, marco3 };
 return M_;
 })();

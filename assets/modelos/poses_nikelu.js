@@ -23,11 +23,11 @@ function tela(p, f, { vuelo = .04, onda = .06, lado = .05, cae = .3, aletea = .4
 function planta(t) {
  const f = t / CICLO * 2 * PI, aire = sin(f), peso = sin(f - 1.1);
  return tela({
-  sube: -.05 + aire * .004, lado: peso * .014,
+  puno: 1, sube: -.05 + aire * .004, lado: peso * .014,
   lumbar: [.05 + aire * .014, .1, -peso * .022], torax: [-.02 + aire * .03, .06, peso * .014], cuello: [.06, 0, 0],
   craneo: [.1 - aire * .025, -.12 + sin(f + .5) * .03, .05 + peso * .02],
-  brazoI: [.02, .1, -.3 - aire * .03], antebrazoI: [-.3 - aire * .025, 0, .04], manoI: [0, 0, .06],
-  brazoD: [.06, -.1, .3 + aire * .03], antebrazoD: [-.36 - aire * .025, 0, -.04], manoD: [0, 0, -.06],
+  brazoI: [.02, .1, -.3 - aire * .03], antebrazoI: [-.3 - aire * .025, 0, .04], manoI: [.05, 1.25, .06], dedosI: [1.3 + .06 * aire, 0, 0], // los puños cerrados, el dorso hacia fuera
+  brazoD: [.06, -.1, .3 + aire * .03], antebrazoD: [-.36 - aire * .025, 0, -.04], manoD: [.05, -1.25, -.06], dedosD: [1.3 + .06 * aire, 0, 0],
   pies: quieto(.1, .13, -.07, .3, .22),
  }, f, { vuelo: .05, onda: .05, lado: .045, cae: .2 });
 }

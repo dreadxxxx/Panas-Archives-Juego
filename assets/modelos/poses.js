@@ -4,6 +4,7 @@
  Así los pies se quedan clavados en el suelo. `sube` y `lado` mueven la cadera. En `andar`, k es la velocidad en m/s. */
 window.POSES = window.POSES || {};
 window.MARCHA = (() => {
+const R = { ritmo: null }; // ritmo: por dónde va el paso de quien se está dibujando { w, t }. Así, al cambiar de velocidad, el pie no salta
 const sin = Math.sin, cos = Math.cos, PI = Math.PI, mez = (a, b, t) => a + (b - a) * t;
 const suave = x => { x = Math.max(0, Math.min(1, x)); return x * x * (3 - 2 * x) };
 const pulso = (t, cada, dura) => { const f = ((t % cada) + cada) % cada; return f < dura ? sin(f / dura * PI) : 0 };
@@ -19,8 +20,8 @@ function pie(u, s, apoyo, alza, planta) {
 /* andar entero a partir de una postura: T = segundos por zancada a 1 m/s */
 function andar(p, t, v, { T = 1.15, apoyo = .62, alza = .07, planta = .13, brazo = .4, codo = .25, balanceo = .022, bote = .018, giro = .09, abre = 0, afuera = .08, cojea = 0, hunde = .02 } = {}) {
  let dur = T / Math.sqrt(Math.max(.25, v)); const s0 = v * dur * apoyo / 2, s = Math.min(.46, s0); if (s0 > s) dur *= s / s0; // si la zancada no da más, el paso se acelera: el pie no patina
- const w = (t / dur) % 1, a = cos(w * 2 * PI);
- const I = pie(w, s, apoyo, alza, planta), D = pie((w + .5) % 1, s * (1 - cojea), apoyo, alza * (1 - cojea * .8), planta);
+ let w = (t / dur) % 1; if (R.ritmo) { const r = R.ritmo, q = t - (r.t ?? t); if (r.w == null) r.w = w; else if (q > 0 && q < .7) r.w += q / dur; r.t = t; w = ((r.w % 1) + 1) % 1 } const a = cos(w * 2 * PI);
+ const I = pie(w, s, apoyo, alza, planta), D = pie((w + .5) % 1, s * (1 - cojea), apoyo * (1 - cojea), alza * (1 - cojea * .8), planta);
  p.pies = { I: { ...I, x: -abre, yaw: -afuera }, D: { ...D, x: abre, yaw: afuera } };
  p.sube = (p.sube || 0) - hunde - s * s * .42 - cos(w * 4 * PI) * bote - (cojea ? Math.max(0, sin((w - .05) * 2 * PI)) * cojea * .05 : 0);
  p.lado = -sin((w - .02) * 2 * PI) * balanceo;                                  // el peso, sobre el pie que apoya
@@ -37,7 +38,7 @@ const garras = (p, s, A, v = 0) => {
  ['brazo', 'antebrazo', 'mano'].forEach((n, i) => { for (const [l, g] of [['I', -1], ['D', 1]]) { const a = p[n + l] || [0, 0, 0], b = [A[i][0], A[i][1] * g, A[i][2] * g]; p[n + l] = a.map((x, j) => mez(x, b[j], s) + (j ? v * (i + 1) * .5 : 0)) } });
  const cierra = sin(v * 60) * .15 * s; p.dedosI = [mez((p.dedosI || [0])[0], -.1 + cierra, s), 0, 0]; p.dedosD = [mez((p.dedosD || [0])[0], -.1 - cierra, s), 0, 0];
 };
-return { andar, quieto, suave, pulso, garras };
+return { andar, quieto, suave, pulso, garras, R };
 })();
 (() => {
 const { andar, quieto, suave, pulso, garras } = MARCHA, sin = Math.sin, max = Math.max;

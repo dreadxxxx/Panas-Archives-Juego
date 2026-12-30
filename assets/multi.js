@@ -30,7 +30,7 @@ const cuerpo = j => ({ nombre: PANAS[j.quien].nombre, x: j.vx, z: j.vz, y: MUNDO
 const yo = Math.random().toString(36).slice(2, 8);
 let canal = null, rol = null, codigo = '';
 const cargarPeer = () => window.Peer ? Promise.resolve() : new Promise((ok, no) => {
- const s = document.createElement('script'); s.src = 'https://cdnjs.cloudflare.com/ajax/libs/peerjs/1.5.4/peerjs.min.js';
+ const s = document.createElement('script'); s.src = 'assets/lib/peerjs.min.js';
  s.onload = ok; s.onerror = () => no(Error('No se pudo cargar la conexión. ¿Hay internet?')); document.head.append(s);
 });
 async function conectar(esAnfitrion, cod, alRecibir, alPerder) {
@@ -43,13 +43,13 @@ async function conectar(esAnfitrion, cod, alRecibir, alPerder) {
  return new Promise((ok, no) => {
   const peer = esAnfitrion ? new Peer('panas-archives-' + cod) : new Peer(), enlaces = new Map();
   const reloj = setTimeout(() => { peer.destroy(); no(Error(esAnfitrion ? 'El servidor de salas no responde.' : 'No encuentro esa sala.')) }, 15000);
-  const api = { enviar: (m, para) => { for (const [id, c] of enlaces) if ((!para || para === id) && c.open) c.send(m) }, cerrar: () => peer.destroy() };
+  const api = { peer, enviar: (m, para) => { for (const [id, c] of enlaces) if ((!para || para === id) && c.open) c.send(m) }, cerrar: () => peer.destroy() };
   const atender = (c, listo) => {
    c.on('open', () => { enlaces.set(c.peer, c); listo?.() });
    c.on('data', m => alRecibir(m, c.peer));
    c.on('close', () => { enlaces.delete(c.peer); alPerder(c.peer) });
   };
-  peer.on('error', e => { clearTimeout(reloj); no(Error(e.type === 'unavailable-id' ? 'Ese código ya está en uso, prueba otra vez.' : e.type === 'peer-unavailable' ? 'No encuentro esa sala.' : 'Fallo de conexión: ' + e.type)) });
+  peer.on('error', e => { clearTimeout(reloj); if (!enlaces.size) setTimeout(() => peer.destroy()); no(Error(e.type === 'unavailable-id' ? 'Ese código ya está en uso, prueba otra vez.' : e.type === 'peer-unavailable' ? 'No encuentro esa sala.' : 'Fallo de conexión: ' + e.type)) });
   peer.on('open', () => {
    if (esAnfitrion) { clearTimeout(reloj); peer.on('connection', c => atender(c)); ok(api) }
    else atender(peer.connect('panas-archives-' + cod, { reliable: true }), () => { clearTimeout(reloj); ok(api) });

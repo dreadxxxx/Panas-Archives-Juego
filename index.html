@@ -415,6 +415,7 @@ canvas.tinta{position:absolute;left:0;top:0;pointer-events:none;mix-blend-mode:m
 #sala .sl-papel.mio{border-color:#eafff0;box-shadow:0 0 0 1px #eafff0,0 0 1.4cqw #3dff8655;opacity:1}
 .sl-mandos{position:absolute;right:2.5cqw;bottom:2.5cqw;width:24cqw;display:flex;flex-direction:column;gap:.7cqw}
 .sl-bots{display:flex;align-items:center;gap:.7cqw;padding:.2cqw .8cqw;background:#020805d9}.sl-bots span{flex:1}.sl-bots b{min-width:1.6cqw;text-align:center;font-weight:400;color:#eafff0}
+#sala .sl-traje{flex-wrap:wrap}#sala .sl-traje b{min-width:9cqw;flex:1}#sala .sl-traje small{flex-basis:100%;font-size:1.15cqw;text-align:center;color:#ffd27a}#sala .sl-traje span{flex:0 1 auto}
 #sala .sl-bots button{padding:.1cqw .9cqw}
 .sl-falta{margin:0;padding:.2cqw .8cqw;color:#ffd27a;background:#020805d9}
 .sl-pie{display:flex;gap:.8cqw}#sala .sl-va{flex:1;font-size:2.2cqw;color:#04140a;background:#a9e6b8;border-color:#eafff0}#sala .sl-va:enabled:hover{background:#eafff0;color:#04140a}#sala .sl-va.si{color:#eafff0;background:#0f3320}
@@ -440,7 +441,8 @@ canvas.tinta{position:absolute;left:0;top:0;pointer-events:none;mix-blend-mode:m
 <button class="doc carpeta" id="secreta" aria-label="Noche secreta" hidden><strong>SECRETA</strong></button>
 <button class="doc" id="como"><u>¡LEE ESTO!</u><span>Cómo jugar</span><small>— el anterior guardia</small></button>
 <div class="doc" id="opciones"><u>AJUSTES</u><label>Volumen<input id="vol" type="range" min="0" max="100" value="80"></label><label>Menos destellos<span class="interruptor"><i id="calma-no">NO</i><input id="calma" type="checkbox"><i id="calma-si">SÍ</i></span><b id="calma-estado"></b></label></div>
-<div class="doc" id="mas"><u>MÁS</u><label>Calidad baja<input id="baja" type="checkbox"></label><button id="multi">Multijugador</button></div>
+<div class="doc" id="mas"><u>MÁS</u><label>Calidad baja<input id="baja" type="checkbox"></label><button id="multi">Multijugador</button><button id="cerrar" hidden onclick="APP.salir()">Salir del juego</button></div>
+<script>if(window.APP) document.getElementById('cerrar').hidden=false // solo en el programa propio (tools/juego)</script>
 <button class="doc" id="borrar">Borrar progreso</button>
 <canvas id="vapor" width="200" height="270"></canvas>
 <div id="carp" hidden><div id="libro"><div class="lado" id="carp-fondo"><div id="carp-der"></div></div><div class="lado" id="tapa"><div id="carp-tapa"></div><div id="carp-izq"></div></div></div></div>
@@ -519,6 +521,7 @@ canvas.tinta{position:absolute;left:0;top:0;pointer-events:none;mix-blend-mode:m
 <script src="assets/imagen.js"></script>
 <script src="assets/modelos/oficina.js"></script>
 <script src="assets/modelos/salas.js"></script>
+<script src="assets/modelos/agarres.js"></script>
 <script src="assets/modelos/anclas.js"></script>
 <script src="assets/modelos/mesa.js"></script>
 <script src="assets/salas.js"></script>
@@ -2202,7 +2205,8 @@ uniform sampler2D img; uniform vec3 tono, ojo, fDir; uniform float emite, corte;
 uniform vec4 lz[5]; uniform vec3 lc[5];
 uniform vec4 sombra[10]; uniform float torcha, solo, estudio;
 uniform sampler2D det; uniform vec4 mat, filas[32]; uniform float relieve, modelado;
-uniform highp sampler2DShadow sm; uniform mat4 VPL; uniform vec4 pantalla, niebla; uniform float paso; uniform sampler2D nmap, env, espejo; uniform float hdr, tiempo, clipY, moja, amb; uniform vec2 cono, tam; uniform float rendija; uniform float gente, cubre; uniform vec4 filo; uniform sampler2D mapaN; // gente: 1 piel, 2 tela, 3 pelo, 4 dientes, 5 lo que lleva encima; mapaN: normal y rugosidad
+uniform highp sampler2DShadow sm; uniform mat4 VPL; uniform vec4 pantalla, niebla; uniform float paso; uniform sampler2D nmap, env, espejo; uniform float hdr, tiempo, clipY, moja, amb; uniform vec2 cono, tam; uniform float rendija; uniform float gente, cubre; uniform float velo; uniform vec4 filo, her[4]; // her: dónde está herido, en reposo, y de qué tamaño
+ uniform sampler2D mapaN; // gente: 1 piel, 2 tela, 3 pelo, 4 dientes, 5 lo que lleva encima; mapaN: normal y rugosidad
 // // la lámpara de las salas 3D: hacia dónde alumbra y el mapa de lo que tapa
 float hz(vec2 p){ vec3 q=fract(vec3(p.xyx)*.1031); q+=dot(q,q.yzx+33.33); return fract((q.x+q.y)*q.z); }
 float ruido(vec2 p){ vec2 i=floor(p),f=fract(p); f=f*f*(3.-2.*f); return mix(mix(hz(i),hz(i+vec2(1,0)),f.x),mix(hz(i+vec2(0,1)),hz(i+vec2(1,1)),f.x),f.y); }
@@ -2225,6 +2229,7 @@ void main(){
  vec4 t=texture(img,vUv); float pelo=1.;
  if(gente>2.5&&gente<3.5){ vec2 w=vUv*512.; float lod=max(0.,.5*log2(max(dot(dFdx(w),dFdx(w)),dot(dFdy(w),dFdy(w))))), a=t.a*(1.+lod*.3); pelo=cubre>.5?clamp((a-.42)/max(fwidth(a),.0001)+.5,0.,1.):step(.4,a); if(pelo<.06) discard; } // los mechones no adelgazan de lejos y acaban en punta blanda
  else if(t.a<corte) discard;
+ if(velo>0.&&fract(sin(dot(floor(gl_FragCoord.xy*.5),vec2(12.9898,78.233))+floor(tiempo*11.)*3.7)*43758.5453)<velo+.22*sin(vP.y*9.-tiempo*2.3)) discard; // un fantasma: a medio borrar, como una mala señal
  if(cuarto.w>1.5){ o=vec4(0.); return; }
  if(nube>0.){ float a=t.a*nube; o=vec4((hdr>.5?pow(tono,vec3(2.2))*1.3:tono)*a,a); return; }
  if(cuarto.w>.5){ if(abs(vP.x)>cuarto.x||vP.z<cuarto.y||vP.y<-.01) discard; o=vec4(0.,0.,0.,1.); return; } // solo la sombra, recortada a la sala
@@ -2243,6 +2248,10 @@ void main(){
   alto=d.r*.0022*(.4+m.w); if(piel>1.5){ int fi=clamp(int(vUv.y*32.),0,31); vec2 mi=fino(fi,du); alto+=mi.x; albedo*=mi.y*mi.y; if(fi==3||fi==9||fi==12||fi==13||fi==16||(fi>17&&fi<21)){ m.x*=.45; m.y*=.55; m.z*=.4; } }
  }
  if(gente>.5&&gente<4.5){ m=vec4(gente<1.5?.075:gente<2.5?.03:gente<3.5?.14:.35,20.,0.,0.); alto=0.; if(gente<2.5){ vec2 mi=fino(gente<1.5?6:13,du); alto=mi.x*(gente<1.5?.8:1.); albedo*=mix(1.,mi.y,gente<1.5?.7:.55); } }
+ float mojado=0.; if(gente>.5&&her[0].w>0.) for(int i=0;i<4;i++){ vec4 H=her[i]; if(H.w<=0.) break; vec3 q=vO-H.xyz; // la sangre empapa hacia abajo; en medio, tres zarpazos
+  float n1=ruido(vO.xy*31.+vO.zz*23.), n2_=ruido(vO.xy*88.+vO.zz*61.), d=length(vec3(q.x,q.y>0.?q.y*1.15:q.y*(.34+.3*n1),q.z)), s=smoothstep(H.w,H.w*.42,d+(n1-.5)*H.w*.85+(n2_-.5)*H.w*.22);
+  float a=q.x*.86+q.y*.5, b=q.y*.86-q.x*.5, k=abs(mod(a+.02,.04)-.02), z=step(abs(a),.058)*smoothstep(H.w*.62,H.w*.3,abs(b)+(n1-.5)*.03), r=z*smoothstep(.0085,.0035,k+(n2_-.5)*.005)*smoothstep(H.w*1.1,H.w*.8,length(q));
+  albedo=mix(albedo,vec3(.05,.0035,.003)*(.6+.8*n2_),s*.93); albedo=mix(albedo,vec3(.2,.012,.009)*(.35+1.2*n2_),r); alto-=r*.0035; mojado=max(mojado,max(s*.85,r)); }
  { // el relieve, a partir de cuánto sube o baja la superficie
   vec3 px=dFdx(vP), py=dFdy(vP); vec3 r1=cross(py,N), r2=cross(N,px); float dt_=dot(px,r1);
   vec3 g=sign(dt_)*(dFdx(alto)*r1+dFdy(alto)*r2); if(abs(dt_)>1e-12) N=normalize(abs(dt_)*N-g);
@@ -2254,7 +2263,7 @@ void main(){
   if(iv>1e-20&&fu>0.){ iv=1./sqrt(iv*.5); N=normalize(N+T*n2.x*iv+B*n2.y*iv); } ru=clamp(ru+(nm.z-.5)*.42*(fu>0.?1.:0.),.1,1.); hueco=mix(1.,nm.a,min(1.,fu*1.4)); }
  if(gente>.5&&gente<4.5){ // la gente trae su propio relieve y su propia rugosidad, pintados
   vec2 n2=fina.xy*2.-1.; vec3 q1=dFdx(vP), q2=dFdy(vP); vec2 w1=dFdx(vUv), w2=dFdy(vUv); vec3 p2=cross(q2,N), p1=cross(N,q1), T=p2*w1.x+p1*w2.x, B=p2*w1.y+p1*w2.y; float iv=max(dot(T,T),dot(B,B));
-  if(gente<2.5&&iv>1e-22){ iv=1./sqrt(iv); N=normalize(N*sqrt(max(.05,1.-dot(n2,n2)))+T*n2.x*iv-B*n2.y*iv); } ru=fina.z; }
+  if(gente<2.5&&iv>1e-22){ iv=1./sqrt(iv); N=normalize(N*sqrt(max(.05,1.-dot(n2,n2)))+T*n2.x*iv-B*n2.y*iv); } ru=mix(fina.z,.3,mojado); }
  { vec3 a=dFdx(N), b=dFdy(N); float va=min(.35,.6*(dot(a,a)+dot(b,b))); ru=pow(min(1.,pow(ru,4.)+va),.25); } // donde la forma es más fina que un píxel, el brillo se abre en vez de chispear
  if(moja>0.&&vP.y<.03&&vP.y>-.05&&N0.y>.9&&modelado<.5&&piel<.5){ moj=smoothstep(.5,.62,fbm(vP.xz*.62+moja*17.))*min(1.,moja); ru=mix(ru,.07,moj); N=normalize(mix(N,N0,moj*.93)); albedo*=1.-.5*moj; m.x=mix(m.x,1.,moj); }
  float f0=.018+.15*m.x;
@@ -2299,7 +2308,7 @@ void main(){
 const hacer=(t,s)=>{const h=gl.createShader(t);gl.shaderSource(h,s);gl.compileShader(h);if(!gl.getShaderParameter(h,gl.COMPILE_STATUS)) throw Error(gl.getShaderInfoLog(h));return h};
 const P=gl.createProgram();gl.attachShader(P,hacer(gl.VERTEX_SHADER,VS));gl.attachShader(P,hacer(gl.FRAGMENT_SHADER,FS));gl.linkProgram(P);gl.useProgram(P);
 const U=n=>gl.getUniformLocation(P,n), A=n=>gl.getAttribLocation(P,n);
-const u={VP:U('VP'),M:U('M'),tono:U('tono'),ojo:U('ojo'),fDir:U('fDir'),emite:U('emite'),corte:U('corte'),lz:U('lz[0]'),lc:U('lc[0]'),sombra:U('sombra[0]'),torcha:U('torcha'),solo:U('solo'),estudio:U('estudio'),det:U('det'),mat:U('mat'),filas:U('filas[0]'),relieve:U('relieve'),modelado:U('modelado'),hue:U('hue[0]'),plano:U('plano'),piel:U('piel'),cuarto:U('cuarto'),nube:U('nube'),rejilla:U('rejilla'),VPL:U('VPL'),pantalla:U('pantalla'),paso:U('paso'),niebla:U('niebla'),nmap:U('nmap'),env:U('env'),espejo:U('espejo'),hdr:U('hdr'),tiempo:U('tiempo'),clipY:U('clipY'),moja:U('moja'),amb:U('amb'),rendija:U('rendija'),cono:U('cono'),tam:U('tam'),gente:U('gente'),cubre:U('cubre'),filo:U('filo'),mapaN:U('mapaN')};gl.uniform1i(u.mapaN,6);gl.uniform4f(u.filo,0,0,0,-1);gl.vertexAttrib4f(A('h2'),0,0,0,0);
+const u={VP:U('VP'),M:U('M'),tono:U('tono'),ojo:U('ojo'),fDir:U('fDir'),emite:U('emite'),corte:U('corte'),lz:U('lz[0]'),lc:U('lc[0]'),sombra:U('sombra[0]'),torcha:U('torcha'),solo:U('solo'),estudio:U('estudio'),det:U('det'),mat:U('mat'),filas:U('filas[0]'),relieve:U('relieve'),modelado:U('modelado'),hue:U('hue[0]'),plano:U('plano'),piel:U('piel'),cuarto:U('cuarto'),nube:U('nube'),rejilla:U('rejilla'),VPL:U('VPL'),pantalla:U('pantalla'),paso:U('paso'),niebla:U('niebla'),nmap:U('nmap'),env:U('env'),espejo:U('espejo'),hdr:U('hdr'),tiempo:U('tiempo'),clipY:U('clipY'),moja:U('moja'),amb:U('amb'),rendija:U('rendija'),cono:U('cono'),tam:U('tam'),gente:U('gente'),cubre:U('cubre'),filo:U('filo'),velo:U('velo'),her:U('her[0]'),mapaN:U('mapaN')};gl.uniform1i(u.mapaN,6);gl.uniform4f(u.filo,0,0,0,-1);gl.vertexAttrib4f(A('h2'),0,0,0,0);
 gl.uniform1i(U('sm'),2); // su propia unidad: un muestreador de sombras no puede compartirla
 gl.enable(gl.DEPTH_TEST);
 gl.uniform1i(u.nmap,3);gl.uniform1i(u.env,4);gl.uniform1i(u.espejo,5);gl.uniform1f(u.amb,1);gl.uniform2f(u.cono,.9806,.9981);gl.uniform2f(u.tam,1280,720);
@@ -2816,7 +2825,8 @@ function pana3d(q,e){
  if(hay3d(q.nombre)){ // modelo articulado: anda hasta la puerta y allí se asoma y llama; los bajitos se aúpan hasta la rejilla si está cerrada
   if(q.mundo) return figura(q.nombre,M(T(q.mundo.x,0,q.mundo.z),RY(q.mundo.yaw+Math.PI)),q.andando?'andar':q.z>-1.2?'puerta':'espera',e.t,q.v||1,{solo:q.dentro?0:1,ojos:q.dentro?.6:e.luz[q.lado]?.35:0});
   const enPuerta=q.z>-1&&!q.andando, giro=(q.lado==='I'?-.45:.45)*(q.z>-1?1:.4);
-  figura(q.nombre,M(LADO[q.lado],T(enPuerta?(q.lado==='I'?.08:-.08):0,e.rota[q.lado]?0:({Lenningo:.1,Claudenso:.14}[q.nombre]||0)*e.p[q.lado],q.z),RY(giro)),q.andando?'andar':enPuerta&&!(q.nombre==='Lenningo'&&e.p[q.lado]>.5)?'puerta':'espera',e.t,q.v||1,{solo:1,ojos:e.luz[q.lado]?.35:0}); if(!e.luz[q.lado]) HUMOS.length=0; // sin linterna no brillan, ni el humo de Ethan
+  const B=M(LADO[q.lado],T(enPuerta?(q.lado==='I'?.08:-.08):0,e.rota[q.lado]?0:({Lenningo:.1}[q.nombre]||0)*e.p[q.lado],q.z),RY(giro)), d=ojo.map((v,i)=>v-B[12+i]); // asomado, no te quita ojo
+  figura(q.nombre,B,q.andando?'andar':enPuerta&&!(q.nombre==='Lenningo'&&e.p[q.lado]>.5)?'puerta':'espera',e.t,q.v||1,{solo:1,ojos:e.luz[q.lado]?.35:0,...(enPuerta&&q.nombre!=='Nikolas'?{gesto:{mira:[0,4,8].map(i=>B[i]*d[0]+B[i+1]*d[1]+B[i+2]*d[2]),cuanto:.85}}:{})}); if(!e.luz[q.lado]) HUMOS.length=0; // sin linterna no brillan, ni el humo de Ethan
   return;
  }
  if(!lista(m)||!M3D) return;
@@ -2894,10 +2904,13 @@ function caraReal(A,anim,t,miedo=0){const [m,d]=SIENTE[anim]||[0,0], M_=Math.max
 /* el pájaro: parpadea de golpe y poco; el pico lo abre su postura, y a veces castañetea */
 function caraAve(A,anim,t,pose){const q=pose.mandibula?.[0]||0, f=(t+.4*Math.sin(t*.7))%3.9, p=f<.16?Math.sin(f/.16*Math.PI):0, c=(t+1.7)%6.1, tac=c<.5?Math.max(0,Math.sin(c*50))*.09:0;return {parpados:[(p*1.15+(/ataque|golpe/.test(anim)?-.1:.04))*A.parpados,0,0],mandibula:[-.035+q*.62+tac,0,0]}}
 /* un Pana con cara de verdad: no parpadea a compás, y la mandíbula la manda su postura; a Ethan le falta el aire */
+function caraLucha(A,anim,t,pose){const q=pose.mandibula?.[0]||0, f=(t+.5*Math.sin(t*.6))%4.4, p=f<.17?Math.sin(f/.17*Math.PI):0, at=/ataque|golpe|agarrar|destroza/.test(anim)?1:0;return {parpados:[(p*1.05+.08-.2*at)*A.parpados,0,0],mandibula:[.012+.014*Math.sin(t*1.7)+q*.7+.1*at,0,0]}} // Nikelu: los dientes apretados; solo abre la boca para pegar
+function caraTitere(A,anim,t,pose){const q=pose.mandibula?.[0]||0, f=(t+.7*Math.sin(t*.43))%5.2, c=f<.62?Math.max(0,Math.sin(f*41))*.5:0;return {mandibula:[.035-.045*Math.max(0,Math.sin(t*.61))**5+q*.5-c*.42,0,0]}} // Claudenso: la sonrisa de par en par; a ratos se le cierra un poco y castañetea
 function caraBestia(A,anim,t,pose){const q=pose.mandibula?.[0]||0, f=(t*.73+Math.sin(t*.31)*.6)%4.7, p=f<.5?Math.sin(f/.5*Math.PI):0, aire=Math.max(0,Math.sin(t*1.9))**2, at=/ataque|golpe|agarrar|destroza/.test(anim)?1:0;
  const v={parpados:p*.75-.12-.1*at,parpadosB:.1+.25*p+.2*at,cejas:-.3-.4*at,mandibula:-.2+.42*aire+q*1.4+.5*at,bocaI:.25*aire+.3*at,bocaD:.15*aire+.3*at};
  return Object.fromEntries(Object.entries(v).map(([k,x])=>[k,[x*A[k],0,0]]))}
 const dedo=(p,f,t)=>{if(f.fijo) return [Math.sin(t*1.3+f.k)*.012,0,0]; const c=(p['dedos'+f.l]?.[0]||0)*f.m, s=f.l==='I'?-1:1, a=max0(-c), v=Math.sin(t*(1.1+f.k*.23)+f.k*1.7+(s>0?2:0))*.05; // cuánto se dobla cada falange: los dedos cierran uno detrás de otro
+ if(f.k===4&&p.puno&&c>.9) return f.j?[-.35,0,-s*.75]:[-.5,0,-s*.95]; // el puño cerrado: el pulgar cruza por encima de los dedos
  if(f.k===4) return [-(c>0?c*.5:c*.4)-v,0,s*(f.j?0:a*.5-(c>0?c*.25:0))];
  return f.j?[-(c>0?c*1.15:c*1.2)-v,0,0]:[-(c>0?c*(.78+f.k*.06):c*1.3)-v*.7,0,s*(f.k-1.5)*(.05+a*.55)*(c>.6?0:1)]}, max0=v=>v>0?v:0;
 function crudo(nombre,calidad){ // vertices [pos, normal, uv] e indices de cada pieza
@@ -2953,8 +2966,10 @@ function piernas(H,pose){
  return giros;
 }
 const PASANDO=new Map(), PRISA={levanta:1.6,golpe:.07,golpeIz:.07,patada:.09,recibe:.05,agarrar:.12,agarrado:.1,ataque:.1,cae:.08}; // quien -> {anim,desde,t0,ultima}
+const RITMOS=new Map(); // clave -> por dónde va su paso
+function conRitmo(clave,f){const R=window.MARCHA?.R;if(clave==null||!R) return f();if(RITMOS.size>40) RITMOS.clear();if(!RITMOS.has(clave)) RITMOS.set(clave,{});R.ritmo=RITMOS.get(clave);try{return f()}finally{R.ritmo=null}}
 function transita(clave,nombre,anim,t,k){ // funde la postura en la que estaba con la nueva
- const nueva=(POSES[nombre][anim]||POSES[nombre].espera)(t,k); if(clave==null||!window.mezPose) return nueva;
+ const nueva=conRitmo(clave,()=>(POSES[nombre][anim]||POSES[nombre].espera)(t,k)); if(clave==null||!window.mezPose) return nueva;
  let m=PASANDO.get(clave); if(!m||m.nombre!==nombre||t<m.t-.5||t-m.t>.6){if(PASANDO.size>60) PASANDO.clear();PASANDO.set(clave,m={nombre,anim,desde:null,t0:t,t,ultima:nueva})}
  if(m.anim!==anim){m.desde=m.ultima;m.anim=anim;m.t0=t}
  const s=m.desde?Math.min(1,Math.max(0,(t-m.t0)/(PRISA[anim]||.22))):1, p=s<1?mezPose(m.desde,nueva,s*s*(3-2*s)):nueva; if(s>=1) m.desde=null; m.t=t;m.ultima=p;return p;
@@ -2991,9 +3006,9 @@ function esqueleto(H,nombre,base,anim,t,k,clave,marco,toca,gesto){ // donde qued
  if(E!==1) pose={...pose,sube:(pose.sube||0)*E,lado:(pose.lado||0)*E,pies:pose.pies&&{I:zancada(pose.pies.I,E),D:zancada(pose.pies.D,E)}}; // las posturas se escribieron para alguien más bajo
  if(marco){const b=marco.baja,s=(n,x)=>{const a=pose[n]||[0,0,0];pose[n]=[a[0]+x*b,a[1]*(1-.5*b),a[2]*(1-.4*b)]};pose={...pose,sube:(pose.sube||0)-.05*b};s('lumbar',.13);s('torax',.12);s('cuello',.16);s('craneo',-.12);if(marco.toca.s>.1) pose.dedosI=[.75*marco.toca.s,0,0]}
  if(toca){pose={...pose};for(const l in toca) if(toca[l].c!=null){const n='dedos'+l, a=pose[n]?.[0]||0;pose[n]=[a+((o.dedos?1:.95)*toca[l].c-a)*(toca[l].s??1),0,0]}} // la mano se cierra sobre lo que toca
- const mundo=[], pies=pose.pies?piernas(H,pose):{}, ca=o.bestia==='ave'?caraAve(o.real,anim,t,pose):o.bestia?caraBestia(o.real,anim,t,pose):o.real?caraReal(o.real,anim,t,toca?.miedo):o.gente?cara(anim,t,toca?.miedo):null;
+ const agarrado=AGARRE_, mundo=[], pies=pose.pies?piernas(H,pose):{}, ca=o.bestia==='ave'?caraAve(o.real,anim,t,pose):o.bestia==='titere'?caraTitere(o.real,anim,t,pose):o.bestia==='lucha'?caraLucha(o.real,anim,t,pose):o.bestia?caraBestia(o.real,anim,t,pose):o.real?caraReal(o.real,anim,t,toca?.miedo):o.gente?cara(anim,t,toca?.miedo):null;
  H.forEach((z,i)=>{
-  const a=z.dedo?dedo(pose,z.dedo,t):z.n.startsWith('dedos')?o.dedos?[0,0,0]:(q=>[-q[0],q[1],q[2]])(pose[z.n]||[0,0,0]):ca&&ca[z.n]||pose[z.n]||(z.n==='parpados'?anim==='dormido'?[1.05,0,0]:parpadeo(t):[0,0,0]), local=M(T(...z.eje),pies[z.n]||M(RZ(a[2]),RY(a[1]),RX(a[0])));
+  const a=z.dedo?agarrado&&z.dedo.l==='I'?agarrado.d[z.n.slice(0,3)].map((v,i)=>v*agarrado.s+dedo(pose,z.dedo,t)[i]*(1-agarrado.s)):dedo(pose,z.dedo,t):z.n.startsWith('dedos')?o.dedos?[0,0,0]:(q=>[-q[0],q[1],q[2]])(pose[z.n]||[0,0,0]):ca&&ca[z.n]||pose[z.n]||(z.n==='parpados'?anim==='dormido'?[1.05,0,0]:parpadeo(t):[0,0,0]), local=M(T(...z.eje),pies[z.n]||M(RZ(a[2]),RY(a[1]),RX(a[0])));
   mundo[i]=z.padre<0?M(base,T(pose.lado||0,pose.sube||0,0),local):M(mundo[z.padre],local);
   if(gesto?.mira&&z.n==='craneo'){ // la cabeza se vuelve hacia un punto: desde los ojos, no desde el cuello
    const P=mundo[z.padre], o=MODELOS[nombre].ojos, e=[0,1,2].map(j=>o.reduce((s,q)=>s+q[j],0)/o.length), q=punto3(base,...gesto.mira);let r=a;
@@ -3003,15 +3018,28 @@ function esqueleto(H,nombre,base,anim,t,k,clave,marco,toca,gesto){ // donde qued
  });
  if(marco) alcanza(H,mundo,'I',marco.toca);
  if(toca) for(const l in toca) alcanza(H,mundo,l,o.mano?{...toca[l],palma:(toca[l].palma??.085)*o.mano}:toca[l]);
+ if(pose.tapa) H.forEach((z,i)=>{if(pose.tapa.includes(z.n)) mundo[i]=M(mundo[i],S3(.001,.001,.001))}); // como oculta, pero lo que cuelga de ese hueso se sigue viendo
  return mundo;
 }
 const matricesPiel=(H,mundo)=>{const f=new Float32Array(H.length*16);H.forEach((z,i)=>f.set(M(mundo[i],T(-z.fijo[0],-z.fijo[1],-z.fijo[2])),i*16));return f};
+const cuelga=(H,{m,asa})=>{ // lo que tiene asa cuelga de su peso: gira sobre la barra hasta quedar derecho, apunte adonde apunte la mano
+ if(!asa) return M(H,new Float32Array(m)); const x=(a,b)=>[a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]], a=uni([0,1,2].map(i=>-H[i])), k=a[1], u=uni([-k*a[0],1-k*a[1]+1e-4,-k*a[2]]), f=x(a,u), A=[asa.eje,asa.sube,x(asa.eje,asa.sube)], B=[a,u,f], P=punto3(H,...asa.p), R=[0,1,2].map(j=>[0,1,2].map(i=>B[0][i]*A[0][j]+B[1][i]*A[1][j]+B[2][i]*A[2][j]));
+ return new Float32Array([...R[0],0,...R[1],0,...R[2],0,...[0,1,2].map(i=>P[i]-R[0][i]*asa.g[0]-R[1][i]*asa.g[1]-R[2][i]*asa.g[2]),1])};
+let AGARRE_=null; // cómo cierra la mano I sobre lo que lleva (tools/agarres.js): {d, m, s: cuánto de cerrada}
 function figura(nombre,base,anim,t,k,op={}){
+ if(op.velo&&op.sombra) return; // los fantasmas no tienen sombra
+ const ag=op.lleva&&window.AGARRES?.[nombre]?.[op.lleva.tipo];AGARRE_=ag?{...ag,s:op.lleva.s??1}:null;
  const {huesos,mallas}=cargaPiel(nombre,op.lejos), mundo=esqueleto(huesos,nombre,base,anim,t,k,op.clave,op.marco,op.toca,op.gesto), o=MODELOS[nombre];
  gl.uniformMatrix4fv(u.hue,false,matricesPiel(huesos,mundo));
+ if(op.heridas?.length){const h=new Float32Array(16);op.heridas.slice(0,4).forEach((q,i)=>h.set(q,i*4));gl.uniform4fv(u.her,h)}
  if(o.filo){const f=op.solo?Math.min(1,(op.ojos||0)/.35):1;gl.uniform4f(u.filo,...o.filo.map(v=>v*f),f)} // un filo de luz para que se lea en lo oscuro; a oscuras en la oficina, nada: lo descubre la linterna
- for(const z of mallas) pinta(z.malla,z.tex,YO,z.tex===PALETA||z.clase?o.bestia&&z.clase===2?{...op,corte:.5}:op:{...op,corte:.45},z.clase||(o.real?5:0),z.nor);
+ if(op.velo){gl.uniform1f(u.velo,op.velo);gl.uniform4f(u.filo,.5,.72,.85,0)}
+ const tinte=z=>{const c=z.clase===2?op.traje?.ropa:z.clase===3?op.traje?.pelo:o.real||o.gente?null:op.traje?.todo,b=op.tono||[1,1,1];return c?{...op,tono:b.map((v,i)=>v*c[i])}:op}; // el traje que ha elegido cada uno: solo tiñe la ropa o el pelo
+ for(const z of mallas){const p=tinte(z);pinta(z.malla,z.tex,YO,z.tex===PALETA||z.clase?o.bestia&&z.clase===2?{...p,corte:.5}:p:{...p,corte:.45},z.clase||(o.real?5:0),z.nor)}
+ if(op.velo){gl.uniform1f(u.velo,0);gl.uniform4f(u.filo,0,0,0,-1)}
+ if(op.heridas?.length) gl.uniform4fv(u.her,new Float32Array(16));
  if(o.filo) gl.uniform4f(u.filo,0,0,0,-1);
+ AGARRE_=null;if(ag&&!op.lleva.vacia) pieza(op.lleva.modelo,cuelga(mundo[huesos.findIndex(z=>z.n==='manoI')],ag),op.sombra?undefined:{tono:op.lleva.tono||[.7,.66,.6],emite:op.lleva.emite}); // lo que lleva, atado a la mano y a su medida
  const eq=op.equipo&&['Equipo_'+op.equipo+'_'+nombre,'Equipo_'+op.equipo].find(n=>MODELOS[n]); if(eq) for(const z of cargaPiel(eq,op.lejos).mallas) pinta(z.malla,z.tex,YO,op,o.real?5:0); // va sobre los mismos huesos
  if(op.sombra) return;
  if(anim==='baila'){const C=M(mundo[huesos.findIndex(z=>z.n==='manoD')],T(0,-.13,.02),RX(Math.PI-.35),RY(Math.PI+Math.sin(t*6.28)*.4));prop('gorra_mesa',C);pinta(PARCHE,ROTULO.gorra,C)} // la gorra, en la mano
@@ -3019,7 +3047,7 @@ function figura(nombre,base,anim,t,k,op={}){
  if(o.globos&&anim!=='dormido') o.globos.forEach((e,i)=>{ // ojos que miran a quien los mira, a saltitos
   const p=punto3(c,...e), v=[ojoHumo[0]-p[0],ojoHumo[1]-p[1],ojoHumo[2]-p[2]], d=[0,4,8].map(j=>c[j]*v[0]+c[j+1]*v[1]+c[j+2]*v[2]), li=(x,m)=>Math.max(-m,Math.min(m,x)), n=Math.floor(t*1.3), sal=(Math.sin(n*12.9)*.5)*.08;
   pinta(BOLA,ojoDe(Array.isArray(o.iris)?o.iris[i]:o.iris),M(c,T(...e),RY(o.desvio?o.desvio[i]+li(Math.atan2(d[0],d[2])-o.desvio[i],.38)+sal*.6:(d[2]>0?li(Math.atan2(d[0],d[2]),.42):0)+sal),RX(d[2]>0?li(-Math.atan2(d[1],Math.hypot(d[0],d[2])),.3):0),RX(Math.PI/2),S3(o.rg,o.rg,o.rg)),{solo:op.solo,...(op.tono?{tono:op.tono}:o.bestia?{tono:o.bestia==='ave'?[.62,.58,.58]:[.6,.5,.46]}:o.real?{tono:[.68,.63,.6]}:{})})});
- if(anim==='dormido') op={...op,miradas:null}; else o.ojos.forEach((e,i)=>bola(c,...e,o.r,o.r*(o.bestia==='ave'&&(t+.4*Math.sin(t*.7))%3.9<.13?.08:1),o.r*.7,TX.blanco,{tono:i&&o.color2||o.color,emite:op.ojos??(o.bestia==='ave'?2.6:.55),solo:op.solo})); // brasas en los ojos
+ if(anim==='dormido') op={...op,miradas:null}; else o.ojos.forEach((e,i)=>bola(c,...e,o.r,o.r*(o.bestia==='ave'&&(t+.4*Math.sin(t*.7))%3.9<.13?.08:1),o.r*.7,TX.blanco,{tono:op.traje?.ojo||i&&o.color2||o.color,emite:op.ojos??(o.bestia==='ave'?2.6:.55),solo:op.solo})); // brasas en los ojos
  if(op.miradas) o.ojos.forEach((e,i)=>{const p=punto3(c,...e), n=[c[8],c[9],c[10]], v=[-p[0],2.25-p[1],7-p[2]], l=Math.hypot(...v), f=(n[0]*v[0]+n[1]*v[1]+n[2]*v[2])/l;if(f>.35) op.miradas.push([...enPantalla(...p),(f-.35)*1.5,6/l])});
  if(o.chispas&&!op.solo){const m=mundo[huesos.findIndex(z=>z.n===o.chispas)], f=t%2.7; // el brazo roto suelta chispas
   if(f<.5&&!calma) for(let i=0;i<7;i++){const a=i*2.4+Math.floor(t/2.7), q=punto3(m,0,-.12,0), v=f*(.5+i%3*.3);bola(YO,q[0]+Math.cos(a)*v*.5,q[1]+v*.3-f*f*2.6,q[2]+Math.sin(a)*v*.5,.005,.005,.005,TX.blanco,{tono:[1,.75,.25],emite:3*(1-f*2)})}}
@@ -3066,7 +3094,7 @@ const ALTO_=[1.95,1.85,1.82,1.9,1.72];
 const LC4=U('lc[4]');
 function unoEnSala(q,t,op){
  if(q.propio&&!op.sombra&&KIT.luzMano){KIT.luzMano(1);unoEnSala({...q,propio:0},t,op);return KIT.luzMano(0)}
- if(hay3d(q.nombre)) return figura(q.nombre,q.tumba?M(T(q.x,(q.y||0)+.95-.82*Math.min(1,q.tumba/1.5708),q.z),RY(q.yaw||0),RX(q.tumba),RY(q.rueda||0),T(0,-.95,0)):M(T(q.x,q.y||0,q.z),RY(q.yaw||0)),q.anim||'espera',t+(q.fase||0),q.v??1,{...op,clave:q.clave,marco:q.toca?null:enMarco(q,MODELOS[q.nombre]),toca:q.toca,equipo:q.equipo,lejos:!!KIT.ojo&&Math.hypot(KIT.ojo.x-q.x,KIT.ojo.z-q.z)>(KIT.gentio>6?2.2:KIT.gentio>4?3.2:6.5),...(q.gesto?{gesto:q.gesto}:{}),...(q.ojos!=null?{ojos:q.ojos}:{}),...(q.tono?{tono:q.tono}:{})}); // tumba: echado, boca abajo o boca arriba
+ if(hay3d(q.nombre)) return figura(q.nombre,q.tumba?M(T(q.x,(q.y||0)+.95-.82*Math.min(1,q.tumba/1.5708),q.z),RY(q.yaw||0),RX(q.tumba),RY(q.rueda||0),T(0,-.95,0)):M(T(q.x,q.y||0,q.z),RY(q.yaw||0)),q.anim||'espera',t+(q.fase||0),q.v??1,{...op,clave:q.clave,marco:q.toca?null:enMarco(q,MODELOS[q.nombre]),toca:q.toca,equipo:q.equipo,lejos:!!KIT.ojo&&Math.hypot(KIT.ojo.x-q.x,KIT.ojo.z-q.z)>(KIT.gentio>6?2.2:KIT.gentio>4?3.2:6.5),...(q.gesto?{gesto:q.gesto}:{}),...(q.ojos!=null?{ojos:q.ojos}:{}),...(q.tono?{tono:q.tono}:{}),...(q.velo?{velo:q.velo}:{}),...(q.traje?{traje:q.traje}:{}),...(q.heridas?{heridas:q.heridas}:{}),...(q.lleva?{lleva:q.lleva}:{})}); // tumba: echado, boca abajo o boca arriba
  const k=TODOS.findIndex(p=>p.nombre===q.nombre), m=IMG[k]; if(!lista(m)||!M3D) return; // sigue siendo su dibujo, con volumen
  if(q.anim==='dormido'){const e=ALTO_[k];return pinta(panaSentada(k),TEXDORM[k]||(TEXDORM[k]=textura(parpados(m,k))),M(T(q.x,0,q.z),RY(q.yaw||0),S3(e,e*(1+Math.sin(t*.9)*.006),e)),{corte:.45,...op})}
  if(q.anim==='lista'){ // pasa lista: mira el papel, levanta la vista y nombra a otro
@@ -4240,6 +4268,7 @@ requestAnimationFrame(ciclo);
 <script src="assets/sonido.js"></script>
 <script src="assets/ambiente.js"></script>
 <script src="assets/cinematica.js"></script>
+<script src="assets/trajes.js"></script>
 <script src="assets/sala.js"></script>
 <script src="assets/multi.js"></script>
 <script src="assets/antena.js"></script>
@@ -4247,6 +4276,7 @@ requestAnimationFrame(ciclo);
 <script src="assets/minijuegos.js"></script>
 <script src="assets/averias.js"></script>
 <script src="assets/antena_vista.js"></script>
+<script src="assets/voz.js"></script>
 <script>
 $('multi').onclick=()=>{RED.abrir();$('red-poder').textContent=RED.PODER[+$('red-quien').value].d};
 $('red-quien').onchange=()=>{$('red-poder').textContent=RED.PODER[+$('red-quien').value].d};
