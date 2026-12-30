@@ -225,7 +225,7 @@ function cerca_(dt) { // lo que gotea y lo que chisporrotea, a su hora y a su di
 function ciclo(dt) { // true: este fotograma es del paseo y el juego normal no dibuja
  if (pendiente && !$('carga') && O3D?.esViva(pendiente)) { const id = pendiente; pendiente = 0; entrar(id) }
  if (!yo) return false;
- yo.t += dt; yo.tAviso -= dt; SONIDO.prepara(); Object.assign(MUNDO.oficina, { t: yo.t, hora: 0, e: 100, guardia: false, I: false, D: false, pI: 0, pD: 0, lI: false, lD: false, ...RD()?.oficina });
+ yo.t += dt; yo.tAviso -= dt; SONIDO.prepara(); Object.assign(MUNDO.oficina, { t: yo.t, hora: 0, e: 100, apagado: false, guardia: false, I: false, D: false, pI: 0, pD: 0, lI: false, lD: false, ...RD()?.oficina });
  const F = yo.F = RD()?.forzado(yo, dt) || null; if (!F?.sinFlechas) yo.yaw += ((teclas.arrowleft ? 1 : 0) - (teclas.arrowright ? 1 : 0)) * dt * 2;
  const P = MUNDO.dato(yo.id), tubo = !!P?.ducto, viaja = !!yo.gatea, bajo = tubo || viaja && yo.gatea.t < .8 || !!yo.agacha || !!F?.bajo; if (teclas.shift && yo.agacha && !tubo && !viaja && (teclas.w || teclas.a || teclas.s || teclas.d) && !yo.sinAire) yo.agacha = false; // echar a correr te pone de pie
  MUNDO.agachado = false; yo.abajo += ((bajo ? 1 : 0) - yo.abajo) * Math.min(1, dt * 7);

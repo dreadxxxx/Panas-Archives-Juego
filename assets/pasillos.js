@@ -499,6 +499,7 @@ function hacer(P) { return K => {
   ve(o) { for (let i = 1; i < 24; i++) { const k = i / 24, x = o.x + (lx - o.x) * k, z = o.z + (lz2 - o.z) * k; if (!P.dentro(x, z, .29)) return false } return true }, // ¿se ve la lámpara desde aquí, o la tapa una esquina?
   muebles(sombra, baja, t) {
    for (const { que, o, m } of COSAS) {
+    if (que === 'cuadro_luz' && MUNDO.vivos?.some(q => q.id === P.id && Math.hypot(q.x - m[12], q.z - m[14]) < .2)) continue; // este lo pinta assets/averias.js
     if (que === 'caida') prop('sa_taquillas', M(m, T(0, .21, .55), RX(-1.5708), RZ(.03)), TONO.taquillas);
     else if (que === 'brazos') [-.8, -.27, .27, .8].forEach((x, i) => prop('sa_brazo_colgado', M(m, T(x, 2.9, .22), RZ(Math.sin(t * (.7 + i * .2) + i) * .04), RY(i)), i === 2 ? { tono: [1, .4, .3] } : CHAPA));
     else if (que === 'espumas') { if (!sombra) for (let a = 0; a < 2; a++) for (let b = 0; b < 4; b++) if (!((a + b) % 2) || !baja) prop('of_espuma', M(m, T(a * .5 - .25, 1 + b * .5, .05), S3(.575, .575, .8)), TONO.of_espuma) }

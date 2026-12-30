@@ -12,6 +12,7 @@ const PODER = [ // uno por Pana, en el orden de PANAS
  { n: 'Chispazo', cd: 50, d: 'Apaga la linterna del guardia y le quita un 15% de batería.' },
  { n: 'Atascar puerta', cd: 30, d: 'Cerca de la oficina: la puerta de tu lado se abre y se atasca 4 segundos.' }];
 const SALIDAS = [8, 1, 5, 3, 2]; // dónde empieza cada uno, lejos de la oficina
+const ATURDE = 3; // segundos que pasa aturdido un Pana al que le cae la compuerta
 const VEL = 3.2, ALCANCE = 1.55, SILLA = [0, .1]; // metros por segundo, a qué distancia se agarra al guardia, y dónde está sentado
 const redondo = v => Math.round(v * 100) / 100;
 const alGuardia = j => j.id === 'O' ? Math.hypot(j.x - SILLA[0], j.z - SILLA[1]) : 99;
@@ -23,7 +24,7 @@ function sigue(j, dt) {
  if (j.vid !== j.id || Math.hypot(j.x - j.vx, j.z - j.vz) > 3) Object.assign(j, { vid: j.id, vx: j.x, vz: j.z, vyaw: j.yaw });
  const k = Math.min(1, dt * 11); j.vx += (j.x - j.vx) * k; j.vz += (j.z - j.vz) * k; j.vyaw += Math.atan2(Math.sin(j.yaw - j.vyaw), Math.cos(j.yaw - j.vyaw)) * k;
 }
-const cuerpo = j => ({ nombre: PANAS[j.quien].nombre, x: j.vx, z: j.vz, y: MUNDO.piso(j.id, j.vx, j.vz), yaw: j.vyaw + Math.PI, anim: j.anda ? 'andar' : 'espera', v: 2.4, fase: j.anda ? 0 : j.quien * 1.7 });
+const cuerpo = j => ({ nombre: PANAS[j.quien].nombre, x: j.vx, z: j.vz, y: MUNDO.piso(j.id, j.vx, j.vz), yaw: j.vyaw + Math.PI, anim: j.at > 0 ? 'aturdido' : j.anda ? 'andar' : 'espera', v: 2.4, fase: j.anda ? 0 : j.quien * 1.7 });
 
 /* ---------- conexión ---------- */
 const yo = Math.random().toString(36).slice(2, 8);
@@ -75,7 +76,7 @@ const reparte = () => { pintarSala(lista_()); canal?.enviar({ t: 'sala', jugador
 /* mientras se espera, se pintan los pasillos y se trae al guardia: así no hay tirones al jugar */
 async function preparar() {
  if (preparando) return; preparando = true;
- if (!window.MODELOS?.Guardia) await new Promise(ok => { const s = document.createElement('script'); s.src = 'assets/modelos/guardia.js'; s.onload = s.onerror = ok; document.head.append(s) });
+ await cargaGente();
  const x = document.createElement('canvas').getContext('2d'), ids = MUNDO.PASILLOS.map(p => p.id);
  for (const [i, id] of ids.entries()) {
   await new Promise(r => setTimeout(r, 30)); if (jugando) continue; // si ya ha empezado, cada uno se pinta al llegar
@@ -118,11 +119,11 @@ function delMonstruo(m, de) {
  if (!jugando && jugadores.has(de)) { const j = jugadores.get(de); if (m.t === 'quien' && PANAS[m.quien] && ![...jugadores.values()].some(q => q.quien === m.quien)) { j.quien = m.quien; j.listo = false; return reparte() } if (m.t === 'listo') { j.listo = !!m.v; return reparte() } if (m.t === 'carga') { j.carga = true; return reparte() } }
  const j = jugadores.get(de); if (!j || !jugando || !S || S.fin) return;
  if (m.t === 'yo' && (m.id === 'O' || SALAS[m.id] || SALAS3D[m.id]) && isFinite(m.x) && isFinite(m.z)) {
-  const antes = boca(j), n = { id: m.id, x: m.x, z: m.z };
+  if (j.at > 0) return Object.assign(j, { anda: false }); const antes = boca(j), n = { id: m.id, x: m.x, z: m.z };
   if (antes && m.id === 'O' && !boca(n) && S[antes[0]] && S['p' + antes[0]] > .6) return devolver(j, de, antes[0], -.9, { txt: 'La compuerta se ha cerrado.' }); // no se atraviesa el acero
   Object.assign(j, n, { yaw: +m.yaw || 0, anda: !!m.anda });
  }
- if (m.t === 'poder') usarPoder(j, de);
+ if (j.at > 0) return; if (m.t === 'poder') usarPoder(j, de);
  if (m.t === 'ataque') atacar(j);
 }
 function devolver(j, de, lado, w, extra) { const L = MUNDO.LADOS[lado]; j.id = 'O'; j.x = L.x + Math.sin(L.a) * w; j.z = L.z + Math.cos(L.a) * w; canal.enviar({ t: 'echar', id: 'O', x: j.x, z: j.z, ...extra }, de) }
@@ -138,14 +139,14 @@ const pana_ = k => S.panas[k];
 function empezarPartida() {
  if (!jugadores.size) return;
  $('red').hidden = true; SALA.cierra(true);
- const antes = ['ia0', 'ia1', 'ia2', 'ia3', 'ia4', 'reto'].map(id => [id, $(id).value]); // los del turno especial se devuelven tal cual
- for (let k = 0; k < 5; k++) $('ia' + k).value = 0; $('reto').value = '';
+ const antes = ['ia0', 'ia1', 'ia2', 'ia3', 'ia4', 'ia5', 'reto'].filter($).map(id => [id, $(id).value]); // los del turno especial se devuelven tal cual
+ for (const [id] of antes) $(id).value = id === 'reto' ? '' : 0;
  empezar(6);
  for (const [id, v] of antes) $(id).value = v;
  $('amenazas').textContent = jugadores.size;
- S.red = { env: 0 }; S.paso = -1; S.proxFalso = 1e9;
+ S.red = { env: 0, baja: {} }; S.paso = -1; S.proxFalso = 1e9;
  for (const a of S.panas) { a.ruta = ['fuera']; a.i = 0; a.ia = 0 }
- for (const [, j] of jugadores) { Object.assign(j, { id: SALIDAS[j.quien], x: 0, z: 3.6, yaw: 0, anda: false, cd: 12, luz: 0, ciega: -9, golpe: 0, pie: 0, encima: 0, dentro: false }); pana_(j.quien).ia = 10 }
+ for (const [, j] of jugadores) { Object.assign(j, { id: SALIDAS[j.quien], x: 0, z: 3.6, yaw: 0, anda: false, cd: 12, luz: 0, ciega: -9, golpe: 0, pie: 0, encima: 0, at: 0, dentro: false }); pana_(j.quien).ia = 10 }
  jugando = true; canal.enviar({ t: 'empieza', puestos: [...jugadores].map(([, j]) => ({ id: j.yo, sala: j.id, x: j.x, z: j.z })) });
 }
 function usarPoder(j, de) {
@@ -156,22 +157,32 @@ function usarPoder(j, de) {
  else if (k === 3) { if (!S.bat) return; S.bat = Math.max(0, S.bat - 15); S.foco = S.lI = S.lD = false; tocar('rele', .7); dice('Un chispazo te ha apagado la linterna.') }
  else if (k === 4) {
   if (!ladoDe(j)) return no('Acércate más a la oficina.');
-  if (S.atasco[lado] || S.rota[lado]) return;
+  if (S.e <= 0) return no('Sin luz, las compuertas no se mueven.'); if (S.atasco[lado] || S.rota[lado]) return;
   S[lado] = false; S.atasco[lado] = true; ui(); tocar('portazo', .6, pan, 0, .5);
   setTimeout(() => { if (S?.red) S.atasco[lado] = false }, 4000);
  }
  j.cd = PODER[k].cd; canal.enviar({ t: 'aviso', txt: 'Hecho.', cd: j.cd }, de);
 }
+/* la compuerta que baja encima de un Pana lo deja aturdido, y vuelve a subir */
+function aplasta() {
+ for (const l of ['I', 'D']) {
+  if (!S[l] || S.red.baja[l]) { if (!S[l]) S.red.baja[l] = false; continue } if (S['p' + l] < .45) continue; let dio = false; const pan = l === 'I' ? -.8 : .8;
+  for (const [de, j] of jugadores) { if (j.id !== 'O') continue; const [u, w] = MUNDO.relativo(MUNDO.LADOS[l], j.x, j.z); if (Math.abs(u) > .8 || w < -.6 || w > .25) continue; dio = true; j.at = ATURDE; j.encima = 0; j.anda = false; canal.enviar({ t: 'aturde', s: ATURDE, x: j.x, z: j.z }, de) }
+  if (!dio) { if (S['p' + l] >= 1) S.red.baja[l] = true; continue }
+  if (S.e > 0) { S[l] = false; S.atasco[l] = true; setTimeout(() => { if (S?.red) S.atasco[l] = false }, 1500); ui() } S.sacudida = calma ? 0 : .3; tocar('portazo', .9, pan, 0, .5); tocar('subida', .8, pan, .1, .4); dice('La compuerta le ha dado en la cabeza.');
+ }
+}
 function anfitrion(dt) { // lo llama avanzar() en lugar de la inteligencia de los Panas
+ if (S.e > 0) aplasta();
  let ethan = null;
  for (const [de, j] of jugadores) {
-  const a = pana_(j.quien); j.cd -= dt; j.ciega -= dt; j.golpe -= dt; sigue(j, dt);
+  const a = pana_(j.quien); j.cd -= dt; j.ciega -= dt; j.golpe -= dt; j.at = Math.max(0, (j.at || 0) - dt); sigue(j, dt);
   const s = dondeEsta(j);
   if (a.ruta[0] !== s) { if (s === S.sel || a.ruta[0] === S.sel) S.ruido = .4; a.ruta = [s]; a.i = 0 }
   if (s === 'dentro' && !j.dentro) { S.sacudida = calma ? 0 : .3; S.golpe = 1; const pan = j.x < 0 ? -.8 : .8; tocar('palanca', .8, pan, 0, .6); son('sawtooth', 70, 34, 1.2, .3, pan); soplo(1, 1500, 180, .5, pan) } // se ha colado: lo oyes al lado
   j.dentro = s === 'dentro'; if (j.quien === 0) ethan = { j, de, a };
   // ya está encima: si no ataca él, lo hace solo
-  j.encima = alGuardia(j) < ALCANCE ? (j.encima || 0) + dt : 0; if (j.encima > 1.2) return agarrar(j);
+  j.encima = !j.at && alGuardia(j) < ALCANCE ? (j.encima || 0) + dt : 0; if (j.encima > 1.2) return agarrar(j);
   const b = boca(j);
   if (b && j.anda && b[2] > -9 && (j.pie -= dt) <= 0) { j.pie = .36; const v = .1 + .5 * Math.max(0, 1 + b[2] / 9), pan = b[0] === 'I' ? -.85 : .85; son('sine', 92, 40, .1, v * .5, pan); soplo(.07, 700, 240, v * .35, pan) } // sus pasos: es lo único que avisa
   // la linterna encima, un rato seguido, lo ciega y lo hace recular
@@ -188,7 +199,7 @@ function anfitrion(dt) { // lo llama avanzar() en lugar de la inteligencia de lo
  if ((S.red.env -= dt) <= 0) {
   S.red.env = .07;
   canal.enviar({ t: 'estado', hora: S.t / HORA, energia: S.e, I: !!S.I, D: !!S.D, lI: !!S.lI, lD: !!S.lD, sube: S.cam ? 1 : 0, cam: S.cam ? S.sel : null, humo: !!S.humo, mira: redondo(((punto || [320])[0] - 320) / 320),
-   j: [...jugadores].map(([, j]) => ({ yo: j.yo, quien: j.quien, id: j.id, x: redondo(j.x), z: redondo(j.z), yaw: redondo(j.yaw), anda: j.anda, luz: redondo(j.luz), encima: j.encima > 0 })) });
+   j: [...jugadores].map(([, j]) => ({ yo: j.yo, quien: j.quien, id: j.id, x: redondo(j.x), z: redondo(j.z), yaw: redondo(j.yaw), anda: j.anda, luz: redondo(j.luz), encima: j.encima > 0, at: j.at > 0 ? 1 : 0 })) });
  }
 }
 /* lo que el guardia ve: en las cámaras, donde están de verdad; en la oficina, por sus pasillos */
@@ -220,6 +231,7 @@ function delAnfitrion(m) {
   estado = m; Object.assign(MUNDO.oficina, { hora: m.hora, e: m.energia, I: m.I, D: m.D, lI: m.lI, lD: m.lD, apagado: m.energia <= 0, cam: m.cam, destino: m.sube ? 0 : m.mira });
   const vivos = new Set(); for (const j of m.j) { if (j.yo === yo) { mio.luz = j.luz; continue } vivos.add(j.yo); otros.set(j.yo, Object.assign(otros.get(j.yo) || {}, j)) } for (const k of otros.keys()) if (!vivos.has(k)) otros.delete(k);
  }
+ if (m.t === 'aturde') { Object.assign(mio, { at: m.s, id: 'O', x: m.x, z: m.z, v: 0, nieve: 1, golpe: .5, aviso: 'La compuerta te ha dado en la cabeza.', tAviso: m.s }); tocar('portazo', 1, 0, 0, .5) }
  if (m.t === 'golpe') { MUNDO.oficina.golpea[m.l] = 1; if (mio.id === 'O') tocar('portazo', .7, 0, 0, .5) }
  if (m.t === 'aviso') { mio.aviso = m.txt; mio.tAviso = 3; if (m.cd) mio.cd = m.cd }
  if (m.t === 'echar') { if (m.id != null) { mio.id = m.id; mio.x = m.x; mio.z = m.z; mio.nieve = .5 } mio.ciega = m.ciega || 0; mio.aviso = m.txt; mio.tAviso = 3 }
@@ -228,11 +240,11 @@ function delAnfitrion(m) {
 function rumbo(id, x, z) { const v = MUNDO.vanos(id)[0]; return v ? Math.atan2(x - v.m.x, z - v.m.z) : 0 } // al empezar, mirando a una puerta
 const teclas = {};
 function poder() {
- if (!jugando || !mio || mio.cd > 0) return;
+ if (!jugando || !mio || mio.cd > 0 || mio.at > 0) return;
  if (elegido === 1) { mio.sprint = 3; mio.cd = PODER[1].cd; mio.aviso = '¡Corre!'; mio.tAviso = 2 } else canal.enviar({ t: 'poder' });
 }
 function ataque() {
- if (!jugando || !mio || mio.golpe > 0 || mio.ciega > 0) return;
+ if (!jugando || !mio || mio.golpe > 0 || mio.ciega > 0 || mio.at > 0) return;
  mio.golpe = .5; const b = boca(mio); if (alGuardia(mio) < ALCANCE + .3 || b && b[2] > -1.4 && estado?.[b[0]]) { enviarme(); canal.enviar({ t: 'ataque' }) }
 }
 const enviarme = () => canal.enviar({ t: 'yo', id: mio.id, x: redondo(mio.x), z: redondo(mio.z), yaw: redondo(mio.yaw), anda: mio.v > .4 });
@@ -248,7 +260,7 @@ function puertasMonstruo(dt) { // los monstruos no llaman: empujan, y la puerta 
  MUNDO.puertas(dt, 1.7, p => { if (MUNDO.vanos(mio.id).some(v => v.p === p)) SONIDO.portazo('madera', .6) });
 }
 function mover(dt) {
- const O = MUNDO.oficina; mio.t += dt; O.t = mio.t; mio.cd -= dt; mio.sprint -= dt; mio.ciega -= dt; mio.tAviso -= dt; mio.golpe -= dt; mio.nieve = Math.max(0, (mio.nieve || 0) - dt);
+ const O = MUNDO.oficina; mio.t += dt; O.t = mio.t; mio.cd -= dt; mio.sprint -= dt; mio.ciega -= dt; mio.at = Math.max(0, (mio.at || 0) - dt); mio.tAviso -= dt; mio.golpe -= dt; mio.nieve = Math.max(0, (mio.nieve || 0) - dt);
  for (const l of ['I', 'D']) { O['p' + l] += ((estado?.[l] ? 1 : 0) - O['p' + l]) * Math.min(1, dt * (estado?.[l] ? 9 : 6)); if (Math.abs(O['p' + l] - (estado?.[l] ? 1 : 0)) < .02) O['p' + l] = estado?.[l] ? 1 : 0; O.golpea[l] = Math.max(0, O.golpea[l] - dt * 3) }
  O.mira = (O.mira || 0) + ((O.destino || 0) - (O.mira || 0)) * Math.min(1, dt * 6); O.susto += ((jugando && alGuardia(mio) < 3 || mio.fin?.gana === 'monstruos' ? 1 : 0) - O.susto) * Math.min(1, dt * 7);
  for (const j of otros.values()) sigue(j, dt); MUNDO.parpadeo = Math.max(0, MUNDO.parpadeo - dt);
@@ -257,7 +269,7 @@ function mover(dt) {
  mio.yaw += ((teclas.arrowleft || teclas.q ? 1 : 0) - (teclas.arrowright ? 1 : 0)) * dt * 2.6;
  let av = (teclas.w || teclas.arrowup ? 1 : 0) - (teclas.s || teclas.arrowdown ? 1 : 0), la = (teclas.d ? 1 : 0) - (teclas.a ? 1 : 0), v = VEL * (mio.sprint > 0 ? 1.9 : 1) * (estado && estado.cam === mio.id ? .45 : 1);
  const b = boca(mio);
- if (mio.ciega > 0) { // ciego: recula pasillo atrás
+ if (mio.at > 0) { av = la = 0; mio.v = 0 } else if (mio.ciega > 0) { // ciego: recula pasillo atrás
   av = la = 0; if (b && b[2] > -8.8) { const L = MUNDO.LADOS[b[0]]; av = 1; v = 3; mio.dx = -Math.sin(L.a); mio.dz = -Math.cos(L.a) }
  } else if (av || la) { const n = Math.hypot(av, la), s = Math.sin(mio.yaw), c = Math.cos(mio.yaw); mio.dx = (-s * av + c * la) / n; mio.dz = (-c * av - s * la) / n }
  mio.v += ((av || la ? v : 0) - mio.v) * Math.min(1, dt * 10);
@@ -268,7 +280,7 @@ function mover(dt) {
   if (g) { const c = Math.cos(g), s = Math.sin(g), ex = mio.dx, ez = mio.dz; mio.dx = ex * c + ez * s; mio.dz = -ex * s + ez * c }
   hecho += id === mio.id ? Math.hypot(mio.x - x, mio.z - z) : largo / trozos;
  }
- if (b) { const q = boca(mio); if (q && q[2] > -.45 && O['p' + q[0]] > .35) { const L = MUNDO.LADOS[q[0]], w = q[2] < -.08 ? -.5 : .35, c = Math.cos(L.a), s = Math.sin(L.a); mio.x = L.x + q[1] * c + w * s; mio.z = L.z - q[1] * s + w * c } } // la compuerta baja: a un lado o al otro
+ if (b) { const q = boca(mio); if (q && q[2] > -.45 && O['p' + q[0]] > .95) { const L = MUNDO.LADOS[q[0]], w = q[2] < -.08 ? -.5 : .35, c = Math.cos(L.a), s = Math.sin(L.a); mio.x = L.x + q[1] * c + w * s; mio.z = L.z - q[1] * s + w * c } } // la compuerta baja: a un lado o al otro
  mio.alto += (MUNDO.piso(mio.id, mio.x, mio.z) - mio.alto) * Math.min(1, dt * 11);
  const antes = Math.floor(mio.paso); mio.paso += hecho / .95; if (Math.floor(mio.paso) !== antes) { SONIDO.paso(MUNDO.pisada(mio.id, mio.x, mio.z), 1, antes % 2 ? .15 : -.15); son('sine', 62, 34, .11, .14, 0) } SONIDO.prepara();
  if ((mio.env -= dt) <= 0 || id0 !== mio.id) { mio.env = .06; enviarme() }
@@ -278,7 +290,7 @@ function ultimo(dt) { // el final: si lo has cogido tú, te lanzas sobre él
  const k = Math.min(1, dt * 7), d = alGuardia(mio), a = Math.atan2(mio.x - SILLA[0], mio.z - SILLA[1]); mio.yaw += Math.atan2(Math.sin(a - mio.yaw), Math.cos(a - mio.yaw)) * k; mio.alza += (-.28 - mio.alza) * k; if (d > .62) { mio.x += (SILLA[0] - mio.x) * k * .5; mio.z += (SILLA[1] - mio.z) * k * .5 }
 }
 function dibujar() {
- const bote = calma ? 0 : Math.abs(Math.sin(mio.paso * Math.PI)) * .045 * Math.min(1, mio.v), tiembla = !calma && (mio.golpe > .35 || mio.ciega > 0 || mio.fin?.t < .7 && mio.fin.de === yo) ? .02 : 0, q = () => (Math.random() - .5) * tiembla;
+ const bote = calma ? 0 : Math.abs(Math.sin(mio.paso * Math.PI)) * .045 * Math.min(1, mio.v), tiembla = !calma && (mio.golpe > .35 || mio.ciega > 0 || mio.at > 0 || mio.fin?.t < .7 && mio.fin.de === yo) ? .02 : 0, q = () => (Math.random() - .5) * tiembla;
  g.save(); g.setTransform($('c').width / 640, 0, 0, $('c').height / 360, 0, 0); g.globalAlpha = 1; g.fillStyle = '#000'; g.fillRect(0, 0, 640, 360);
  O3D.salaViva([], mio.id, mio.t, O3D.hazSala(mio.id).color || LUZ[mio.id], g, { x: mio.x, y: 1.66 + bote + mio.alto + q(), z: mio.z, yaw: mio.yaw + q(), alza: mio.alza + q(), mundo: MUNDO, nocturna: true, quienes: id => [...otros.values()].filter(j => j.vid === id && j.id === id).map(cuerpo) });
  AMBIENTE.paso(1 / 60, MUNDO.PASILLOS.find(P => P.id === mio.id)?.tema || mio.id, jugando ? Math.max(0, 1 - alGuardia(mio) / 8) : 0); grano(.05); vineta(.55); marcador_(); g.restore();

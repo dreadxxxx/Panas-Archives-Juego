@@ -18,7 +18,8 @@ function pie(u, s, apoyo, alza, planta) {
 }
 /* andar entero a partir de una postura: T = segundos por zancada a 1 m/s */
 function andar(p, t, v, { T = 1.15, apoyo = .62, alza = .07, planta = .13, brazo = .4, codo = .25, balanceo = .022, bote = .018, giro = .09, abre = 0, afuera = .08, cojea = 0, hunde = .02 } = {}) {
- const dur = T / Math.sqrt(Math.max(.25, v)), w = (t / dur) % 1, s = Math.min(.46, v * dur * apoyo / 2), a = cos(w * 2 * PI);
+ let dur = T / Math.sqrt(Math.max(.25, v)); const s0 = v * dur * apoyo / 2, s = Math.min(.46, s0); if (s0 > s) dur *= s / s0; // si la zancada no da más, el paso se acelera: el pie no patina
+ const w = (t / dur) % 1, a = cos(w * 2 * PI);
  const I = pie(w, s, apoyo, alza, planta), D = pie((w + .5) % 1, s * (1 - cojea), apoyo, alza * (1 - cojea * .8), planta);
  p.pies = { I: { ...I, x: -abre, yaw: -afuera }, D: { ...D, x: abre, yaw: afuera } };
  p.sube = (p.sube || 0) - hunde - s * s * .42 - cos(w * 4 * PI) * bote - (cojea ? Math.max(0, sin((w - .05) * 2 * PI)) * cojea * .05 : 0);
@@ -63,7 +64,7 @@ POSES.Nikolas = {
  // andando: suelto, los brazos cuelgan y los huesos rebotan
  andar(t, v = 1) {
   const p = base(t); p.sube = -.01; p.lumbar = [.1, 0, 0];
-  p.brazoI = [.02, 0, -.14]; p.antebrazoI = [-.3, 0, -.06]; p.manoI = [0, 0, 0]; p.brazoD = [.02, 0, .14]; p.antebrazoD = [-.3, 0, .06]; p.manoD = [0, 0, 0];
+  p.brazoI = [.02, 0, -.14]; p.antebrazoI = [-.3, 0, -.06]; p.manoI = [.05, -1.15, 0]; p.dedosI = [.28, 0, 0]; p.brazoD = [.02, 0, .14]; p.antebrazoD = [-.3, 0, .06]; p.manoD = [.05, 1.15, 0]; p.dedosD = [.28, 0, 0]; // las palmas, hacia dentro
   p.craneo = [-.06, 0, sin(t * 2.4) * .09]; p.mandibula = [.1 + Math.abs(sin(t * 5)) * .06, 0, 0];
   return andar(p, t, v, { T: 1.05, brazo: .55, codo: .5, giro: .13, bote: .022, abre: .01 });
  },
@@ -76,6 +77,18 @@ POSES.Nikolas = {
   p.brazoI = [-.25, 0, -1.35]; p.antebrazoI = [-.3, 0, -1.25]; p.manoI = [0, -.2, -.3]; p.dedosI = [.45, 0, 0];
   p.brazoD = [-1.05 + toc * .06, 0, .28]; p.antebrazoD = [-1.35 - toc * .5, 0, .15]; p.manoD = [-.2 - toc * .3, 0, 0]; p.dedosD = [1.1, 0, 0];
   p.pies = quieto(.03, .1, -.12, .2);
+  return p;
+ },
+ // con su gorra en la mano: baila a dos pasos por segundo, la agita en alto y castañetea al compás
+ baila(t) {
+  const p = base(t), w = t * Math.PI * 2, paso = sin(w / 2), bote = Math.abs(sin(w)), alza = max(0, sin(w / 4)), I = max(0, sin(w / 2)), D = max(0, -sin(w / 2));
+  p.oculta = ['gorra', 'rotulo'];
+  p.sube = -.075 + bote * .035; p.lado = paso * .07;
+  p.lumbar = [.04, paso * .16, -paso * .13]; p.torax = [0, -paso * .2, paso * .16]; p.cuello = [.04 + bote * .06, 0, 0];
+  p.craneo = [-.04 + bote * .1, paso * .22, paso * .16]; p.mandibula = [.05 + bote * .24, 0, 0];
+  p.brazoD = [-.3, 0, 1.9 + alza * .45 + paso * .16]; p.antebrazoD = [-.25, 0, .55 + paso * .35]; p.manoD = [0, 0, paso * .3]; p.dedosD = [.9, 0, 0];
+  p.brazoI = [.25, 0, -.75 - paso * .1]; p.antebrazoI = [-.55, 0, 1.35]; p.manoI = [0, 0, .3]; p.dedosI = [.4, 0, 0];
+  p.pies = quieto(.07, 0, 0, .35, .22); p.pies.I.y = I * .13; p.pies.I.cabeceo = I * .5; p.pies.D.y = D * .13; p.pies.D.cabeceo = D * .5;
   return p;
  },
  // atacando: k de 0 a 1, se abalanza con las dos garras y la boca de par en par

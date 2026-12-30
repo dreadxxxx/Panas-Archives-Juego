@@ -3,7 +3,7 @@
  La usan los dos modos en línea (antena_vista.js y multi.js). Ellos llevan la red y las normas; aquí solo se ve quién es quién y se elige.
  SALA.abre({ codigo, host, yo, papeles: [{ v, nom, sub, max }], gente(): [{ k, nom, v, bot, listo, carga }], elige(v), listo(si), empezar(), echa(k), sal(), bots }) */
 window.SALA = (() => {
-const COLOR = ['#7dffa8', '#7dc8ff', '#ffd27a', '#ff9ad0'], TONOS = [null, [.72, .95, 1.1], [1.15, .95, .65], [1.1, .75, .95]]; // los mismos que en la partida
+const COLOR = ['#7dffa8', '#7dc8ff', '#ffd27a', '#ff9ad0']; // los mismos que en la partida
 const hace = (tag, clase, txt) => { const e = document.createElement(tag); if (clase) e.className = clase; if (txt != null) e.textContent = txt; return e };
 let D = null, t = 0, foco = null; const figuras = new Map(), caja = hace('div'); caja.id = 'sala'; caja.hidden = true; $('stage').append(caja);
 const cod = hace('b'), copia = hace('button', 'sl-copia', 'Copiar'), cuantos = hace('span', 'sl-cuantos'), papeles = hace('div', 'sl-papeles'), mandos = hace('div', 'sl-mandos'), estado = hace('p', 'sl-estado'), lista = hace('ul', 'sl-lista');
@@ -12,7 +12,7 @@ copia.onclick = async () => { try { await navigator.clipboard.writeText(D.codigo
 
 function abre(d) {
  D = d; t = 0; figuras.clear(); caja.hidden = false; $('ov').hidden = true; $('red').hidden = true; cod.textContent = d.codigo; copia.hidden = d.codigo.length !== 4 || d.codigo === 'SOLO'; estado.textContent = ''; pinta();
- if (!window.MODELOS?.Guardia) { const s = document.createElement('script'); s.src = 'assets/modelos/guardia.js'; document.head.append(s) }
+ cargaGente();
 }
 function cierra(empieza) { if (!D) return; D = null; caja.hidden = true; figuras.clear(); if (!empieza) $('ov').hidden = false }
 const di = s => { estado.textContent = s };
@@ -43,7 +43,7 @@ function coloca(dt) {
 }
 function ciclo(dt) { // true: este fotograma es de la sala de espera
  if (!D) return false; dt = Math.min(dt, .1); t += dt; const l = coloca(dt), en = [...figuras.values()];
- const quienes = en.filter(f => !esG(f.q.v) || window.MODELOS?.Guardia).map(f => esG(f.q.v) ? { nombre: 'Guardia', x: f.x, z: f.z, yaw: f.giro, anim: f.anda ? 'andar' : 'quieto', v: 1.7, fase: f.fase, tono: TONOS[f.i % 4] || undefined } : { nombre: PANAS[f.q.v].nombre, x: f.x, z: f.z, yaw: f.giro, anim: f.anda ? 'andar' : 'espera', v: 2, fase: f.fase });
+ const quienes = en.filter(f => !esG(f.q.v) || window.MODELOS?.Guardia4).map(f => esG(f.q.v) ? { nombre: quienEs(l.filter(q => esG(q.v)), f.q), equipo: f.q.v[1], x: f.x, z: f.z, yaw: f.giro, anim: f.anda ? 'andar' : 'quieto', v: 1.7, fase: f.fase } : { nombre: PANAS[f.q.v].nombre, x: f.x, z: f.z, yaw: f.giro, anim: f.anda ? 'andar' : 'espera', v: 2, fase: f.fase });
  const sx = calma ? 0 : Math.sin(t * .23) * .12; O3D.salaViva(quienes, 8, t, LUZ[8], g, { x: sx, y: 1.5, z: 4.35, yaw: sx * .22, alza: -.075 + (calma ? 0 : Math.sin(t * .31) * .006) }); grano(.05); vineta(.55);
  for (const f of en) { const [x, y, w] = O3D.enPantalla2(f.x, esG(f.q.v) ? 1.86 : f.q.v === 3 ? 1.75 : 1.98, f.z); if (w < .3) continue; g.font = "15px 'VT323',Consolas,monospace"; const an = Math.max(46, g.measureText(f.q.nom).width) + 10; g.fillStyle = '#020805b8'; g.fillRect(x - an / 2, y - 22, an, 26); const pon = (s, b, tam, c) => { g.font = tam + "px 'VT323',Consolas,monospace"; g.textAlign = 'center'; g.fillStyle = '#000d'; g.fillText(s, x + 1, b + 1); g.fillStyle = c; g.fillText(s, x, b) };
   pon(f.q.nom, y - 9, 15, color(f.q, l)); pon(f.q.bot ? 'ordenador' : f.q.listo ? 'LISTO' : f.q.carga === false ? 'cargando...' : 'eligiendo...', y + 1, 11, f.q.listo && !f.q.bot ? '#eafff0' : '#7fa08a') }
