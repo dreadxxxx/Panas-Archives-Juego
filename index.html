@@ -2399,7 +2399,7 @@ function textura(c,fija=true){
  gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR_MIPMAP_LINEAR);gl.generateMipmap(gl.TEXTURE_2D);return t;
 }
 const sube=(t,c)=>{gl.bindTexture(gl.TEXTURE_2D,t);gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,c);gl.generateMipmap(gl.TEXTURE_2D)};
-const lz=(w,h,f)=>{const c=document.createElement('canvas');c.width=w;c.height=h;f(c.getContext('2d'),w,h);return c};
+const lz=(w,h,f,lee)=>{const c=document.createElement('canvas');c.width=w;c.height=h;f(c.getContext('2d',lee?{willReadFrequently:true}:undefined),w,h);return c}; // lee: luego se leen sus píxeles, y tiene que estar en la memoria normal: leer de la tarjeta gráfica para el juego 0,2 s cada vez
 function mugre(base,manchas,n=1400,extra){
  return lz(512,512,(x,w,h)=>{const r=dado(base+manchas.join());x.fillStyle=base;x.fillRect(0,0,w,h);
   for(let i=0;i<n;i++){const px=r()*w,py=r()*h,R=2+r()*r()*60;for(const [dx,dy] of [[0,0],[w,0],[-w,0],[0,h],[0,-h]]){const d=x.createRadialGradient(px+dx,py+dy,0,px+dx,py+dy,R);const c=manchas[i%manchas.length];d.addColorStop(0,c+'44');d.addColorStop(1,c+'00');x.fillStyle=d;x.fillRect(px+dx-R,py+dy-R,R*2,R*2)}}
@@ -3206,7 +3206,7 @@ function oficinaViva(){
    for(const [x,v] of antes) DE_QUE.set(x,v)}
  };
 }
-const HECHAS={}, KIT={calca(malla,tex,modelo,{tono=[.62,.1,.075],fuerza=1,veces=3}={}){ // una capa fina que tiñe lo que tiene detrás, sin luz propia: sangre, humedad
+const HECHAS={}, KIT={sube,calca(malla,tex,modelo,{tono=[.62,.1,.075],fuerza=1,veces=3}={}){ // una capa fina que tiñe lo que tiene detrás, sin luz propia: sangre, humedad
   gl.enable(gl.BLEND);gl.blendFuncSeparate(gl.DST_COLOR,gl.ONE_MINUS_SRC_ALPHA,gl.ZERO,gl.ONE);gl.depthMask(false);gl.uniform1f(u.nube,fuerza);for(let i=0;i<veces;i++) pinta(malla,tex,modelo,{tono});gl.uniform1f(u.nube,0);gl.depthMask(true);gl.disable(gl.BLEND)},
  afina(x){const a=gl.getExtension('EXT_texture_filter_anisotropic');gl.bindTexture(gl.TEXTURE_2D,x);if(a) gl.texParameterf(gl.TEXTURE_2D,a.TEXTURE_MAX_ANISOTROPY_EXT,8)}, // nítida también de lado
  vivo,sube,encima(f){gl.disable(gl.SCISSOR_TEST);gl.clear(gl.DEPTH_BUFFER_BIT);f()}, // delante de todo: lo que se lleva puesto

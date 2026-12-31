@@ -14,7 +14,7 @@ const grano = (x, W, H, r, fuerza) => { const d = x.getImageData(0, 0, W, H), p 
 const grieta = (x, r, px, py, largo, ancho) => { let a = r() * 6.28; x.lineCap = 'round'; for (let i = 0; i < largo; i++) { const nx = px + Math.cos(a) * 9, ny = py + Math.sin(a) * 9; x.lineWidth = ancho * (1 - i / largo) + .4; x.beginPath(); x.moveTo(px, py); x.lineTo(nx, ny); x.stroke(); px = nx; py = ny; a += (r() - .5) * 1.1; if (r() < .06) grieta(x, r, px, py, largo - i >> 1, ancho * .6) } };
 
 function hormigon(semilla = 41, base = '#77746b', W = 1024, H = 1024) {
- const c = lienzo(W, H), x = c.getContext('2d'), r = azar(semilla);
+ const c = lienzo(W, H), x = c.getContext('2d', { willReadFrequently: true }), r = azar(semilla);
  x.fillStyle = base; x.fillRect(0, 0, W, H);
  for (let i = 0; i < 260; i++) mancha(x, r() * W, r() * H, 30 + r() * r() * 190, ['#4a473f55', '#938f8250', '#5b544755', '#2e2b2640'][i % 4], W, H);
  for (let i = 0; i < 5200; i++) { x.fillStyle = r() < .55 ? '#2a282388' : r() < .5 ? '#b9b4a455' : '#57514688'; const t = 1 + r() * r() * 5; x.beginPath(); x.ellipse(r() * W, r() * H, t, t * (.6 + r() * .6), r() * 3, 0, 7); x.fill() } // árido
@@ -27,7 +27,7 @@ function hormigon(semilla = 41, base = '#77746b', W = 1024, H = 1024) {
 }
 
 function madera(W = 1024, H = 1024) {
- const c = lienzo(W, H), x = c.getContext('2d'), r = azar(7), tabla = H / 4;
+ const c = lienzo(W, H), x = c.getContext('2d', { willReadFrequently: true }), r = azar(7), tabla = H / 4;
  for (let t = 0; t < 4; t++) {
   const y0 = t * tabla, tono = ['#4e2c14', '#442410', '#573217', '#492913'][t];
   x.save(); x.beginPath(); x.rect(0, y0, W, tabla); x.clip(); x.fillStyle = tono; x.fillRect(0, y0, W, tabla);
@@ -51,7 +51,7 @@ function madera(W = 1024, H = 1024) {
 }
 
 function acero(base = '#7d8388', oxidado = .5, semilla = 13, W = 1024, H = 1024) {
- const c = lienzo(W, H), x = c.getContext('2d'), r = azar(semilla);
+ const c = lienzo(W, H), x = c.getContext('2d', { willReadFrequently: true }), r = azar(semilla);
  x.fillStyle = base; x.fillRect(0, 0, W, H);
  for (let i = 0; i < 2600; i++) { x.fillStyle = r() < .5 ? '#e8eef222' : '#1a1e2222'; x.fillRect(r() * W, r() * H - 60, .8 + r() * 1.6, 40 + r() * 260) } // cepillado
  for (let i = 0; i < 90; i++) mancha(x, r() * W, r() * H, 30 + r() * 140, i % 2 ? '#14181c44' : '#c8d2da22', W, H);
@@ -63,8 +63,8 @@ function acero(base = '#7d8388', oxidado = .5, semilla = 13, W = 1024, H = 1024)
 
 /* grano para los muebles modelados: rojo = relieve y arañazos, verde = óxido, azul = suciedad */
 function desgaste(W = 512, H = 512) {
- const c = lienzo(W, H), x = c.getContext('2d'), r = azar(99);
- const capa = (dibujar) => { const k = lienzo(W, H), y = k.getContext('2d'); y.fillStyle = '#808080'; y.fillRect(0, 0, W, H); dibujar(y); return y.getImageData(0, 0, W, H).data };
+ const c = lienzo(W, H), x = c.getContext('2d', { willReadFrequently: true }), r = azar(99);
+ const capa = (dibujar) => { const k = lienzo(W, H), y = k.getContext('2d', { willReadFrequently: true }); y.fillStyle = '#808080'; y.fillRect(0, 0, W, H); dibujar(y); return y.getImageData(0, 0, W, H).data };
  const relieve = capa(y => { for (let i = 0; i < 2400; i++) { y.fillStyle = r() < .5 ? '#00000040' : '#ffffff40'; y.beginPath(); y.arc(r() * W, r() * H, .6 + r() * 2.2, 0, 7); y.fill() } for (let i = 0; i < 120; i++) { const px = r() * W, py = r() * H, a = r() * 6.28; y.strokeStyle = r() < .6 ? '#ffffffaa' : '#000000aa'; y.lineWidth = .8; y.beginPath(); y.moveTo(px, py); y.lineTo(px + Math.cos(a) * r() * 46, py + Math.sin(a) * r() * 46); y.stroke() } grano(y, W, H, r, 40) });
  const oxido = capa(y => { y.fillStyle = '#000'; y.fillRect(0, 0, W, H); for (let i = 0; i < 90; i++) { const px = r() * W, py = r() * H, R = 6 + r() * r() * 46; mancha(y, px, py, R, '#ffffffdd', W, H); for (let k = 0; k < 18; k++) { y.fillStyle = '#ffffffcc'; y.beginPath(); y.arc(px + (r() - .5) * R * 1.8, py + (r() - .5) * R * 1.8, .8 + r() * 3, 0, 7); y.fill() } } });
  const sucio = capa(y => { for (let i = 0; i < 220; i++) mancha(y, r() * W, r() * H, 14 + r() * 80, i % 2 ? '#00000070' : '#ffffff38', W, H); grano(y, W, H, r, 26) });
@@ -77,5 +77,24 @@ const FILAS = Array.from({ length: 32 }, () => [.12, 12, 0, .35]);
 for (const [f, v] of Object.entries({ 0: [.18, 18, 0, .5], 1: [0, 1, 0, .2], 2: [.4, 40, 0, .2], 3: [.1, 8, 0, .5], 4: [.45, 40, .15, .5], 8: [.75, 34, 0, .4], 12: [.5, 34, .1, .95], 5: [1.1, 46, .85, .8], 11: [.45, 44, 0, .35], 10: [.3, 24, 0, .5], 22: [.4, 40, 0, .5], 23: [.05, 6, 0, .5], 25: [1, 40, .9, .7],
  26: [.35, 30, 0, .6], 27: [.55, 34, .35, 1], 28: [.03, 4, 0, .5], 29: [.5, 34, .2, 1], 30: [1.35, 70, .9, .75], 31: [.6, 50, 0, .7] })) FILAS[f] = v;
 
-return { hormigon, madera, acero, desgaste, FILAS };
+const HECHAS = {}, guarda = (n, f) => (...a) => HECHAS[n + a] ??= f(...a); // cada plancha tarda en pintarse: la que ya está hecha se vuelve a usar
+return { hormigon, madera: guarda('madera', madera), acero: guarda('acero', acero), desgaste, FILAS };
+})();
+
+/* las pinceladas de los cuadros: decenas de miles por lienzo. Van en otro hilo; mientras se ve el boceto, y al acabar se cambia por el óleo */
+window.PINCEL = (() => {
+const trazos = (x, d) => { // el mismo código aquí y en el otro hilo
+ const { D, W, H, n, N, modo, cx, cy, s, ojo } = d; let z = d.semilla; const r = () => (z = (z * 16807) % 2147483647) / 2147483647; x.lineCap = 'round';
+ for (let i = 0; i < N; i++) {
+  const a = r() * W, b = r() * H, p = ((b | 0) * W + (a | 0)) * 4; let v, g, l, tinta, ancho;
+  if (modo === 'cara') { const dx = (a - cx) / s, dy = (b - cy) / s, cara = Math.abs(dx) < 88 && dy > -120 && dy < 128; if (dy > -40 && dy < 26 && Math.abs(Math.abs(dx) - ojo) < 32 || Math.abs(dx) < 50 && dy > 56 && dy < 108) continue; v = (r() - .5) * (cara ? 16 : 26); g = Math.sin(a * .013 + n) * 1.6 + Math.cos(b * .011) * 1.5; l = cara ? 2 + r() * 4 : 3 + r() * 7; tinta = cara ? .4 : .5; ancho = cara ? 1 + r() * 2 : 1.4 + r() * 3 }
+  else { v = (r() - .5) * 26; g = Math.sin(a * .016 + n) * 1.5 + Math.cos(b * .013) * 1.4; l = 1.5 + r() * 4.5; tinta = .42; ancho = .9 + r() * 2 }
+  x.strokeStyle = 'rgba(' + (D[p] + v | 0) + ',' + (D[p + 1] + v | 0) + ',' + (D[p + 2] + v * .8 | 0) + ',' + tinta + ')'; x.lineWidth = ancho; x.beginPath(); x.moveTo(a - Math.cos(g) * l, b - Math.sin(g) * l); x.lineTo(a + Math.cos(g) * l, b + Math.sin(g) * l); x.stroke();
+ }
+};
+const espera = new Map(), hilos = []; let num = 0, vez = 0;
+const acaba = (k, dibujo) => { const q = espera.get(k); if (!q) return; espera.delete(k); try { q.listo(dibujo) } catch (e) { console.error('cuadro', e) } dibujo?.close?.() };
+const aMano = k => { const q = espera.get(k); if (!q) return; const c = document.createElement('canvas'), e = q.d.escala; c.width = q.d.W * e; c.height = q.d.H * e; const x = c.getContext('2d', { willReadFrequently: true }); x.scale(e, e); trazos(x, { ...q.d, N: Math.min(q.d.N, 2500) }); acaba(k, c) }; // sin otro hilo: menos pinceladas
+function arranca() { if (hilos.length) return hilos; for (let i = 0; i < 2; i++) { const h = new Worker(URL.createObjectURL(new Blob(['const trazos=' + trazos + ';onmessage=({data:{k,d}})=>{const c=new OffscreenCanvas(d.W*d.escala|0,d.H*d.escala|0),x=c.getContext("2d",{willReadFrequently:true});x.scale(d.escala,d.escala);trazos(x,d);const b=c.transferToImageBitmap();postMessage({k,b},[b])}'], { type: 'text/javascript' }))); h.onmessage = ({ data }) => acaba(data.k, data.b); h.onerror = () => { h.roto = 1; for (const k of [...espera.keys()]) aMano(k) }; hilos.push(h) } return hilos }
+return { da(d, listo) { const k = ++num; espera.set(k, { d, listo }); try { const h = arranca()[vez++ % 2]; if (h.roto) throw 0; h.postMessage({ k, d }) } catch { setTimeout(() => aMano(k), 0) } }, get faltan() { return espera.size } };
 })();

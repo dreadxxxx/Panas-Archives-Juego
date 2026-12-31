@@ -48,7 +48,7 @@ const cartel = (K, titulo, pie, i = 0) => una('cartel' + titulo + pie, () => K.t
  for (let k = 0; k < 900; k++) { x.fillStyle = r() < .5 ? '#1a100822' : '#fff0d018'; x.fillRect(r() * 390, r() * 510, 2, 2) }
 })));
 const placa = (K, texto, w, h, fondo = '#a8a28c', tinta = '#3a0604') => una('placa' + texto, () => K.textura(K.lz(w, h, x => {
- x.drawImage(MATERIALES.acero(fondo, 1.1, texto.length + 5), 0, 0, w * 1.4, h * 2.4, 0, 0, w, h); x.fillStyle = tinta; x.textAlign = 'center'; x.textBaseline = 'middle'; x.font = `bold ${h * .56 | 0}px ${MAQUINA}`; x.fillText(texto, w / 2, h * .55);
+ x.drawImage(MATERIALES.acero(fondo, 1.1, texto.length % 3 + 5), 0, 0, w * 1.4, h * 2.4, 0, 0, w, h); x.fillStyle = tinta; x.textAlign = 'center'; x.textBaseline = 'middle'; x.font = `bold ${h * .56 | 0}px ${MAQUINA}`; x.fillText(texto, w / 2, h * .55);
  x.strokeStyle = tinta + '99'; x.lineWidth = 3; x.strokeRect(7, 7, w - 14, h - 14);
  const r = K.dado(texto); x.globalCompositeOperation = 'source-atop'; for (let i = 0; i < 40; i++) { x.fillStyle = '#3a1c0c55'; x.beginPath(); x.arc(r() * w, r() * h, 1 + r() * r() * 9, 0, 7); x.fill() }
 })));
