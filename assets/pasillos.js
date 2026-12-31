@@ -244,11 +244,14 @@ function abertura(sala, sitio, x, z, a, rs, rp, mas) { // `a`: hacia dónde se e
 }
 for (const P of PASILLOS) if (P.puntas) P.puntas.forEach((q, i) => q.ya || abertura(q.id, P.id, q.x, q.z, q.a, q.rotulos?.[1] ?? ROTULOS[P.id]?.[i], q.rotulos?.[0] ?? ROTULOS[P.id]?.[1 - i], P.ducto ? { rejilla: true } : q.arco && { arco: q.arco }));
 for (const [z, h, x, y, a, dentro, fuera] of [...DIRECTAS, ...PUERTAS_MAS()]) abertura(z, h, x, y, a, dentro, fuera);
+/* muebles que estorbaban al andar o al perseguir: fuera uno por cada nombre. Los escondites, las mesas de las cintas y las cajas de herramientas se quedan */
+const SOBRA = { r102: ['silla'], r105: ['tele_rota', 'maceta'], r101: ['maceta'], limp: ['lavadora', 'carrito'], w11c: ['banco', 'taquillas'], cons: ['mesilla'], h10b: ['sofa', 'mesilla'], h9b: ['sofa', 'mesilla'], dir: ['maceta', 'silla'], 'p3-8': ['tele_rota', 'silla', 'maceta'], 'p7-9': ['fuste_caido', 'silla_ruedas', 'maceta', 'tele_rota', 'escombros', 'columna_media'], 'p2-7': ['pupitre', 'silla', 'maceta', 'papelera', 'columna_baja'], 'p4-12': ['cubo_fregona', 'bidon', 'maquina'], 'p9-11': ['banco', 'papelera', 'maceta'], 'p10-12': ['banco', 'maceta'] };
 /* los muebles, cuando ya se sabe dónde hay puertas */
 for (const P of PASILLOS) {
  const n = P.tramos.length, A = P.A;
  P.cajas = []; P.apoyos = []; P.sinSitio = []; const puestos = [];
  for (const v of VANOS[P.id]) for (const w of P.paredes) { const e = w.eje, dx = v.m.x - e.x, dz = v.m.z - e.z, d = dx * e.f[0] + dz * e.f[1], l = dx * e.q[0] + dz * e.q[1]; if (Math.abs(l - w.s * A) < .05 && d > w.a && d < w.b) puestos.push({ w, d, medio: v.p.rejilla ? .55 : .75, capa: v.p.rejilla ? [0] : [0, 1, 2, 3], que: 'vano', prof: v.p.rejilla ? .9 : 1.1 }) }
+ for (const q of SOBRA[P.id] || []) { const i = P.cosas.findLastIndex(c => c[0] === q && c[4]?.y !== .56); if (i >= 0) P.cosas.splice(i, 1) }
  P.cosas = P.cosas.flatMap(([que, i, d, s, o = {}]) => {
   const k = o.esc || 1, t = TAM[que], e = P.ejes[i], suelo = !!t && (!o.y || que === 'bajante'), medio = (t ? t[0] : LARGO_[que] || .1) * k;
   if (!s && o.fijo) return [[que, i, d, s, o]]; if (!s) return [[que, i, Math.max(que === 'rotulo' ? 0 : 1, Math.min(e.L - (que === 'rotulo' ? 0 : 1), d)), s, o]];

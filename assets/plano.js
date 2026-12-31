@@ -94,12 +94,12 @@ function pantalla_(yo, info) {
  fondo_(yo, info); x.shadowBlur = 0; x.globalAlpha = 1; x.drawImage(fondo, 0, 0);
  for (const o of info.objetos || []) { if (MUNDO.arriba(o.id) !== MUNDO.arriba(yo.id)) continue; const [a, b] = pos(o); x.fillStyle = '#ffd27a'; x.fillRect(X(a) - 1.5, Y(b) - 1.5, 3, 3) }
  for (const o of info.otros || []) { if (MUNDO.arriba(o.id) !== MUNDO.arriba(yo.id)) continue; const [a, b] = pos(o); x.fillStyle = o.color || '#ffb52e'; x.beginPath(); x.arc(X(a), Y(b), 4, 0, 7); x.fill() }
- if (info.meta) meta_(x, info.meta, t, MUNDO.arriba(yo.id)); for (const m of info.marcas || []) marca_(x, m, t, !!m.y === MUNDO.arriba(yo.id));
- nombres_(x, yo, info); const [a, b, r] = pos(yo), late = (t * 1.3) % 1; x.save(); x.translate(X(a), Y(b));
+ if (info.meta) meta_(x, info.meta, t, MUNDO.arriba(yo.id)); for (const m of info.marcas || []) if (!info.mini || ['emisora', 'aqui', 'salida', 'preso', 'averia', 'ruido'].includes(m.tipo)) marca_(x, m, t, !!m.y === MUNDO.arriba(yo.id));
+ if (!info.mini) nombres_(x, yo, info); const [a, b, r] = pos(yo), late = (t * 1.3) % 1; x.save(); x.translate(X(a), Y(b));
  x.strokeStyle = 'rgba(214,255,226,' + (1 - late) + ')'; x.lineWidth = 2; x.beginPath(); x.arc(0, 0, 6 + late * 20, 0, 7); x.stroke();
  x.rotate(r); const c = x.createLinearGradient(0, 0, 0, -38); c.addColorStop(0, '#eafff080'); c.addColorStop(1, '#eafff000'); x.fillStyle = c; x.beginPath(); x.moveTo(0, 0); x.lineTo(-15, -30); x.lineTo(15, -30); x.fill(); // hacia dónde miras
  x.fillStyle = '#f4fff7'; x.strokeStyle = '#03140a'; x.lineWidth = 2; x.beginPath(); x.moveTo(0, -8); x.lineTo(5.5, 5.5); x.lineTo(0, 3); x.lineTo(-5.5, 5.5); x.closePath(); x.stroke(); x.fill(); x.restore();
- leyenda_(x, info, t); x.shadowBlur = 0; x.fillStyle = '#04140bdd'; x.fillRect(0, 0, W, 21); x.fillRect(0, H - 22, W, 22);
+ if (info.mini) return fallos(fin.getContext('2d'), base, t, Math.max(golpe, salto / 5)); /* el pequeño de los Panas: solo dónde estás y adónde vas */ leyenda_(x, info, t); x.shadowBlur = 0; x.fillStyle = '#04140bdd'; x.fillRect(0, 0, W, 21); x.fillRect(0, H - 22, W, 22);
  const txt = nombre(yo.id), roto = golpe > .1 ? [...txt].map(q => Math.random() < golpe * .7 ? '#%&/01█'[Math.random() * 7 | 0] : q).join('') : txt; letra((t % 1 < .6 ? '► ' : '  ') + 'ESTÁS EN: ' + roto, 7, H - 6, 18, '#eafff0');
  letra(info.meta ? 'VE A: ' + info.meta.nom : 'PLANO DEL EDIFICIO', 7, 16, 18, info.meta ? '#ffd27a' : VE); letra(MUNDO.arriba(yo.id) ? 'PLANTA 2' : 'PLANTA 1', W - 7, 16, 16, VE, 'right');
  fallos(fin.getContext('2d'), base, t, Math.max(golpe, salto / 5));

@@ -4,7 +4,7 @@
  Todo calculado: una garganta es un pulso que sale de las cuerdas, con aire y rotura, y pasa por la boca (tres o cuatro resonancias que se mueven). Sin grabaciones ajenas.
  BRAMIDOS.pisa(quien, v, pan) · BRAMIDOS.pana(quien, qué, v, pan) · BRAMIDOS.guardia(cuál, qué, v, pan). Cuándo suena cada cosa, en antena_vista.js y agarre.js */
 window.BRAMIDOS = (() => {
-const { R, blanco, vacio, ruido_, filtra, modos, suma, a1_, clac, peso, golpe_, granos, crujir, acaba_, CERROJO, CHAPA } = SONIDO.taller, sin = Math.sin, PI = Math.PI, mez = (a, b, k) => a + (b - a) * k;
+const { R, blanco, vacio, ruido_, filtra, modos, suma, a1_, clac, peso, golpe_, granos, crujir, pule, CERROJO, CHAPA } = SONIDO.taller, sin = Math.sin, PI = Math.PI, mez = (a, b, k) => a + (b - a) * k;
 const curva = (...p) => u => { for (let i = 1; i < p.length; i++) if (u <= p[i][0]) { const k = (u - p[i - 1][0]) / (p[i][0] - p[i - 1][0]); return mez(p[i - 1][1], p[i][1], k * k * (3 - 2 * k)) } return p[p.length - 1][1] };
 /* la garganta. f0: el tono (u de 0 a 1) · F: la boca, [resonancia, ancho, cuánto] · aire: soplo · ronco: pulsos desiguales · sucio: lo que raspa, y a cuántos Hz · e: el volumen */
 function garganta(sr, d, { f0, F, aire = .15, ronco = .2, tiembla = .015, sucio = 0, hz = 55, e, corta = 0, brillo = 1, satura = 1.4 }) {
@@ -14,7 +14,7 @@ function garganta(sr, d, { f0, F, aire = .15, ronco = .2, tiembla = .015, sucio 
  const o = vacio(sr, d); for (const [f, b, g] of F) { const c = typeof f === 'function' ? f : () => f, y = filtra(Float32Array.from(x), sr, 'bp', t => c(t / d), c(.5) / b); for (let i = 0; i < n; i++) o[i] += y[i] * g } const l = filtra(x, sr, 'lp', 420); for (let i = 0; i < n; i++) o[i] += l[i] * .12; a1_(o, satura); for (let i = 0; i < n; i++) o[i] = Math.tanh(o[i]); return a1_(o);
 }
 const env = (a, c, p = 1) => u => Math.min(1, u / a) * Math.min(1, (1 - u) / c) ** p, soplo_ = (sr, d, f, q, e) => filtra(ruido_(sr, d, t => e(t / d)), sr, 'bp', t => f(t / d), q);
-const receta = (n, tomas, d, f) => { for (let i = 0; i < tomas; i++) RECETAS[n + i] = sr => { const o = vacio(sr, d); f((x, t = 0, g = 1) => suma(o, x, sr, t, g), sr, i); return acaba_(o, sr) }; TOMAS[n] = tomas }, TOMAS = {};
+const receta = (n, tomas, d, f) => { for (let i = 0; i < tomas; i++) RECETAS[n + i] = sr => { const o = vacio(sr, d); f((x, t = 0, g = 1) => suma(o, x, sr, t, g), sr, i); return pule(o, sr, n) }; TOMAS[n] = tomas }, TOMAS = {};
 
 /* ---------- los pasos ---------- */
 const HUESO = [[640, .011, 1], [1130, .009, .9], [1870, .007, .7], [2960, .005, .5], [4300, .003, .3]];

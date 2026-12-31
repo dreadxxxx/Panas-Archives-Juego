@@ -229,7 +229,7 @@ function mano(K) {
 }
 function linterna(dt) { // gasta pila y al final parpadea; las pilas las cambias tú
  if (yo.recarga > 0) { yo.recarga -= dt; if (yo.recarga <= .15 && yo.pila < 1) { yo.pila = 1; yo.luz = !yo.esc } return 0 }
- if (!yo.luz) return 0; yo.pila = Math.max(0, yo.pila - dt / PILA); if (!yo.pila) return !calma && Math.sin(yo.t * 23) * Math.sin(yo.t * 3.1) > .1 ? .08 : .14;
+ if (!yo.luz) return 0; yo.pila = Math.max(0, yo.pila - dt / (RD() ? PILA * 2 : PILA)) /* en línea dura el doble */; if (!yo.pila) return !calma && Math.sin(yo.t * 23) * Math.sin(yo.t * 3.1) > .1 ? .08 : .14;
  const floja = yo.pila < .12 && !calma && Math.sin(yo.t * 31) * Math.sin(yo.t * 4.7) > .35 ? .25 : 1;
  return (.95 + .05 * Math.sin(yo.t * 41)) * floja * (RD()?.floja ?? 1) * (!calma && Math.sin(yo.t * .7) * Math.sin(yo.t * 2.9) > .95 ? .3 : 1);
 }
@@ -263,7 +263,7 @@ function ciclo(dt) { // true: este fotograma es del paseo y el juego normal no d
  if (Math.floor(yo.paso) !== antes) { const lado = antes % 2 ? .16 : -.16; if (tubo) tocar('chapa' + (antes % 3), .3, lado * 2, 0, .8); else SONIDO.paso(MUNDO.pisada(yo.id, yo.x, yo.z), corre ? .8 : bajo ? .2 : .48, lado) }
  const bote = calma ? 0 : Math.abs(Math.sin(yo.paso * Math.PI)) * .03, chispazo = yo.id !== 'O' && MUNDO.destello(yo.id, yo.t) > 0; if (chispazo && !yo.chispazo && yo.t - (yo.tZumba || 0) > .6) { yo.tZumba = yo.t; tocar('zumba', .16, Math.random() - .5, 0, .4) } yo.chispazo = chispazo;
  g.fillStyle = '#000'; g.fillRect(0, 0, 640, 360);
- if (F?.pinta) F.pinta(g, dt); else O3D.salaViva([], yo.id, yo.t, O3D.hazSala(yo.id).color || LUZ[yo.id], g, { x: E ? E.x : yo.x, y: F?.y ?? (E ? E.y : altoOjos() + bote + yo.alto), z: E ? E.z : yo.z, adapta: F?.caja ? 2 : F?.y != null && F.quieto ? 1 : E && E.s > .5 ? E.q.t === 'dentro' ? 2 : 1 : 0, yaw: yo.yaw, alza: yo.alza, giro: F?.giro || 0, mundo: MUNDO, humo: RD()?.humo, objetos, mano, quienes: RD()?.quienes, focos: RD()?.focos, torcha: (F?.y != null && F.quieto ? 0 : 1) * linterna(dt) * (1 - .55 * suave(yo.mapa)) });
+ if (F?.pinta) F.pinta(g, dt); else O3D.salaViva([], yo.id, yo.t, O3D.hazSala(yo.id).color || LUZ[yo.id], g, { x: E ? E.x : yo.x, y: F?.y ?? (E ? E.y : altoOjos() + bote + yo.alto), z: E ? E.z : yo.z, adapta: F?.caja ? 2 : F?.y != null && F.quieto ? 1 : E && E.s > .5 ? E.q.t === 'dentro' ? 2 : 1 : 0, yaw: yo.yaw, alza: yo.alza, giro: F?.giro || 0, mundo: MUNDO, humo: RD()?.humo, objetos, mano, quienes: RD()?.quienes, focos: RD()?.focos, clara: RD() ? 1 : 0, torcha: (RD() ? 1.7 : 1) * (F?.y != null && F.quieto ? 0 : 1) * linterna(dt) * (1 - .55 * suave(yo.mapa)) });
  RD()?.tras?.(g, dt); MUNDO.parpadeo = Math.max(0, MUNDO.parpadeo - dt); AMBIENTE.paso(dt, P?.tema || yo.id, RD()?.peligro || 0);
  grano(.05); vineta(.55); marcador(dt, E);
  return true;
@@ -290,7 +290,7 @@ addEventListener('keydown', e => {
  if (k === 'q' && !e.repeat) usarMano();
  if (/^[1-4]$/.test(k) && !e.repeat) elegir(+k - 1);
  if (k === 'f' && !e.repeat && yo.recarga <= 0) { yo.luz = !yo.luz; tocar('boton', .4, 0, 0, .1) }
- if (k === 'escape') { if (yo.lee) return usar(); salir() }
+ if (k === 'escape') { if (yo.F?.pinta && yo.F.e) return yo.F.e(); /* en los monitores: se levanta */ if (yo.lee) return usar(); salir() }
 }, true);
 const elegir = i => { if (yo.sel === i) return; yo.sel = i; tocar('boton', .16, 0, 0, .05) };
 addEventListener('wheel', e => { if (yo && Math.abs(e.deltaY) > 2 && performance.now() - (yo.rueda || 0) > 90) { yo.rueda = performance.now(); elegir((yo.sel + (e.deltaY > 0 ? 1 : 3)) % 4) } }, { passive: true });

@@ -33,7 +33,7 @@ const cargarPeer = () => window.Peer ? Promise.resolve() : new Promise((ok, no) 
  const s = document.createElement('script'); s.src = 'assets/lib/peerjs.min.js';
  s.onload = ok; s.onerror = () => no(Error('No se pudo cargar la conexión. ¿Hay internet?')); document.head.append(s);
 });
-async function conectar(esAnfitrion, cod, alRecibir, alPerder) {
+async function conectar(esAnfitrion, cod, alRecibir, alPerder, avisa) { // avisa: para ir contando cómo va. Con ella, insiste: el servidor de salas es gratuito y a veces tarda o pierde el recado
  if (LOCAL) {
   const bc = new BroadcastChannel('panas-' + cod);
   bc.onmessage = ({ data: m }) => { if (m._de !== yo && (!m._para || m._para === yo)) m.t === '_fuera' ? (esAnfitrion || m.host) && alPerder(m._de) : alRecibir(m, m._de) };
@@ -41,19 +41,26 @@ async function conectar(esAnfitrion, cod, alRecibir, alPerder) {
  }
  await cargarPeer();
  return new Promise((ok, no) => {
-  const peer = esAnfitrion ? new Peer('panas-archives-' + cod) : new Peer(), enlaces = new Map();
-  const reloj = setTimeout(() => { peer.destroy(); no(Error(esAnfitrion ? 'El servidor de salas no responde.' : 'No encuentro esa sala.')) }, 15000);
-  const api = { peer, enviar: (m, para) => { for (const [id, c] of enlaces) if ((!para || para === id) && c.open) c.send(m) }, cerrar: () => peer.destroy() };
+  const enlaces = new Map(), sala = 'panas-archives-' + cod; let peer, dentro = false, roto = false, abierto = false, sin = 0, tLlama = 0, intento = null;
+  const api = { get peer() { return peer }, enviar: (m, para) => { for (const [id, c] of enlaces) if ((!para || para === id) && c.open) c.send(m) }, cerrar: () => peer.destroy() };
+  const falla = s => { if (dentro || roto) return; roto = true; clearTimeout(reloj); clearTimeout(tLlama); const p = peer; setTimeout(() => p?.destroy()); no(Error(s)) }, hecho = () => { if (dentro || roto) return; clearTimeout(reloj); clearTimeout(tLlama); dentro = true; ok(api) };
+  const reloj = setTimeout(() => falla(esAnfitrion || !abierto ? 'El servidor de salas no responde. Prueba otra vez en un momento.' : 'No consigo entrar en esa sala. Mira que el código esté bien y que quien la creó siga dentro.'), avisa ? 60000 : 15000);
   const atender = (c, listo) => {
-   c.on('open', () => { enlaces.set(c.peer, c); listo?.() });
+   c.on('open', () => { if (roto) return c.close(); enlaces.set(c.peer, c); listo?.() });
    c.on('data', m => alRecibir(m, c.peer));
-   c.on('close', () => { enlaces.delete(c.peer); alPerder(c.peer) });
+   c.on('close', () => { if (enlaces.get(c.peer) !== c) return; enlaces.delete(c.peer); alPerder(c.peer) }); // la de un intento anterior no cuenta
   };
-  peer.on('error', e => { clearTimeout(reloj); if (!enlaces.size) setTimeout(() => peer.destroy()); no(Error(e.type === 'unavailable-id' ? 'Ese código ya está en uso, prueba otra vez.' : e.type === 'peer-unavailable' ? 'No encuentro esa sala.' : 'Fallo de conexión: ' + e.type)) });
-  peer.on('open', () => {
-   if (esAnfitrion) { clearTimeout(reloj); peer.on('connection', c => atender(c)); ok(api) }
-   else atender(peer.connect('panas-archives-' + cod, { reliable: true }), () => { clearTimeout(reloj); ok(api) });
-  });
+  const llama = () => { // el que entra: si en unos segundos no contestan, otra vez
+   if (dentro || roto || peer.destroyed || peer.disconnected) return; clearTimeout(tLlama); intento?.close(); const c = intento = peer.connect(sala, { reliable: true }); if (c) atender(c, hecho); if (avisa) tLlama = setTimeout(() => { avisa('Tarda más de la cuenta. Sigo probando...'); llama() }, 12000);
+  };
+  const empieza = () => {
+   const p = peer = esAnfitrion ? new Peer(sala) : new Peer(), otraVez = () => { if (dentro || roto || p !== peer) return; if (!avisa) return falla('Fallo de conexión con el servidor de salas.'); avisa('El servidor de salas va lento. Sigo probando...'); peer = null; p.destroy(); setTimeout(() => !dentro && !roto && empieza(), 1500) };
+   p.on('disconnected', () => { if (p !== peer) return; if (!dentro) return otraVez(); setTimeout(function otra() { if (p.destroyed || !p.disconnected) return; try { p.reconnect() } catch {} setTimeout(otra, 4000) }, 500) }); // sin el servidor la partida sigue, pero nadie puede entrar: se vuelve a enganchar
+   p.on('error', e => { if (dentro || roto || p !== peer) return; /* un fallo con la sala ya abierta no la cierra */ if (e.type === 'unavailable-id') return falla('Ese código ya está en uso, prueba otra vez.'); if (e.type === 'browser-incompatible') return falla('Este navegador no puede jugar en línea.'); if (e.type !== 'peer-unavailable') return otraVez();
+    if (!avisa || ++sin > 4) return falla('No encuentro esa sala. Mira que el código esté bien y que quien la creó siga dentro.'); avisa('No aparece la sala. Pruebo otra vez...'); clearTimeout(tLlama); tLlama = setTimeout(llama, 3000) }); // quien la creó puede haber perdido el servidor un momento
+   p.on('open', () => { if (dentro || roto || p !== peer) return; abierto = true; if (esAnfitrion) { p.on('connection', c => atender(c)); hecho() } else llama() });
+  };
+  empieza();
  });
 }
 
@@ -98,13 +105,13 @@ async function crear() {
  salir(); $('red').hidden = false; rol = 'guardia';
  codigo = Array.from({ length: 4 }, () => 'ABCDEFGHJKMNPQRSTUVWXYZ23456789'[Math.random() * 31 | 0]).join('');
  texto('Creando la sala...');
- try { canal = await conectar(true, codigo, delMonstruo, fuera) } catch (e) { return texto(e.message) }
+ try { canal = await conectar(true, codigo, delMonstruo, fuera, texto) } catch (e) { return texto(e.message) }
  pintarSala([]); abreSala(); texto('Pasa el código a tus panas. Cuando estén, pulsa Empezar.');
 }
 async function unirse() {
  const cod = $('red-cod').value.trim().toUpperCase(); if (cod.length < 4) return texto('El código tiene 4 letras.');
  salir(); $('red').hidden = false; rol = 'monstruo'; codigo = cod; elegido = +$('red-quien').value; texto('Buscando la sala...');
- try { canal = await conectar(false, codigo, delAnfitrion, () => { if (mio?.fin) return; const a = jugando; salir(); if (a) menu(); abrir(); texto('El guardia se ha ido.') }) } catch (e) { return texto(e.message) }
+ try { canal = await conectar(false, codigo, delAnfitrion, () => { if (mio?.fin) return; const a = jugando; salir(); if (a) menu(); abrir(); texto('El guardia se ha ido.') }, texto) } catch (e) { return texto(e.message) }
  const hola = { t: 'hola', quien: elegido, yo, nom: nombre(), carga: cargado }; canal.enviar(hola); gente = []; abreSala(); texto('Dentro. Esperando a que el guardia empiece.'); preparar();
  if (LOCAL && !jugadores.size) setTimeout(() => !jugando && !gente.length && canal?.enviar(hola), 700);
 }
