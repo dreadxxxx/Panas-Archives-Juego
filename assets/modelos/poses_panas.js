@@ -82,7 +82,7 @@ POSES.Claudenso = {
  },
 };
 
-/* la bufanda de Lenningo: dos cabos largos de cuatro huesos que ondean hacia un lado, como si siempre hubiera viento. Cada hueso repite el movimiento del anterior más tarde y con más holgura.
+/* la bufanda de Lenningo: dos cabos largos de cuatro huesos que cuelgan por la espalda (los hace caer cuelgaCinta, en index.html) y ondean un poco. Cada hueso repite el movimiento del anterior más tarde y con más holgura.
  `atras` los lleva hacia la espalda (al andar, y en las puertas, para que no rocen) y `cae` los descuelga. */
 const CABO = ['', 'b', 'c', 'd'];
 function bufanda(p, f, { onda = .1, lado = .08, atras = 0, cae = 0 } = {}) {
@@ -116,7 +116,7 @@ POSES.Lenningo = {
   const p = lenn(t), a = sin(t * 1.1) * .12;
   p.lumbar = [.34, 0, 0]; p.craneo = [-.66, sin(t * .5) * .2, .4];
   p.brazoI = [-1, 0, -1.2 - a]; p.antebrazoI = [-.6, 0, -.75]; p.manoI = [-.2, 0, -.1]; p.brazoD = [-1, 0, 1.2 + a]; p.antebrazoD = [-.6, 0, .75]; p.manoD = [-.2, 0, .1]; // las garras, hacia ti
-  return bufanda(p, t * 2.1, { atras: 1 });
+  return bufanda(p, t * 2.1);
  },
  acecha(t) { // cuando ha roto la puerta: agazapado y quieto. La cabeza la dirige el juego hacia ti
   const p = lenn(t), aire = sin(t * 1.3); p.lado = 0; p.sube = -.19 + aire * .004; p.craneo = [-.6, 0, 0]; p.mandibula = [0, 0, 0];
@@ -126,7 +126,7 @@ POSES.Lenningo = {
   const p = lenn(t), s = suave(k * 1.3), v = sin(t * 43) * .06 * s;
   p.sube = -.2 + s * .05; p.lumbar = [.3, v, 0]; p.torax = [.24 - s * .06, 0, v]; p.craneo = [-.6 - s * .02, v * 3, v * 2]; p.mandibula = [s * .85 + v, 0, 0];
   garras(p, s, [[-.96, -.39, 1.64], [-.51, -1.02, 1.76], [-.8, Math.PI, 0]], v); // la muñeca gira para enseñar las palmas
-  return bufanda(p, t * 2.1 + s * 5, { atras: .6 * s, onda: .1 + .08 * s, lado: .08 + .06 * s });
+  return bufanda(p, t * 2.1 + s * 5, { atras: .5 * s, onda: .1 + .08 * s, lado: .08 + .06 * s });
  },
 };
 
@@ -185,16 +185,26 @@ POSES.Guardia.agarrado = (t, k = 0) => { const p = echado(t), a = sin(t * 17) * 
 const PAR = { I: 'D', D: 'I' }, espejo = p => { // la misma postura con el otro lado
  const r = {}; for (const n in p) { const f = n.at(-1), m = PAR[f] && /^(brazo|antebrazo|mano|dedos|muslo|espinilla|pie)[ID]$/.test(n) ? n.slice(0, -1) + PAR[f] : n, v = p[n]; r[m] = n === 'pies' && v ? { I: { ...v.D, x: -(v.D.x || 0), yaw: -(v.D.yaw || 0) }, D: { ...v.I, x: -(v.I.x || 0), yaw: -(v.I.yaw || 0) } } : n === 'lado' ? -v : n === 'oculta' && v ? v.map(q => /[ID]$/.test(q) ? q.slice(0, -1) + PAR[q.at(-1)] : q) : Array.isArray(v) && n !== 'oculta' ? [v[0], -v[1], -v[2]] : v } return r };
 const tramo = (k, a, b) => suave((k - a) / (b - a)), pisa = (iz, dz, iy = 0, dy = 0, cab = 0) => { const q = quieto(.09, iz, dz, .25, .2); q.I.y = (q.I.y || 0) + iy; q.D.y = (q.D.y || 0) + dy; if (cab) q.D.cabeceo = cab; return q };
-const GENIO = { // cómo pega cada uno: hunde, cuánto gira y por dónde baja el brazo
- Nikolas: { hunde: -.06, giro: .62, alto: -2.5, codo: -1.05, cruza: -.55, muerde: .5, cara: -.15 },
- Lenningo: { palma: -2.8, hunde: -.17, giro: .5, alto: -2.1, codo: -1.7, cruza: -.8, muerde: .85, cara: -.42 },
- Claudenso: { hunde: -.16, giro: .75, alto: -1.35, codo: -1.5, cruza: -1.0, muerde: .35, cara: -.35 },
- Ethan: { hunde: -.04, giro: .85, alto: -1.6, codo: -.7, cruza: -1.15, muerde: 0, cara: -.1 },
- Nikelu: { hunde: -.05, giro: .8, alto: -1.9, codo: -1.35, cruza: -.7, muerde: .4, cara: -.05 } };
+/* cómo pega cada uno. hunde: lo que se agacha; giro: lo que gira el cuerpo. Del brazo que pega, tres momentos: atras (lo carga, con el codo atrás o abierto a un lado), da (llega, a la altura del pecho)
+ y pasa (sigue por su inercia). Cada uno es [brazo, antebrazo, mano]: x sube el brazo hacia delante, y lo abre (+) o lo cruza (-), z del antebrazo dobla el codo hacia dentro. ojo, para verlo en primera persona: cuánto sube el cuerpo, cuánto más levanta el brazo y cuánto lo abre al pasar. En la mano, y gira la muñeca: 0 es la palma al techo, -1.6 hacia dentro y -2.8 al suelo */
+const GENIO = {
+ Nikolas: { hunde: -.08, giro: .6, muerde: .5, cara: -.12, dedos: .15, ojo: [0, 0, .5], // zarpazo de lado a lado, con todo el brazo
+  atras: [[-1.05, 1.25, 0], [-.35, 0, -.55], [.1, -1.7, 0]], da: [[-1.35, .1, 0], [-.12, 0, -.2], [.15, -1.8, 0]], pasa: [[-.95, -.85, 0], [-.2, 0, -.6], [.3, -2.1, 0]] },
+ Lenningo: { hunde: -.19, giro: .42, muerde: .85, cara: -.42, dedos: .6, palma: -2.8, ojo: [.13, -.12, .45], // garra que sale de abajo y desgarra hacia dentro
+  atras: [[.35, .5, .25], [-1.5, 0, -.1], [-.2, -2.8, 0]], da: [[-1.2, .15, 0], [-.3, 0, -.15], [-.3, -2.8, 0]], pasa: [[-.75, -.6, 0], [-.45, 0, -.6], [-.45, -2.8, 0]] },
+ Claudenso: { hunde: -.17, giro: .75, muerde: .35, cara: -.3, dedos: .8, ojo: [.03, -.04, .45], // gancho de oso, corto y con el cuerpo entero
+  atras: [[-.55, 1.2, 0], [-.6, 0, -.75], [.05, -1.7, 0]], da: [[-1.2, .3, 0], [-.2, 0, -.95], [.1, -1.8, 0]], pasa: [[-.78, -.55, 0], [-.1, 0, -1.0], [.2, -2.1, 0]] },
+ Ethan: { hunde: -.04, giro: .5, muerde: 0, cara: -.05, dedos: .35, ojo: [0, -.05, -.3], // estocada con los dedos por delante y la palma hacia abajo
+  atras: [[.55, .2, .12], [-1.7, 0, -.1], [.1, -1.9, 0]], da: [[-1.36, -.12, 0], [-.06, 0, -.05], [.12, -2.6, 0]], pasa: [[-1.2, .1, 0], [-.15, 0, -.1], [.3, -2.6, 0]] },
+ Nikelu: { hunde: -.07, giro: .7, muerde: .4, cara: -.05, dedos: 1.25, ojo: [.05, -.1, -.3], // puñetazo recto, desde la cadera
+  atras: [[.75, .15, .15], [-1.95, 0, -.1], [.05, -1.5, 0]], da: [[-1.38, -.12, 0], [-.04, 0, -.05], [.08, -2.3, 0]], pasa: [[-1.22, .05, 0], [-.12, 0, -.1], [.12, -2.3, 0]] } };
 for (const n in GENIO) { const G = GENIO[n], P = POSES[n];
- const carga = t => ({ ...P.espera(t), oculta: null, sube: G.hunde - .03, lado: .03, lumbar: [-.04, G.giro * .55, .06], torax: [-.1, G.giro * .6, .08], cuello: [.05, -G.giro * .4, 0], craneo: [G.cara, -G.giro * .7, -.08], mandibula: [G.muerde * .4, 0, 0], brazoD: [G.alto, 0, .62], antebrazoD: [G.codo, 0, -.1], manoD: [-.35, G.palma || 0, 0], dedosD: [G.palma ? .35 : -.15, 0, 0], brazoI: [-.75, 0, -.35], antebrazoI: [-1.15, 0, .1], dedosI: [.1, 0, 0], pies: pisa(.1, -.24) });
- const da = t => ({ ...P.espera(t), oculta: null, sube: G.hunde - .07, lado: -.04, lumbar: [.27, -G.giro * .7, -.06], torax: [.15, -G.giro * .75, -.1], cuello: [-.15, G.giro * .45, 0], craneo: [G.cara - .25, G.giro * .7, .1], mandibula: [G.muerde, 0, 0], brazoD: [-1.32, 0, G.cruza * .75], antebrazoD: [-.2, 0, -.25], manoD: [G.palma ? -.25 : .3, G.palma || 0, 0], dedosD: [G.palma ? .6 : .1, 0, 0], brazoI: [.45, 0, -.55], antebrazoI: [-.75, 0, .1], dedosI: [.3, 0, 0], pies: pisa(.36, -.3) });
- P.golpe = (t, k = 0) => { const v = sin(t * 61) * .03 * pulsoDe(k, .3, .12), p = mezPose(mezPose(mezPose(P.espera(t), carga(t), tramo(k, 0, .22)), da(t), tramo(k, .22, .36)), P.espera(t), tramo(k, .46, 1)); p.torax = [p.torax[0], p.torax[1], p.torax[2] + v]; return p };
+ const brazo = (q, n, y = 0, x = 0) => ({ brazoD: [q[0][0] + x, q[0][1] + y, q[0][2]], /* y, x: lo que hay que corregir para que la mano vaya a la víctima aunque el cuerpo gire y se incline */ antebrazoD: q[1], manoD: q[2], dedosD: [n ? G.dedos : G.dedos * .6, 0, 0] });
+ const carga = t => ({ ...P.espera(t), oculta: null, sube: G.hunde - .04, lado: .04, lumbar: [.05, G.giro * .5, .05], torax: [.02, G.giro * .55, .05], cuello: [.05, -G.giro * .4, 0], craneo: [G.cara, -G.giro * .6, -.06], mandibula: [G.muerde * .4, 0, 0], ...brazo(G.atras, 0), brazoI: [-.3, 0, -.3], antebrazoI: [-.95, 0, .15], manoI: [G.palma ? -.1 : .1, -(G.palma || -1.7), 0], dedosI: [.3, 0, 0], pies: pisa(.08, -.26) });
+ const da = t => ({ ...P.espera(t), oculta: null, sube: G.hunde - .08, lado: -.03, lumbar: [.2, -G.giro * .45, -.04], torax: [.1, -G.giro * .5, -.05], cuello: [-.1, G.giro * .4, 0], craneo: [G.cara - .16, G.giro * .5, .05], mandibula: [G.muerde, 0, 0], ...brazo(G.da, 1, G.giro * .95, -.34), brazoI: [.4, 0, -.35], antebrazoI: [-1.35, 0, .1], manoI: [G.palma ? -.1 : .1, -(G.palma || -1.7), 0], dedosI: [.4, 0, 0], pies: pisa(.38, -.3) });
+ const pasa = t => ({ ...da(t), sube: G.hunde - .1, lado: -.05, lumbar: [.27, -G.giro * .7, -.07], torax: [.15, -G.giro * .75, -.09], craneo: [G.cara - .22, G.giro * .75, .09], ...brazo(G.pasa, 1, G.giro * .7, -.38) });
+ /* carga hasta .15, llega en .25 (cuando el juego hace el daño), se pasa de largo y vuelve */
+ P.golpe = (t, k = 0) => { const v = sin(t * 61) * .03 * pulsoDe(k, .27, .1), p = mezPose(mezPose(mezPose(mezPose(P.espera(t), carga(t), tramo(k, 0, .15)), da(t), tramo(k, .14, .25)), pasa(t), tramo(k, .25, .42)), P.espera(t), tramo(k, .5, 1)); p.torax = [p.torax[0], p.torax[1], p.torax[2] + v]; return p };
  P.golpeIz = (t, k) => { const p = espejo(P.golpe(t, k)), e = P.espera(t); for (const c in e) if (/^(cola|cinta|humo|tela)/.test(c)) p[c] = e[c]; return p };
  /* patada a la puerta: recoge la rodilla, la suelta con todo el cuerpo detrás (llega en k = .55) y planta el pie dentro */
  const rodilla = t => ({ ...P.espera(t), oculta: null, sube: G.hunde - .02, lado: -.05, lumbar: [-.1, .12, -.05], torax: [.12, .18, 0], craneo: [G.cara, -.2, 0], mandibula: [G.muerde * .3, 0, 0], brazoI: [-.55, 0, -.6], antebrazoI: [-1.3, 0, .1], brazoD: [.2, 0, .7], antebrazoD: [-1.2, 0, 0], pies: pisa(-.05, .2, 0, .58, -.35) });
@@ -212,7 +222,8 @@ for (const n in GENIO) { const G = GENIO[n], P = POSES[n];
  P.destrozaYo = (t, k) => ({ ...P.destroza(t, k), oculta: ['craneo', 'cuello', 'cola', 'cinta0', 'cinta1', 'humo0', 'humo1', 'humo2'] });
  const sinCara = ['craneo', 'cuello', 'cola', 'cinta0', 'cinta1', 'humo0', 'humo1', 'humo2'];
  /* lo mismo visto por él: en el golpe solo se ve el brazo que pega, y en la patada solo la pierna */
- P.golpeYo = (t, k) => { const a = tramo(k, 0, .22), b = tramo(k, .22, .38), c = tramo(k, .46, 1), m = (x, y, z) => (x + (y - x) * b) * a * (1 - c) + z * (1 - a * (1 - c)); return { ...P.golpe(t, k), sube: 0, lado: 0, lumbar: [0, .1 - b * .2, 0], torax: [0, m(.3, -.5, 0), 0], brazoD: [m(-2.35, -1.5, -.4), 0, m(.7, -.45, .3)], antebrazoD: [m(-1.15, -.3, -.6), 0, m(.1, -.35, 0)], manoD: [m(-.4, .3, 0), 0, 0], dedosD: [m(-.1, .25, .2), 0, 0], oculta: [...sinCara, 'brazoI'] } };
+ P.golpeYo = (t, k) => { const a = tramo(k, 0, .15), b = tramo(k, .14, .25), d = tramo(k, .25, .42), c = tramo(k, .5, 1), baja = [[.1, 0, .1], [-.5, 0, 0], [0, G.palma || -1.7, 0]], m = i => [0, 1, 2].map(j => { let v = baja[i][j]; v += (G.atras[i][j] - v) * a; v += (G.da[i][j] + (!i ? j === 1 ? .08 + G.giro * .35 : j === 0 ? G.ojo[1] : 0 : 0) - v) * b; v += (G.pasa[i][j] + (!i ? j === 1 ? G.ojo[2] : j === 0 ? G.ojo[1] - .15 : 0 : 0) - v) * d; return v + (baja[i][j] - v) * c }), w = (b * 1.4 - a * .7 - d * .2) * (1 - c);
+  return { ...P.golpe(t, k), sube: G.ojo[0], lado: 0, lumbar: [0, -w * .12, 0], torax: [0, -w * G.giro * .5, 0], brazoD: m(0), antebrazoD: m(1), manoD: m(2), dedosD: [G.dedos * (.6 + .4 * b), 0, 0], oculta: [...sinCara, 'brazoI'] } };
  P.golpeIzYo = (t, k) => { const p = espejo(P.golpeYo(t, k)); for (const c of sinCara) delete p[c]; return p };
  P.patadaYo = (t, k) => ({ ...P.patada(t, k), oculta: ['lumbar', 'musloI', 'cola'] });
 }

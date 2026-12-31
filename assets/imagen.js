@@ -119,7 +119,7 @@ precision highp float; in vec3 c; in vec2 q; flat in float giro; out vec4 o; voi
  const ata = (unidad, x) => { gl.activeTexture(gl.TEXTURE0 + unidad); gl.bindTexture(gl.TEXTURE_2D, x); gl.activeTexture(gl.TEXTURE0) };
  return {
   U, destino: null, get T() { return T },
-  inicio(nivel, justo = false) { montar(lienzo.width, lienzo.height, nivel, justo); this.destino = T.escena; gl.bindFramebuffer(gl.FRAMEBUFFER, T.escena); gl.viewport(0, 0, T.w, T.h); gl.clearColor(0, 0, 0, 1); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT) },
+  inicio(nivel, justo = false) { montar(lienzo.width, lienzo.height, nivel, justo); this.destino = T.escena; ata(U.color, malla0); /* en calidad baja se dibuja en esa misma textura: si sigue puesta, no sale nada */ gl.bindFramebuffer(gl.FRAMEBUFFER, T.escena); gl.viewport(0, 0, T.w, T.h); gl.clearColor(0, 0, 0, 1); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT) },
   /* el mundo del revés, para los charcos: `pinta` dibuja la escena con la cámara reflejada */
   reflejar(pinta) { if (!T.nivel) return; ata(U.espejo, malla0); gl.disable(gl.SCISSOR_TEST); gl.bindFramebuffer(gl.FRAMEBUFFER, T.espejo); gl.viewport(0, 0, T.w2, T.h2); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT); pinta(); ata(U.espejo, T.reflejo); gl.activeTexture(gl.TEXTURE0 + U.espejo); gl.generateMipmap(gl.TEXTURE_2D); gl.activeTexture(gl.TEXTURE0); gl.bindFramebuffer(gl.FRAMEBUFFER, this.destino); gl.viewport(0, 0, T.w, T.h) },
   particulas(e, cuantas) {

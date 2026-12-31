@@ -13,6 +13,10 @@ html{scroll-padding-top:env(safe-area-inset-top,0px)}
 *{box-sizing:inherit}
 body{margin:0;background:var(--bg);color:var(--ink);font-family:var(--hud);letter-spacing:.04em}
 #stage{position:fixed;inset:0;background:#000}
+#gira{display:none;position:fixed;inset:0;z-index:99;background:#050403;color:#d9c7a0;flex-direction:column;align-items:center;justify-content:center;gap:28px;text-align:center;font:22px/1.35 var(--hud,monospace);padding:24px}
+#gira i{width:58px;height:104px;border:4px solid #d9c7a0;border-radius:11px;animation:gira 2.4s ease-in-out infinite}
+@keyframes gira{0%,20%{transform:none}60%,100%{transform:rotate(-90deg)}}
+@media (orientation:portrait) and (pointer:coarse){#gira{display:flex}}
 canvas{display:block;width:100%;height:100%;object-fit:contain}
 /* cristal de monitor viejo, encima de todo */
 #crt{position:absolute;inset:0;pointer-events:none;z-index:5;background:repeating-linear-gradient(0deg,#0000 0 2px,#0004 2px 3px),radial-gradient(ellipse at center,#0000 55%,#000b 100%);animation:parpadeo 4s steps(1) infinite}
@@ -44,10 +48,12 @@ button:disabled::before{background:#222;box-shadow:0 0 0 2px #000}
 @keyframes corte-b{0%{clip-path:inset(55% 0 25% 0);translate:4px 0}25%{clip-path:inset(5% 0 80% 0);translate:-6px 0}50%{clip-path:inset(72% 0 10% 0);translate:3px 0}75%{clip-path:inset(28% 0 58% 0);translate:-3px 0}}
 
 /* plano: monitor de fósforo con marco de metal */
-#map{position:absolute;right:8px;bottom:calc(max(0px,(100vh - 56.25vw)/2) + min(12.5vh,7vw));width:clamp(330px,34%,430px);aspect-ratio:4/3;max-height:72%;container-type:size;border:14px solid transparent;border-image:var(--placa) 30 / 14px / 0 stretch;background:repeating-linear-gradient(#0000 0 2px,#0005 2px 4px),radial-gradient(#0b2415,#030b06 80%) padding-box;box-shadow:0 0 24px #000}
+#map{position:absolute;right:8px;bottom:calc(max(0px,(100vh - 56.25vw)/2) + min(12.5vh,7vw));width:clamp(330px,37%,480px);aspect-ratio:4/3;max-height:72%;container-type:size;border:14px solid transparent;border-image:var(--placa) 30 / 14px / 0 stretch;background:repeating-linear-gradient(#0000 0 2px,#0005 2px 4px),radial-gradient(#0b2415,#030b06 80%) padding-box;box-shadow:0 0 24px #000}
 @media (max-aspect-ratio:3/4){#map{bottom:calc(8px + env(safe-area-inset-bottom,0px))}}
-#map svg{position:absolute;inset:0;width:100%;height:100%;stroke:#3f7a52;stroke-width:2;stroke-dasharray:6 4;animation:flujo 1.2s linear infinite}
-@keyframes flujo{to{stroke-dashoffset:-20}}
+#map svg{position:absolute;inset:0;width:100%;height:100%;stroke:#58b878;stroke-width:3;stroke-linejoin:round}
+#map svg .borde{stroke:#020a05;stroke-width:7}
+#map svg .viva{stroke:#eafff0;stroke-width:4.5}
+#map button.vecina{border-color:#eafff0;color:#eafff0;box-shadow:0 0 7px #7dffa8aa}
 #map button{position:absolute;transform:translate(-50%,-50%);width:20.5%;min-height:11%;font-family:var(--hud);font-size:max(8px,3cqw);line-height:1;letter-spacing:0;white-space:nowrap;padding:1px;border:1px solid #6fbf85;border-image:none;background:#06140b;color:#a9e6b8;text-shadow:0 0 5px #4dff8c88}
 #map button::before{display:none}
 #map button::after{inset:0}
@@ -55,7 +61,7 @@ button:disabled::before{background:#222;box-shadow:0 0 0 2px #000}
 @keyframes activo{50%{filter:brightness(1.3)}}
 #map button[data-id="8"]{width:14%}
 #map button:disabled{filter:none;color:#74a082;border-style:dashed}
-#map svg .corte{stroke:#6e3a30;stroke-dasharray:3 5;animation:none}
+#map svg .corte{stroke:#7e4236;stroke-width:2.5;stroke-dasharray:3 6}
 #map svg .aspa{stroke:#ff5a48;stroke-width:2.5;stroke-dasharray:none;animation:none}
 #map button.cerrada{color:#a8685a;border-color:#7a4034;background:#160a07;text-shadow:none}
 #map p{position:absolute;margin:0;font-size:max(7px,2.2cqw);line-height:1.1;color:#6fbf85;pointer-events:none}
@@ -415,11 +421,12 @@ canvas.tinta{position:absolute;left:0;top:0;pointer-events:none;mix-blend-mode:m
 .sl-papel>*{position:relative}.sl-papel b{font-weight:400;font-size:1.9cqw;color:#eafff0}.sl-papel small{font-size:1.35cqw;color:#8fcf9f}.sl-papel em{font-style:normal;font-size:1.45cqw;color:#ffd27a;margin-top:.4cqw}
 #sala .sl-cara{position:absolute;inset:0;background:center 15%/cover;opacity:.55;filter:grayscale(1) sepia(1) hue-rotate(75deg) saturate(1.6) brightness(.75);-webkit-mask:linear-gradient(#000 30%,#0000 75%);mask:linear-gradient(#000 30%,#0000 75%)}
 #sala .sl-papel.mio{border-color:#eafff0;box-shadow:0 0 0 1px #eafff0,0 0 1.4cqw #3dff8655;opacity:1}
+#sala .sl-papel.cerrado{border-style:dashed;opacity:.75}.sl-nadie{position:absolute;inset:0;display:grid;place-items:start center;font:normal 5cqw/1 "VT323",Consolas,monospace;color:#ff8a70;opacity:.6}
 .sl-mandos{position:absolute;right:2.5cqw;bottom:2.5cqw;width:24cqw;display:flex;flex-direction:column;gap:.7cqw}
 .sl-bots{display:flex;align-items:center;gap:.7cqw;padding:.2cqw .8cqw;background:#020805d9}.sl-bots span{flex:1}.sl-bots b{min-width:1.6cqw;text-align:center;font-weight:400;color:#eafff0}
 #sala .sl-traje{flex-wrap:wrap}#sala .sl-traje b{min-width:9cqw;flex:1}#sala .sl-traje small{flex-basis:100%;font-size:1.15cqw;text-align:center;color:#ffd27a}#sala .sl-traje span{flex:0 1 auto}
 .sl-guia{color:#ffd27a!important}
-#sala .sl-bots button{padding:.1cqw .9cqw}#sala .sl-caras{flex-wrap:nowrap;gap:.4cqw}#sala .sl-caras button{padding:.1cqw .45cqw;flex:1}#sala .sl-caras button.si{background:#7dffa8;color:#04140a;text-shadow:none}
+#sala .sl-bots button{padding:.1cqw .9cqw}.sl-caras{display:grid;grid-template-columns:repeat(4,1fr);gap:.45cqw;padding:.5cqw .8cqw .7cqw;background:#020805d9}.sl-caras>span{grid-column:1/-1;color:#eafff0}#sala .sl-caras button{display:flex;flex-direction:column;align-items:stretch;min-height:0;padding:0;overflow:hidden}.sl-caras i{display:block;aspect-ratio:1;background:#04140b 50% 45%/265% no-repeat;filter:grayscale(1) sepia(1) hue-rotate(75deg) saturate(1.5) brightness(1.35)}#sala .sl-caras b{min-width:0;padding:.1cqw 0;font-weight:400;font-size:1.35cqw;line-height:1.1;text-align:center;color:#a9e6b8}#sala .sl-caras button.si{border-color:#eafff0;box-shadow:0 0 0 1px #eafff0,0 0 1.2cqw #3dff8655}#sala .sl-caras .si i{filter:brightness(1.45)}#sala .sl-caras .si b{background:#a9e6b8;color:#04140a;text-shadow:none}#sala .sl-caras button:disabled{opacity:.4}
 .sl-falta{margin:0;padding:.2cqw .8cqw;color:#ffd27a;background:#020805d9}
 .sl-pie{display:flex;gap:.8cqw}#sala .sl-va{flex:1;font-size:2.2cqw;color:#04140a;background:#a9e6b8;border-color:#eafff0}#sala .sl-va:enabled:hover{background:#eafff0;color:#04140a}#sala .sl-va.si{color:#eafff0;background:#0f3320}
 .sl-estado{position:absolute;left:60%;top:3cqw;translate:-50% 0;width:20cqw;margin:0;text-align:center;color:#c8f0d2;text-shadow:0 1px 3px #000,0 0 6px #000}
@@ -460,6 +467,7 @@ canvas.tinta{position:absolute;left:0;top:0;pointer-events:none;mix-blend-mode:m
 <div id="tut" hidden><span id="tut-t" aria-live="polite"></span><button id="tut-no">Saltar</button></div>
 <button id="salir">Menú (Esc)</button>
 <div id="map" hidden></div>
+<div id="gira" role="alert"><i aria-hidden="true"></i><span>Gira el móvil<br>Panas Archives se juega en horizontal</span></div>
 <div id="sis" hidden><button id="escaner">Escanear</button><button id="audio">Poner audio</button><button id="yeat">Poner música</button></div>
 <div id="guia" hidden><div class="nota">
 <section>
@@ -497,7 +505,7 @@ canvas.tinta{position:absolute;left:0;top:0;pointer-events:none;mix-blend-mode:m
 <p><input id="ant-nombre" maxlength="12" placeholder="TU NOMBRE" size="12" aria-label="Tu nombre"> <button id="ant-crear">Crear sala</button></p>
 <p><input id="ant-cod" maxlength="4" placeholder="CÓDIGO" size="6" aria-label="Código de la sala"> <button id="ant-unir">Unirme</button> <button id="ant-solo">Practicar con el ordenador</button></p>
 </div>
-<div hidden><select id="ant-bg"><option>0<option>1<option>2<option>3</select><select id="ant-bp"><option>0<option>1<option>2<option>3<option>4</select></div>
+<div hidden><select id="ant-bg"><option>0<option>1<option>2<option>3</select><select id="ant-bp"><option>0<option>1<option>2<option>3</select></div>
 <p id="ant-estado" aria-live="polite"></p>
 <div id="red-inicio">
 <h4>Desde la oficina</h4>
@@ -578,6 +586,7 @@ const NIKELU={nombre:'Nikelu',tipo:'nikelu',desde:7,color:'#4c62b4',ia:0,rutas:[
 const TODOS=[...PANAS,NIKELU];
 const SECRETA=7, CLAVE=[6,7,8,4,3]; // niveles de Ethan, Claudenso, Nikolas, Lenningo y Monika que abren la noche secreta
 let suelto=false; try{suelto=localStorage.getItem('panas-nikelu')==='1'}catch{} // ¿ya se ha superado?
+const oculto_=q=>+q===5&&!suelto; // en el multijugador, quien no la haya superado no puede elegir a Nikelu ni ve su nombre; si lo lleva otro, su modelo sí se ve
 const esClave=()=>CLAVE.every((n,k)=>+$('ia'+k).value===n)&&!+$('ia5')?.value;
 
 /* ===== MOTOR ===== */
@@ -603,6 +612,7 @@ function ui(){
  
  $('map').hidden=!S.cam;
  for(const b of $('map').querySelectorAll('[data-id]')) b.classList.toggle('on',+b.dataset.id===S.sel);
+ if(S.cam) PLANO.elige(S.sel);
 }
 function accion(k){
  if(!S||S.fin||S.pausa||S.e<=0) return;
@@ -626,7 +636,7 @@ function atrancar(l){ // una puerta rota se puede atrancar una vez, y cuesta ene
  dice('Puerta atrancada: vuelve a funcionar.');ui();
 }
 function verCam(id){if(S&&S.cam&&!S.pausa&&SALAS[id]){if(audio&&id!==S.sel){soplo(.12,3000,1200,.25*CLIC);son('square',800,450,.06,.05*CLIC)}S.sel=id;S.ruido=.25;ui()}}
-function susto(a){if(S.fin) return;if(S.red) RED.fin('monstruos',a.nombre);if(S.reto==='infinito'){const h=S.t/HORA|0;if(h>record()) try{localStorage.setItem('panas-record',h)}catch{}}S.fin={a,t:O3D?4.5:3.6,T:3.6};S.cam=false;ui();$('salir').hidden=true;grito(TODOS.findIndex(p=>p.nombre===a.nombre))}
+function susto(a){if(S.fin) return;if(S.red) RED.fin('monstruos',a.nombre);if(S.reto==='infinito'){const h=S.t/HORA|0;if(h>record()) try{localStorage.setItem('panas-record',h)}catch{}}S.fin={a,t:SUSTO.DURA,dura:SUSTO.DURA};S.cam=false;ui();$('salir').hidden=true}
 let tras=null, calma=false, baja=false;
 const estrellas=()=>{try{return JSON.parse(localStorage.getItem('panas-estrellas'))||[]}catch{return[]}};
 function premiar(q){const e=estrellas();if(!e.includes(q)){e.push(q);try{localStorage.setItem('panas-estrellas',JSON.stringify(e))}catch{}}}
@@ -878,9 +888,10 @@ function registrar(noche,h){ // guarda hasta qué hora has llegado en cada noche
 }
 const hasta=n=>n<libre?6:horasVistas()[n]||0;
 const conocido=p=>p===NIKELU?suelto:libre>p.desde; // su foto aparece al superar su primera noche
-const RETRATOS={};
+const RETRATOS={}, PLANO_FOTO={Ethan:.72,Nikolas:.72,Lenningo:.78,Nikelu:.72}; // metros de alto que caben en la foto de cada uno
+const aLaCara=nombre=>{const [x,y]=O3D.mirada({nombre,x:0,z:0,yaw:.22,anim:'espera'},1).ojos;return {x,y:y-.03,alto:PLANO_FOTO[nombre]||.66}}; // apunta a donde tiene los ojos con su postura
 function retrato(nombre){ // recorte de la cara para las fotos
- if(!RETRATOS[nombre]&&O3D&&window.MODELOS&&MODELOS[nombre]) RETRATOS[nombre]=O3D.foto(nombre,{anim:'espera',t:1,yaw:.22,cuadro:'cara',clave:'retrato'}).toDataURL();
+ if(!RETRATOS[nombre]&&O3D&&window.MODELOS&&MODELOS[nombre]){const url=O3D.foto(nombre,{anim:'espera',t:1,yaw:.22,cuadro:'cara',clave:'retrato',a:aLaCara(nombre)}).toDataURL();if(O3D.desnudo(nombre)) return url; /* aún sin su piel ni su pelo: esta no se guarda */ RETRATOS[nombre]=url}
  if(RETRATOS[nombre]) return RETRATOS[nombre];
  const k=TODOS.findIndex(p=>p.nombre===nombre), m=IMG[k]; if(!lista(m)) return '';
  const [cx,cy]=RASGOS[nombre].cara, lado=Math.min(m.width,m.height*.34), c=document.createElement('canvas');
@@ -1337,7 +1348,7 @@ function verMaqueta(p){
 function girarMaqueta(dt){
  const c=!$('doc').hidden&&$('maqueta'), Q=MAQUETA; if(!c) return;
  Q.t+=dt;Q.suelta+=dt; if(Q.arrastra===null&&Q.suelta>1) Q.yaw+=dt*(calma?.35:.7);
- const plano=!MODELOS[Q.nombre], f=O3D.foto(Q.nombre,{anim:'espera',t:Q.t,yaw:plano?Math.sin(Q.yaw)*.85:Q.yaw,luz:[1.5,1.4,1.25],clave:'maqueta'}), x=c.getContext('2d'); // el que aún es un dibujo no tiene espalda: se mece de lado a lado
+ const plano=!MODELOS[Q.nombre], f=O3D.foto(Q.nombre,{anim:'espera',t:Q.t,yaw:plano?Math.sin(Q.yaw)*.85:Q.yaw,luz:[1.5,1.4,1.25],clave:'maqueta',a:{x:0,y:1.03,alto:2.7}}), x=c.getContext('2d'); // el que aún es un dibujo no tiene espalda: se mece de lado a lado
  x.clearRect(0,0,480,720);x.drawImage(f,0,0);
 }
 function ordenarMesa(){ // carpetas y fotos según tu avance
@@ -1376,7 +1387,12 @@ function menu(msg=''){ // msg: solo avisos (noche superada, quién te atrapó...
 }
 const EXTRA=[-5,-3,-1.2,-.3,.5]; // ajuste de ia en las noches 1 a 5
 let libre=1; try{libre=+localStorage.getItem('panas-noche')||1}catch{}
-const pantalla=()=>document.documentElement.requestFullscreen?.()?.catch(()=>{});
+/* en móvil se juega en horizontal: a pantalla completa se bloquea la orientación, y donde el navegador no deja (iPhone), #gira tapa el juego hasta girarlo */
+const TACTIL=matchMedia('(pointer:coarse)'), DE_PIE=matchMedia('(orientation:portrait) and (pointer:coarse)');
+const tumbar=()=>{if(TACTIL.matches) try{screen.orientation?.lock?.('landscape')?.catch(()=>{})}catch{}};
+const pantalla=()=>document.documentElement.requestFullscreen?.({navigationUI:'hide'})?.then(tumbar,()=>{});
+addEventListener('click',()=>{if(TACTIL.matches&&!document.fullscreenElement) pantalla()},true);
+DE_PIE.addEventListener('change',()=>{if(DE_PIE.matches&&S&&!S.fin&&!S.pausa) confirmar(true)}); // de pie no se ve: la noche espera
 function confirmar(ver){
  if(!S||S.fin) return;
  if(ver){$('vol2').value=$('vol').value;$('calma2').checked=$('calma').checked}
@@ -2001,8 +2017,11 @@ const M3D=(()=>{
    const i=y*W+px; if(!d[i]) continue;
    const q=Math.min(d[i]/R,1), u=px/W, v=y/H;
    let z=Math.sqrt(1-(1-q)*(1-q))*.085;
-   z+=bulto(u,v,r.cara[0],r.cara[1],.17,.075)*.06*q**.5;                                  // cabeza hacia delante
-   z+=bulto(u,v,r.boca[0],r.boca[1]-.025,.06,.018)*.022;                                  // hocico
+   if(r.lisa) z=z*.55+bulto(u,v,r.cara[0],r.cara[1]-.02,.3,.12)*.03*q**.5;                // una cabeza de persona: redonda, sin hocico ni frente de careta
+   else{
+    z+=bulto(u,v,r.cara[0],r.cara[1],.17,.075)*.06*q**.5;                                 // cabeza hacia delante
+    z+=bulto(u,v,r.boca[0],r.boca[1]-.025,.06,.018)*.022;                                 // hocico
+   }
    for(const [mx,my,rx,ry] of r.manos) z+=bulto(u,v,mx,my,rx,ry)*.11*q**.35;              // manos al frente
    alto[i]=z;
   }
@@ -2472,7 +2491,7 @@ function luces(e){
  p.push([0,.98,-1.0,e.apagado||e.oscuro?0:1]);c.push([.025,.11,.06]);           // monitor
  for(const l of ['I','D']) if(false) p.push();
  p.push([-.72,1.1,-.78,e.apagado?0:titila]);c.push([.5,.3,.12]); // flexo de la mesa
- if(e.plano){p[3]=[.42,1.0,-.93,1];c[3]=e.plano.brillo.map(v=>v);p[4]=[-.9,1.9,.3,1];c[4]=[.05,.065,.1]} // cinemática: lo que alumbra la pantalla de las cámaras y un hilo de luz para adivinar la mesa
+ if(e.plano?.brillo){p[3]=[.42,1.0,-.93,1];c[3]=e.plano.brillo.map(v=>v);p[4]=[-.9,1.9,.3,1];c[4]=[.05,.065,.1]} // cinemática: lo que alumbra la pantalla de las cámaras y un hilo de luz para adivinar la mesa
  const lz=new Float32Array(p.flat()), lc=new Float32Array(c.flat());gl.uniform4fv(u.lz,lz);gl.uniform3fv(u.lc,lc);
  return {a,bombilla,lz,lc};
 }
@@ -2857,22 +2876,6 @@ function pana3d(q,e){
  const color=k===4?[.4,1,.5]:k===3?[.75,.4,1]:[1,.25,.15];
  if(q.z<-.1&&Math.sin(e.t*1.9+k)>-.7) for(const o of SITIO_OJOS[k]) bola(B,...o,.005,.005,.003,TX.blanco,{tono:color,solo:1}); // los ojos brillan solo si los alumbras
 }
-function saltando(e){
- const q=e.salto, k=TODOS.findIndex(p=>p.nombre===q.nombre), m=IMG[k];
- if(hay3d(q.nombre)){
-  const s=q.k*q.k*(3-2*q.k), de=punto3(LADO[q.lado],0,0,-.25), a=[0,1.15-MODELOS[q.nombre].cara,-1.0], pos=de.map((v,i)=>v+(a[i]-v)*s);
-  pos[1]+=Math.sin(s*3.1416)*.3;
-  figura(q.nombre,M(T(...pos),RY((q.lado==='I'?.55:-.55)*(1-s))),'ataque',e.t,q.k,{emite:.05,ojos:1});
-  return;
- }
- if(!lista(m)||!M3D) return;
- const t=TEXFAU[k]||(TEXFAU[k]={t:textura(m),n:0});
- sube(t.t,fauces(m,q.nombre,Math.min(1,.3+q.k),e.t%3,1));
- const alto=[1.95,1.85,1.82,1.9,1.72][k], r=RASGOS[q.nombre], s=q.k*q.k*(3-2*q.k);
- const de=punto3(LADO[q.lado],0,0,-.25), a=[(.5-r.cara[0])*alto*m.width/m.height,1.22-alto*(1-r.cara[1]),-.78];
- const pos=de.map((v,i)=>v+(a[i]-v)*s); pos[1]+=Math.sin(s*3.1416)*.55;
- pinta(panaMalla(k),t.t,M(T(...pos),RY((q.lado==='I'?.5:-.5)*(1-s)),RZ(Math.sin(e.t*40)*.05+(q.lado==='I'?-.3:.3)*(1-s)),S3(alto,alto,alto)),{corte:.45,emite:.06});
-}
 /* ===== MODELOS 3D ARTICULADOS (tools/modelar_*.py) =====
  Cada pieza es un hueso con su articulación. u = sombra del recoveco, v = material. */
 const MODELO3D={}, hay3d=n=>!!(window.MODELOS&&MODELOS[n]);
@@ -2949,10 +2952,12 @@ function crudoPiel(nombre,calidad){
   return {tex:z.tex,clase:z.clase||0,v,c:bytes(z.c),h:bytes(z.h),k:z.k&&bytes(z.k),ind:new Uint16Array(bytes(z.i).buffer)}})};
 }
 const PIELES={}; // las texturas de una persona: en gris hasta que se abren
+const FALTAN={}, desnudo=nombre=>FALTAN[nombre]>0; // cuántas le quedan por abrir; con la última, la mesa repite su foto
 function pielDe(nombre,cual){
  return PIELES[nombre+cual]??=Object.fromEntries(Object.entries(MODELOS[nombre].tx[cual]).map(([k,src])=>{
+  FALTAN[nombre]=(FALTAN[nombre]||0)+1;
   const t=gl.createTexture();gl.bindTexture(gl.TEXTURE_2D,t);gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,1,1,0,gl.RGBA,gl.UNSIGNED_BYTE,new Uint8Array(k==='n'?[128,128,220,255]:[70,60,55,cual==='pelo'?0:255]));gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR);
-  const im=new Image();const lista=new Promise(ok=>{im.onload=()=>{const f=baja&&im.width>1024?lz(im.width/2,im.height/2,(x,w,h)=>x.drawImage(im,0,0,w,h)):im;gl.activeTexture(gl.TEXTURE0);gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL,false);sube(t,f);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR_MIPMAP_LINEAR);const a=gl.getExtension('EXT_texture_filter_anisotropic');if(a) gl.texParameterf(gl.TEXTURE_2D,a.TEXTURE_MAX_ANISOTROPY_EXT,baja?2:8);ok()};im.onerror=ok});im.src=src;(window.PIELES_LISTAS??=[]).push(lista);return [k,t]}));
+  const im=new Image();const lista=new Promise(ok=>{im.onload=()=>{const f=baja&&im.width>1024?lz(im.width/2,im.height/2,(x,w,h)=>x.drawImage(im,0,0,w,h)):im;gl.activeTexture(gl.TEXTURE0);gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL,false);sube(t,f);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR_MIPMAP_LINEAR);const a=gl.getExtension('EXT_texture_filter_anisotropic');if(a) gl.texParameterf(gl.TEXTURE_2D,a.TEXTURE_MAX_ANISOTROPY_EXT,baja?2:8);ok()};im.onerror=ok});im.src=src;(window.PIELES_LISTAS??=[]).push(lista);lista.then(()=>{if(!--FALTAN[nombre]&&!S&&!$('ov').hidden&&TODOS.some(p=>p.nombre===nombre)) ordenarMesa()});return [k,t]}));
 }
 function cargaPiel(nombre,lejos){ // de lejos basta con la versión ligera
  const calidad=baja||lejos?'baja':'alta', clave=nombre+calidad; if(MODELO3D[clave]) return MODELO3D[clave];
@@ -3027,6 +3032,14 @@ function enMarco(q,o){
   const yaw=q.yaw||0, f=[Math.sin(yaw),Math.cos(yaw)], va=-(f[0]*n[0]+f[1]*n[1]), izq=-(Math.cos(yaw)*e[0]-Math.sin(yaw)*e[1])>0?1:-1, S=MARCHA.suave, a=Math.abs(w); // va > 0: va hacia la puerta
   r={baja:1-S((a-.2)/.75), toca:{p:[m.x+e[0]*izq*.47+n[0]*.03,1.5+(q.y||0),m.z+e[1]*izq*.47+n[1]*.03], s:va*w>0?1-S((a-.45)/.45):1-S((a-.12)/.4)}} }
  return r&&r.baja>.01?r:null }
+/* la bufanda de Lenningo está modelada al vuelo, hacia arriba. Aquí cada tramo cae por su peso: sale de la nuca hacia la espalda y cuelga, esté como esté de agachado.
+ Lo que ondea (y cuánto se va hacia atrás al correr) lo dice la postura. Si duerme, se queda como diga la postura, para no meterse en el suelo */
+const CAIDA=[[.35,-.45,-1],[.22,-1,-.58],[.1,-1,-.24],[.04,-1,-.08]];
+function cuelgaCinta(H,i,P,base,a,pose){
+ const n=H[i].n, s=n[5]==='0'?1:-1, k='bcd'.indexOf(n[6])+1, w=1-Math.min(1,Math.max(0,-(pose['cinta'+n[5]]?.[2]||0)-.5)), q=1-w, L=M(P,T(...H[i].eje),RZ(a[2]*q),RY(a[1]*q),RX(a[0]*q)); if(w<=0) return L;
+ const e=(H.find(z=>z.padre===i)||H[i]).eje, gira=(m,v)=>uni([0,1,2].map(j=>m[j]*v[0]+m[j+4]*v[1]+m[j+8]*v[2])), d=gira(L,e), atras=pose['cinta'+n[5]]?.[1]||0, c=CAIDA[k];
+ const f=gira(base,[c[0]*s+a[2]*1.1,c[1]+Math.max(0,atras-.5)*(k?.45:.1),c[2]-Math.max(0,atras-.3)*(k?.5:0)+(k?a[1]*.8:0)]), m=M(arco(d,uni(d.map((v,j)=>v*q+f[j]*w))),L); m[12]=L[12];m[13]=L[13];m[14]=L[14]; return m;
+}
 function esqueleto(H,nombre,base,anim,t,k,clave,marco,toca,gesto){ // donde queda cada hueso en esta postura. gesto (la cinemática): {pose, mira:[x,y,z] en las medidas del cuerpo, cuanto}
  const o=MODELOS[nombre], E=o.escala||1; let pose=gesto?.pose||transita(clave,nombre,anim,t,E!==1&&(anim==='andar'||anim==='arrastrar')?k/E:k);
  if(E!==1) pose={...pose,sube:(pose.sube||0)*E,lado:(pose.lado||0)*E,pies:pose.pies&&{I:zancada(pose.pies.I,E),D:zancada(pose.pies.D,E)}}; // las posturas se escribieron para alguien más bajo
@@ -3036,6 +3049,7 @@ function esqueleto(H,nombre,base,anim,t,k,clave,marco,toca,gesto){ // donde qued
  H.forEach((z,i)=>{
   const a=z.dedo?agarrado&&z.dedo.l==='I'?agarrado.d[z.n.slice(0,3)].map((v,i)=>v*agarrado.s+dedo(pose,z.dedo,t)[i]*(1-agarrado.s)):dedo(pose,z.dedo,t):z.n.startsWith('dedos')?o.dedos?[0,0,0]:(q=>[-q[0],q[1],q[2]])(pose[z.n]||[0,0,0]):ca&&ca[z.n]||pose[z.n]||(z.n==='parpados'?anim==='dormido'?[1.05,0,0]:parpadeo(t):[0,0,0]), local=M(T(...z.eje),pies[z.n]||M(RZ(a[2]),RY(a[1]),RX(a[0])));
   mundo[i]=z.padre<0?M(base,T(pose.lado||0,pose.sube||0,0),local):M(mundo[z.padre],local);
+  if(o.bestia==='ave'&&z.n.startsWith('cinta')) mundo[i]=cuelgaCinta(H,i,mundo[z.padre],base,a,pose);
   if(gesto?.mira&&z.n==='craneo'){ // la cabeza se vuelve hacia un punto: desde los ojos, no desde el cuello
    const P=mundo[z.padre], o=MODELOS[nombre].ojos, e=[0,1,2].map(j=>o.reduce((s,q)=>s+q[j],0)/o.length), q=punto3(base,...gesto.mira);let r=a;
    for(let n=0;n<4;n++){const c=M(P,T(...z.eje),RZ(r[2]),RY(r[1]),RX(r[0])), p=punto3(c,...e), v=q.map((x,j)=>x-p[j]), l=Math.hypot(...v), d=[0,4,8].map(j=>(P[j]*v[0]+P[j+1]*v[1]+P[j+2]*v[2])/l);r=[-Math.asin(Math.max(-1,Math.min(1,d[1]))),Math.max(-1.35,Math.min(1.35,Math.atan2(d[0],d[2]))),0]}
@@ -3340,12 +3354,12 @@ const anota=l=>{for(const [x,m] of l) DE_QUE.set(x,m)};
 function enPantalla2(x,y,z){const V=VPSALA,w=V[3]*x+V[7]*y+V[11]*z+V[15];return [320+(V[0]*x+V[4]*y+V[8]*z+V[12])/w*320,180-(V[1]*x+V[5]*y+V[9]*z+V[13])/w*180,w]}
 /* un modelo solo, sobre transparente: para las cámaras, el susto y las fotos */
 const FOTOS={};
-function foto(nombre,{anim='espera',t=0,k=1,yaw=0,cuadro='cuerpo',luz=[1,.95,.86],clave=cuadro,equipo}={}){
+function foto(nombre,{anim='espera',t=0,k=1,yaw=0,cuadro='cuerpo',luz=[1,.95,.86],clave=cuadro,equipo,a}={}){ // a: {x,y,alto}, adónde apunta y cuánto abarca, si no es lo de siempre
  const cara=cuadro==='cara', ancho=cara?720:cuadro==='ancho'?1000:480, c=FOTOS[clave]||(FOTOS[clave]=Object.assign(document.createElement('canvas'),{width:ancho,height:720}));
- const fov=30*Math.PI/180, f=1/Math.tan(fov/2), alto=cara?.98:cuadro==='ancho'?2.6:2.25, centro=cara?MODELOS[nombre].cara:cuadro==='ancho'?1.08:1.06, d=alto/2*f, n=.05, lejos=30;
+ const fov=30*Math.PI/180, f=1/Math.tan(fov/2), alto=a?a.alto:cara?.98:cuadro==='ancho'?2.6:2.25, centro=a?a.y:cara?MODELOS[nombre].cara:cuadro==='ancho'?1.08:1.06, d=alto/2*f, n=.05, lejos=30;
  const proj=new Float32Array([f/ASP,0,0,0,0,f,0,0,0,0,(lejos+n)/(n-lejos),-1,0,0,2*lejos*n/(n-lejos),0]);
  gl.viewport(0,0,lienzo.width,lienzo.height);gl.clearColor(0,0,0,0);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);
- gl.uniformMatrix4fv(u.VP,false,M(proj,T(0,-centro,-d)));gl.uniform3fv(u.ojo,[0,centro,d]);
+ gl.uniformMatrix4fv(u.VP,false,M(proj,T(-(a?.x||0),-centro,-d)));gl.uniform3fv(u.ojo,[a?.x||0,centro,d]);
  gl.uniform1f(u.estudio,1);gl.uniform1f(u.torcha,0);gl.uniform4fv(u.sombra,new Float32Array(40));
  gl.uniform4fv(u.lz,new Float32Array([-1.3,2.3,1.3,1, 1.5,1.1,1.1,1, .9,2.2,-1.1,1, -1.1,1.0,-.9,1, 0,0,2.5,1]));
  gl.uniform3fv(u.lc,new Float32Array([...luz.map(v=>v*3.4),.42,.46,.6, 1.5,1.9,2.6, .9,.5,.3, .22,.2,.18]));
@@ -3353,8 +3367,20 @@ function foto(nombre,{anim='espera',t=0,k=1,yaw=0,cuadro='cuerpo',luz=[1,.95,.86
  if(hay3d(nombre)) figura(nombre,RY(yaw),anim,t,k,{ojos:.9,equipo}); else{const q=TODOS.findIndex(p=>p.nombre===nombre), m=IMG[q], e=ALTO_[q];if(lista(m)&&M3D) pinta(panaMalla(q),TEXPANA[q]||(TEXPANA[q]=textura(m)),M(RY(yaw),S3(e,e*(1+Math.sin(t*2.1)*.006),e)),{corte:.45})}
  humos();
  gl.uniform1f(u.estudio,0);gl.bindVertexArray(null);
- const x=c.getContext('2d');x.clearRect(0,0,c.width,c.height);x.drawImage(lienzo,(lienzo.width-ancho)/2,0,ancho,720,0,0,ancho,720);
+ const x=c.getContext('2d');x.clearRect(0,0,c.width,c.height);const e=lienzo.height/720;x.drawImage(lienzo,(lienzo.width-ancho*e)/2,0,ancho*e,lienzo.height,0,0,ancho,720); // el lienzo cambia de tamaño con la pantalla y la calidad: el encuadre, no
  return c;
+}
+/* la cara de uno llenando la pantalla, sobre transparente: el susto (assets/susto.js). alto: los metros que caben de arriba abajo; x, y: adónde se va, en medias pantallas */
+// la cámara nunca está a menos de 40 cm (cierra el objetivo en vez de acercarse): más cerca se metía en la gorra, el pico y las mangas, y los cortaba
+function primerPlano(nombre,{x=0,y=0,alto=1,ladeo=0,giro=0,t=0,luz=1,humo,pose}={}){
+ if(!hay3d(nombre)) return; const o=MODELOS[nombre], B=RY(giro), {huesos}=cargaPiel(nombre), c=esqueleto(huesos,nombre,B,'ataque',t,1,null,null,null,{pose})[huesos.findIndex(z=>z.n==='craneo')], oj=o.ojos.map(e=>punto3(c,...e)), C=[0,1,2].map(i=>oj.reduce((s,q)=>s+q[i],0)/oj.length);C[1]-=.035;
+ const d=Math.max(alto/2/Math.tan(31*Math.PI/180),.4), f=2*d/alto, n=.03, lejos=20, X=C[0]-x*alto/2, Y=C[1]-y*alto/2, Z=C[2]+d, s=Math.sin(ladeo), k=Math.cos(ladeo);
+ const proj=new Float32Array([f/ASP_,0,0,0,0,f,0,0,0,0,(lejos+n)/(n-lejos),-1,0,0,2*lejos*n/(n-lejos),0]);
+ gl.viewport(0,0,lienzo.width,lienzo.height);gl.clearColor(0,0,0,0);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);
+ gl.uniformMatrix4fv(u.VP,false,M(proj,T(x*alto/2,y*alto/2,-d),RZ(ladeo),T(-C[0],-C[1],-C[2])));gl.uniform3fv(u.ojo,[X,Y,Z]);gl.uniform1f(u.hdr,0);gl.uniform1f(u.moja,0);gl.uniform1f(u.estudio,1);gl.uniform1f(u.torcha,0);gl.uniform4fv(u.sombra,new Float32Array(40));
+ gl.uniform4fv(u.lz,new Float32Array([[-.35,-.45,.75],[.75,.5,-.45],[-.8,.25,-.4],[.1,.9,.35],[.5,-.1,.9]].flatMap(v=>[C[0]+v[0],C[1]+v[1],C[2]+v[2],1])));
+ gl.uniform3fv(u.lc,new Float32Array([3.8,2.9,1.9, .9,1.2,1.7, 1.7,.32,.18, .45,.4,.36, .95,.74,.54].map(v=>v*luz)));
+ ojoHumo=[X,Y,Z];figura(nombre,B,'ataque',t,1,{ojos:1.6,gesto:{pose}});if(!humo) HUMOS.length=0;humos();gl.uniform1f(u.estudio,0);gl.bindVertexArray(null);
 }
 /* un mueble u objeto solo, sobre transparente y con la luz de una bombilla: los iconos de la mochila (assets/mochila.js) */
 function icono(nombre,{yaw=.6,alza=.42,centro=[0,.1,0],alto=.3,lado=320,tono=[1,1,1]}={}){
@@ -3389,10 +3415,11 @@ function dibuja(e){
  // la linterna apunta donde está el ratón
  const t=Math.tan(FOV/2), dx=(e.foco[0]/320-1)*t*ASP, dy=(1-e.foco[1]/180)*t, cy=Math.cos(mira.pitch), sy=Math.sin(mira.pitch), cx=Math.cos(mira.yaw), sx=Math.sin(mira.yaw);
  const y1=dy*cy+sy, z1=dy*sy-cy, d=[dx*cx-z1*sx, y1, dx*sx+z1*cx], l=Math.hypot(...d);
- gl.uniform3fv(u.fDir,e.apagado&&!e.encendida?[0,1,0]:d.map(v=>v/l));
+ const ap=e.plano?.apunta?.map((v,i)=>v-ojo[i]), la=ap&&Math.hypot(...ap); // en el susto la linterna va a quien entra, no al ratón
+ gl.uniform3fv(u.fDir,ap?ap.map(v=>v/la):e.apagado&&!e.encendida?[0,1,0]:d.map(v=>v/l));
  pintarFondo(e.cambios);instrumentos(e);
  const flojo=e.bateria<=20&&!calma&&Math.random()<.14?.3+Math.random()*.4:1;           // pilas en las últimas
- const tor=e.encendida?flojo:0;gl.uniform1f(u.torcha,tor);gl.uniform1f(u.amb,.35);
+ const tor=e.encendida?flojo:0;gl.uniform1f(u.torcha,ap?tor*.55:tor);gl.uniform1f(u.amb,.35);if(ap) gl.uniform2f(u.cono,.84,.985);
  const sombras=[[0,.75,-1.2,.34],[.5,.75,-1.19,.25],[-.45,.75,-1.18,.14],[-.4,.75,-.79,.13],[.3,.75,-1.12,.09],[.8,.75,-.98,.17],[-.7,.75,-.83,.13]];
  for(const q of e.panas){const c=punto3(LADO[q.lado],0,0,q.z);sombras.push([c[0],0,c[2],.5])}
  while(sombras.length<10) sombras.push([0,0,0,0]);
@@ -3401,11 +3428,11 @@ function dibuja(e){
  const L=luces(e);
  if(!DETALLES.K) DETALLES.prepara(KIT);conDetalle=!baja;cuarto(e);pasillo('I',e);pasillo('D',e);conDetalle=false;
  for(const q of e.panas) pana3d(q,e);
- if(e.salto) saltando(e);
+
  resplandor(e);ojoHumo=ojo;humos();
  conDetalle=!baja;mesa(e);trucosMesa(e);conDetalle=false;lampara(L.a,e);
- gl.bindVertexArray(null);
- acaba({VP,ojo,t:e.t,sitio:'oficina',lz:L.lz,lc:L.lc,fDir:e.apagado&&!e.encendida?[0,1,0]:d.map(v=>v/l),cono:[.9806,.9981],torcha:tor*.5,bruma:[.02,.8,1],alto:2.7,cuantas:420,expo:.72,mueve:.5,ceniza:.12});
+ gl.bindVertexArray(null);if(ap) gl.uniform2f(u.cono,.9806,.9981);
+ acaba({VP,ojo,t:e.t,sitio:'oficina',lz:L.lz,lc:L.lc,fDir:ap?ap.map(v=>v/la):e.apagado&&!e.encendida?[0,1,0]:d.map(v=>v/l),cono:ap?[.84,.985]:[.9806,.9981],torcha:ap?0:tor*.5,bruma:[.02,.8,1],alto:2.7,cuantas:420,expo:.72,mueve:.5,ceniza:.12});
 }
 /* dónde caen en la pantalla las cosas que se pueden pulsar */
 function zonas(){
@@ -3414,7 +3441,7 @@ function zonas(){
 }
 const rotulos=()=>[['PUERTA',...proyecta(-1.12,1.46,-2.9)],['PUERTA',...proyecta(1.12,1.46,-2.9)]];
 const boca=l=>proyecta(...punto3(LADO[l],0,1.25,0)); // el centro de cada hueco en la pantalla
-return {escritorio,anota,icono,mideRitmo,lienzo,dibuja,zonas,rotulos,proyecta,boca,DONDE,foto,sala3d,mirada,reposo,esViva,salaViva,hazSala,enPantalla,enPantalla2,crudoPiel,matricesPiel,esqueleto,ejeLinterna,PALETA_C,ROTULO_C,T,RY,M};
+return {escritorio,anota,icono,mideRitmo,lienzo,dibuja,zonas,rotulos,proyecta,boca,DONDE,foto,primerPlano,desnudo,sala3d,mirada,reposo,esViva,salaViva,hazSala,enPantalla,enPantalla2,crudoPiel,matricesPiel,esqueleto,ejeLinterna,PALETA_C,ROTULO_C,T,RY,M};
 })();
 window.O3D_=O3D;
 /* ---- el puente con el juego ---- */
@@ -3512,7 +3539,7 @@ function oficina(){
   const hay=estadoTrucos();ZONAS.splice(4,ZONAS.length,...zt.filter(z=>hay[z[4]]===1||hay[z[4]]===true),zs);
   g.font="8px 'Special Elite',monospace";g.textAlign='center';
   for(const [x,y,w,h,k] of ZONAS.slice(4).filter(z=>TRUCOS[z[4]])) g.fillStyle=hay.cerca?.[k]||k==='pila'&&S.bat<=20?'#ffd27a':'#d8c9a066',g.fillText(TRUCOS[k].rotulo,x+w/2,y-2);
-  if(!FONDO.office&&S.t>.3){const c=document.createElement('canvas');c.width=1280;c.height=720;c.getContext('2d').drawImage(O3D.lienzo,0,0);c.complete=true;FONDO.office=c}
+  if(!FONDO.office&&S.t>.3){const c=document.createElement('canvas');c.width=1280;c.height=720;c.getContext('2d').drawImage(O3D.lienzo,0,0,1280,720);c.complete=true;FONDO.office=c}
  }else{R('#000',0,0,640,360);GT('Este navegador no puede dibujar en 3D',320,180,18,'#ff5a48','center')}
  motas();rarezaOficina();
  vineta(.6);grano(.05);
@@ -3827,7 +3854,7 @@ const RASGOS={
   dientes:{marfil:'#b0925c',raiz:'#2a1a0c', // púas del borde del pico
    arriba:[[-.86,.2,.07],[-.66,.26,.07],[-.46,.3,.07],[.46,.3,.07],[.66,.26,.07],[.86,.2,.07]],
    abajo:[[-.8,.24,.07],[-.56,.32,.07],[-.32,.26,.07],[-.08,.34,.07],[.16,.26,.07],[.4,.32,.07],[.66,.24,.07]]}},
- Monika:{cara:[.4,.175],boca:[.401,.2245,.047,.252,.058,.004],carne:['#35040a','#8a1a22'],lengua:'#b0404a',manos:[],gesto:'punetazo',
+ Monika:{lisa:true,cara:[.4,.175],boca:[.39,.209,.067,.242,.027,.011],carne:['#35040a','#8a1a22'],lengua:'#b0404a',manos:[],gesto:'punetazo',
   dientes:{marfil:'#e6dfc0',raiz:'#8a6a50', // finos y torcidos
    arriba:[[-.68,.66,.07],[.7,.66,.07],[-.3,.2,.06],[.24,.24,.06]],abajo:[[-.5,.34,.06],[.46,.3,.06]]}}};
 RASGOS.Nikelu={cara:[.5,.1],boca:[.5,.148,.03,.168,.03,.002],carne:['#1c0606','#7a1410'],manos:[],gesto:'agarre',
@@ -3851,6 +3878,7 @@ const CARAS={};
 /* abre la boca DEL PROPIO DIBUJO: se parte por su línea, los dientes de arriba se quedan con la cara
    y los de abajo bajan con la mandíbula. Lo único nuevo es el hueco, dibujado con el mismo entintado */
 function fauces(c,nombre,abre,tiempo,sucio=1){
+ if(nombre==='Monika') return SUSTO.bocaMonika(c,abre); // la suya ya viene abierta en el dibujo
  const r=RASGOS[nombre], W=c.width, H=c.height;
  const lienzo=CARAS[nombre]=CARAS[nombre]||Object.assign(document.createElement('canvas'),{width:W,height:H});
  const x=lienzo.getContext('2d');
@@ -3961,163 +3989,6 @@ function baba(x,b){
  }
  x.restore();
 }
-/* ---- cristal ---- */
-function grietas(x,y){ // cada celda entre radios y anillos es un trozo
- const rayos=17, radios=[0,24,56,104,175,290,760];
- const ang=Array.from({length:rayos},(_,i)=>(i+Math.random()*.75)/rayos*Math.PI*2);
- const nudo=radios.map(r=>ang.map(a=>{const d=r*(.75+Math.random()*.5),t=a+(Math.random()-.5)*.15;return [x+Math.cos(t)*d,y+Math.sin(t)*d]}));
- const trozos=[];
- for(let j=0;j<radios.length-1;j++) for(let i=0;i<rayos;i++){
-  const n=(i+1)%rayos, pts=j?[nudo[j][i],nudo[j+1][i],nudo[j+1][n],nudo[j][n]]:[[x,y],nudo[1][i],nudo[1][n]];
-  const cx=pts.reduce((s,q)=>s+q[0],0)/pts.length, cy=pts.reduce((s,q)=>s+q[1],0)/pts.length;
-  trozos.push({j,pts,cx,cy,espera:j*.018+Math.random()*.05,vz:.8+Math.random()*1.5-j*.08,vx:(cx-x)*(.4+Math.random()),vy:(cy-y)*.5-30-Math.random()*60,
-   rx:(Math.random()-.5)*9,ry:(Math.random()-.5)*9,rz:(Math.random()-.5)*5});
- }
- const astillas=Array.from({length:170},()=>{const a=Math.random()*7,v=90+Math.random()*520;return {x,y,vx:Math.cos(a)*v,vy:Math.sin(a)*v,t:1.5+Math.random()*4,g:Math.random()*7}});
- return {x,y,trozos,astillas,foto:null};
-}
-function contorno(q){g.beginPath();q.pts.forEach(([a,b],i)=>i?g.lineTo(a,b):g.moveTo(a,b));g.closePath()}
-function agrietado(v,anillos,fuerza){ // cristal aún entero: la imagen se descuadra en cada trozo
- const c=$('c');
- for(const q of v.trozos){
-  if(q.j>=anillos) continue;
-  g.save();contorno(q);g.clip();
-  g.drawImage(c,Math.sin(q.cx*7)*fuerza,Math.cos(q.cy*5)*fuerza,640,360);
-  R('rgba(190,225,255,'+(.02+.09*azarFijo(q.cx))+')',q.cx-400,q.cy-400,800,800);
-  g.restore();
-  g.lineWidth=2.2;g.strokeStyle='#000a';g.save();g.translate(1.2,1.2);contorno(q);g.stroke();g.restore();
-  g.lineWidth=.9;g.strokeStyle='rgba(235,248,255,'+(.45+.5*azarFijo(q.cy))+')';contorno(q);g.stroke();
- }
-}
-function marco(v){ // lo que queda pegado a la pantalla alrededor del agujero
- for(const q of v.trozos){
-  if(q.j<4) continue;
-  g.save();contorno(q);g.clip();R('rgba(160,205,230,'+(.05+.14*azarFijo(q.cx+q.cy))+')',0,0,640,360);g.restore();
-  g.lineWidth=q.j===4?3.5:1;g.strokeStyle=q.j===4?'#e8f6ffdd':'#e8f6ff66';contorno(q);g.stroke();
- }
-}
-function volando(v,seg){ // trozos gruesos que vienen hacia la cara, con giro en 3D
- const lista2=v.trozos.filter(q=>q.j<4).map(q=>{const t=Math.max(0,seg-q.espera);return {q,t,z:Math.min(.93,q.vz*t)}}).sort((a,b)=>a.z-b.z);
- for(const {q,t,z} of lista2){
-  const s=1/(1-z);
-  if(s>9) continue;
-  const px=v.x+(q.cx-v.x)*s+q.vx*t*.5, py=v.y+(q.cy-v.y)*s+q.vy*t+260*t*t;
-  if(px<-500||px>1140||py<-400||py>800) continue;
-  const gx=Math.cos(q.rx*t), gy=Math.cos(q.ry*t);
-  const forma=()=>{g.translate(px,py);g.rotate(q.rz*t);g.scale(s*(Math.abs(gy)<.14?.14:gy),s*(Math.abs(gx)<.14?.14:gx));g.translate(-q.cx,-q.cy)};
-  g.save();g.globalAlpha=s>5?Math.max(0,(9-s)/4):1;
-  g.save();g.translate(3*s*.8,4*s*.8);forma();contorno(q);g.fillStyle='rgba(95,170,165,.75)';g.fill();g.restore(); // canto
-  forma();contorno(q);g.save();g.clip();
-  g.globalAlpha*=.62;g.drawImage(v.foto,6,4,640,360);g.globalAlpha/=.62;
-  const luz=g.createLinearGradient(q.cx-40,q.cy-40,q.cx+40,q.cy+40), destello=Math.abs(Math.sin(q.rx*t*1.4));
-  luz.addColorStop(0,'rgba(210,240,255,.08)');luz.addColorStop(.5,'rgba(255,255,255,'+(.08+.7*Math.pow(destello,6))+')');luz.addColorStop(1,'rgba(150,200,230,.2)');
-  g.fillStyle=luz;g.fillRect(q.cx-500,q.cy-500,1000,1000);g.restore();
-  g.lineWidth=1.3/Math.sqrt(s);g.strokeStyle='#f4fdff';contorno(q);g.stroke();
-  g.restore();
- }
- for(const a of v.astillas){
-  const k=1+seg*a.t*.5, px=a.x+a.vx*seg*k, py=a.y+a.vy*seg*k+300*seg*seg;
-  if(px<0||px>640||py<0||py>360) continue;
-  g.save();g.translate(px,py);g.rotate(a.g+seg*a.t*4);g.fillStyle=Math.random()<.2?'#fff':'#bfe6f0cc';
-  g.beginPath();g.moveTo(-a.t*k*.7,0);g.lineTo(a.t*k,-a.t*.5);g.lineTo(a.t*k*.3,a.t*k*.7);g.fill();g.restore();
- }
-}
-function cristal(fuerte=true){
- if(grabado('cristal',fuerte?1:.45)||!audio) return;
- soplo(.18,6500,3000,fuerte?1:.6);son('square',180,40,.25,fuerte?.8:.4);
- if(!fuerte) return;
- soplo(.8,7000,1800,1);
- for(let i=0;i<22;i++) setTimeout(()=>{const f=2000+Math.random()*5000;son('sine',f,f*.95,.1+Math.random()*.25,.08,Math.random()*1.6-.8)},i*30+Math.random()*70);
-}
-/* ---- escena ---- */
-const GOLPE1=.5, GOLPE2=.59, ROTURA=.68;
-function monstruo(f,p){
- const k=TODOS.findIndex(q=>q.nombre===f.a.nombre), m=IMG[k], r=RASGOS[f.a.nombre];
- if(O3D&&window.MODELOS&&MODELOS[f.a.nombre]){ // modelo 3D: se te echa encima con las garras por delante
-  const embiste=suave(.08,.26,p), sale=suave(ROTURA,.86,p), tiembla=(p<ROTURA?3:8)*embiste;
-  const golpes=Math.max(0,1-Math.abs(p-GOLPE1)*30)+Math.max(0,1-Math.abs(p-GOLPE2)*30);
-  const c=O3D.foto(f.a.nombre,{anim:'ataque',t:p*f.T,k:suave(.12,.4,p),yaw:Math.sin(p*17)*.16*(1-sale),cuadro:'cara',luz:[1,.82,.72]});
-  const lado=360*(.95+embiste*.65+golpes*.18+sale*.55);
-  g.save();g.translate(320+(1-embiste)*(k%2?-200:200)+(Math.random()-.5)*tiembla*2,180+(1-embiste)*40+sale*14+(Math.random()-.5)*tiembla*2);
-  g.rotate(Math.sin(p*27)*.05*embiste);g.drawImage(c,-lado/2,-lado*.46,lado,lado);g.restore();
-  return;
- }
- if(!lista(m)) return;
- const c=m, W=c.width, H=c.height;
- const embiste=suave(.08,.26,p), sale=suave(ROTURA,.86,p), tiembla=(p<ROTURA?3:8)*embiste;
- const golpes=Math.max(0,1-Math.abs(p-GOLPE1)*30)+Math.max(0,1-Math.abs(p-GOLPE2)*30);
- const z=(.34+embiste*.9+golpes*.16+sale*.62)*900/H;
- const abre=suave(.2,.36,p)*(.8+.2*Math.abs(Math.sin(p*34)))+sale*.18;
- const [fx,fy]=r.cara;
- g.save();
- g.translate(320+(1-embiste)*(k%2?-200:200)+(Math.random()-.5)*tiembla*2, 150+(1-embiste)*40+sale*14+(Math.random()-.5)*tiembla*2);
- g.rotate(Math.sin(p*27)*.06*embiste+(k%2?-.06:.06)*(1-sale));
- g.scale(z,z);g.translate(-fx*W,-fy*H);
- modelo(fauces(c,f.a.nombre,Math.min(1.15,abre),Math.max(0,p-.24)*f.T),k,0,0,W,H,{giro:Math.sin(p*17)*.22*(1-sale),color:'#ffd6c4'});
- g.restore();
- r.manos.forEach(([x,y,rx,ry],i)=>{
-  const sal=suave(.18+i*.04,.44,p), cierra=suave(.52,.82,p), lado=i?1:-1;
-  if(!sal) return;
-  const mano=recorte(c,f.a.nombre+'mano'+i,x,y,rx,ry), s=(.45+sal*.75+cierra*.55)*z*H/900;
-  g.save();g.translate(320+lado*(120+sal*170-cierra*40)+(Math.random()-.5)*tiembla,300-sal*40-cierra*30);
-  g.rotate(lado*(.5-sal*.3-cierra*.55));g.scale(s,s);g.shadowColor='#000';g.shadowBlur=25;
-  g.drawImage(mano,-mano.width/2,-mano.height/2);g.restore();
- });
- if(r.gesto==='punetazo'&&lista(FONDO.fist)){ // tres puñetazos, cada uno más hondo
-  const carga=suave(.38,.46,p);
-  if(carga){
-   const pega=Math.max(0,1-Math.abs(p-GOLPE1)*22)+Math.max(0,1-Math.abs(p-GOLPE2)*22)+suave(ROTURA-.05,ROTURA+.02,p)*1.25-suave(.72,.86,p)*.5;
-   const t=170+carga*40+pega*330, px=505-pega*185, py=300-pega*120;
-   g.save();g.translate(px,py);g.rotate(-.35+pega*.3);g.shadowColor='#000';g.shadowBlur=30;
-   g.drawImage(FONDO.fist,-t/2,-t/2,t,t);g.restore();
-  }
- }
-}
-function fondoSusto(f,p){
- R('#000',0,0,640,360);
- if(lista(FONDO.office)&&(p>.08||Math.random()<.5)){
-  const z=1+suave(.08,.5,p)*.14;g.filter='brightness('+(p<.08?.3:.5)+')';g.drawImage(FONDO.office,320-320*z,180-180*z,640*z,360*z);g.filter='none';
- }
- if(p>=.08) R('rgba(110,0,0,'+(calma?.18:.12+.14*Math.abs(Math.sin(p*30)))+')',0,0,640,360);
-}
-function embestida(f){ // medio segundo largo en tu oficina: cruza la puerta y se te echa encima
- const k=Math.min(1,1-(f.t-f.T)/.9), e=estado(), ruta=f.a.ruta?f.a.ruta[f.a.i]:null;
- e.salto={nombre:f.a.nombre,lado:ruta==='D'||f.a.por==='D'?'D':'I',k};
- e.apagado=false;e.encendida=true;e.foco=[320,150];e.mira=[0,0];e.sacude=k*1.6;e.panas=e.panas.filter(q=>q.nombre!==f.a.nombre);
- O3D.dibuja(e);g.drawImage(O3D.lienzo,0,0,640,360);
- if(k>.82) rasgar(0,0,640,360,18,40);
- vineta(.6);grano(.08);
-}
-function salto(f){ // embestida, fauces, dos golpes contra el cristal y lo atraviesa
- if(f.t>f.T) return embestida(f);
- const p=1-f.t/f.T;
- if(!f.vidrio) f.vidrio=grietas(RASGOS[f.a.nombre].gesto==='punetazo'?318:320,190);
- const v=f.vidrio;
- const sacude=(Math.max(0,1-Math.abs(p-GOLPE1)*25)+Math.max(0,1-Math.abs(p-GOLPE2)*25)+Math.max(0,1-Math.abs(p-ROTURA)*14))*14;
- g.save();g.translate((Math.random()-.5)*sacude,(Math.random()-.5)*sacude);
- if(p<ROTURA){
-  fondoSusto(f,p);
-  if(p>=.08) monstruo(f,p);
-  if(p>=GOLPE1){
-   if(!f.g1){f.g1=1;cristal(false)}
-   if(p>=GOLPE2&&!f.g2){f.g2=1;cristal(false)}
-   agrietado(v,p<GOLPE2?3:6,p<GOLPE2?3:5);
-  }
-  if(p<.3) rasgar(0,0,640,360,8,26);
- }else{
-  if(!v.foto){ // la imagen que se lleva el cristal es la del último instante entero
-   fondoSusto(f,ROTURA);monstruo(f,ROTURA-.001);
-   v.foto=document.createElement('canvas');v.foto.width=$('c').width;v.foto.height=$('c').height;
-   v.foto.getContext('2d').drawImage($('c'),0,0);cristal();
-  }
-  fondoSusto(f,p);marco(v);monstruo(f,p);volando(v,(p-ROTURA)*f.T);
-  if(p<ROTURA+.025&&!calma) R('rgba(225,245,255,.55)',0,0,640,360);
- }
- g.restore();
- vineta(.75);grano(.08);
- if(p>.9){R('rgba(0,0,0,'+suave(.9,1,p)+')',0,0,640,360);grano(.3)}
-}
-
 function cae(l,dt){ // la compuerta cae con su peso y rebota; al subir, le cuesta
  const k='p'+l, v='v'+l;
  if(S.red&&S.e<=0) return; // en multijugador, sin luz se quedan como estén
@@ -4154,7 +4025,7 @@ function ciclo(ts){
  cae('I',dt);cae('D',dt);
  const f=S.fin;
  if(f&&f.a){
-  salto(f);
+  SUSTO.pinta(f);
   if((f.t-=dt)<=0){const a=f.a, sinLuz=S.e<=0; const fin=S.reto==='infinito'?' Aguantaste '+(S.t/HORA|0)+' h (récord: '+record()+' h).':'';const reto=S.reto;menu(fin.trim());$('reto').value=reto; return consejo(a,sinLuz)}
  }else if(f){f.t+=dt;if(f.quedas) reunion(f);else{fiesta(f,dt);if(f.vas&&f.t>8) despedida(f)}if(f.t>(f.dur||10)) menu(f.msg)}
  else{
@@ -4167,7 +4038,7 @@ function ciclo(ts){
 /* ===== BOTONES Y MAPA ===== */
 
 const pt=i=>i==='O'?OFICINA:[SALAS[i][1],SALAS[i][2]];
-$('map').innerHTML='<svg>'+UNIONES.map(([a,b])=>`<line x1="${pt(a)[0]}%" y1="${pt(a)[1]}%" x2="${pt(b)[0]}%" y2="${pt(b)[1]}%"/>`).join('')+'</svg><p class="estado">SISTEMA DE CÁMARAS - MAPA<br><i>ESTADO: ACTIVO</i></p><p class="aviso"><i><span id="amenazas">5</span> AMENAZAS DETECTADAS<br>SISTEMA DE SEGURIDAD</i></p>';
+$('map').innerHTML='<svg>'+UNIONES.map(([a,b])=>`<line x1="${pt(a)[0]}%" y1="${pt(a)[1]}%" x2="${pt(b)[0]}%" y2="${pt(b)[1]}%"/>`).join('')+'</svg><p class="estado">MAPA DE CÁMARAS<br><i>ESTADO: ACTIVO</i></p><p class="aviso"><i><span id="amenazas">5</span> AMENAZAS DETECTADAS<br>SISTEMA DE SEGURIDAD</i></p>';
 function boton(txt,x,y){const b=document.createElement('button');b.innerHTML=txt;b.dataset.g=txt.replace('<br>','\n');b.style.left=x+'%';b.style.top=y+'%';$('map').append(b);return b}
 for(const id in SALAS){const [n,x,y]=SALAS[id], b=boton(`Cam ${id}<br>${n}`,x,y);b.dataset.id=id;b.onclick=()=>verCam(+id)}
 boton('Tu<br>oficina',...OFICINA).disabled=true;
@@ -4313,6 +4184,7 @@ requestAnimationFrame(ciclo);
 <script src="assets/agarre.js"></script>
 <script src="assets/finales.js"></script>
 <script src="assets/antena_vista.js"></script>
+<script src="assets/susto.js"></script>
 <script>
 $('multi').onclick=()=>{RED.abrir();$('red-poder').textContent=RED.PODER[+$('red-quien').value].d};
 $('red-quien').onchange=()=>{$('red-poder').textContent=RED.PODER[+$('red-quien').value].d};

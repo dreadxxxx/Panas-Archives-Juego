@@ -9,7 +9,7 @@
 window.RATON = (() => { let t = 0, nuevo = 0; document.addEventListener('pointerlockchange', () => { nuevo = document.pointerLockElement ? 2 : 0 });
  return e => { const dt = Math.max(8, Math.min(60, e.timeStamp - t)), x = e.movementX || 0, y = e.movementY || 0, l = Math.hypot(x, y); t = e.timeStamp; if (nuevo > 0 && nuevo-- && l > 30) return [0, 0]; return l > 40 + 8 * dt ? [0, 0] : [x, y] } })();
 window.PASEO = (() => {
-const OJOS = 1.62, GATAS = .5, ABIERTA = 1.75, PILA = 240, teclas = {}; // PILA: segundos de linterna
+const OJOS = 1.62, /* yo.ojo: lo que le saca (o le falta) a esa altura el guardia que llevas */ deOjos = () => OJOS + (yo?.ojo || 0), GATAS = .5, ABIERTA = 1.75, PILA = 240, teclas = {}; // PILA: segundos de linterna
 let yo = null, pendiente = +new URLSearchParams(location.search).get('paseo') || 0;
 const pide = !!pendiente; // el juego pinta también los pasillos mientras carga
 
@@ -35,12 +35,12 @@ function repartir(conRadio, cintas = 0) { // las radios solo sirven con gente en
  const gavetas = mezcla_(cofres.filter(q => q.c.cajon)); gavetas.slice(0, -2).forEach(({ id, c }, i) => c.sitios.slice(0, 1 + (i % 3 === 0)).forEach((p, k) => pon(['pila', 'moneda', 'refresco', 'pila', 'moneda'][(i * 2 + k) % 5], id, p, { cofre: c, giro: c.a + (Math.random() - .5) * .8 })));
  const cajas = mezcla_(cofres.filter(q => q.c.que === 'herramientas')).slice(0, -2).flatMap(({ id, c }, n) => mezcla_(c.sitios).slice(0, 1 + (n * 7 % 3 > 0) + (n % 4 === 0)).map(p => ({ id, c, p }))), que = mezcla_(cajas.map((_, i) => (conRadio ? ['fusible', 'llave', 'fusible', 'cepo', 'llave', 'fusible', 'llave'] : ['fusible', 'llave', 'fusible'])[i % (conRadio ? 7 : 3)])); // dos cajas se quedan vacías
  cajas.forEach(({ id, c, p }, i) => pon(que[i], id, p, { cofre: c, giro: c.a + (Math.random() - .5) * .7 }));
- const mesas = mezcla_(Object.entries(MUNDO.MESAS).flatMap(([id, v]) => v.map(m => ({ id, m })))), usadas = new Set(); for (const tipo of [...(cintas ? ['cinta'] : []), ...(conRadio ? ['radio'] : []), ...Object.keys(EN_MESA)]) { const [cu, muebles] = tipo === 'cinta' ? [cintas, ['mesa_taller', 'mostrador', 'mesilla', 'carrito', 'mesa_comedor', 'pupitre', 'lavadora']] : EN_MESA[tipo] || [3, ['mesa_taller', 'mostrador', 'mesilla', 'carrito', 'mesa_comedor']]; let n = cu; for (const q of mesas) { if (!n) break; if (usadas.has(q) || !muebles.includes(q.m.que) || l.some(o => o.id === q.id && o.tipo === tipo && !o.cofre)) continue; usadas.add(q); pon(tipo, q.id, q.m); n-- } }
+ const mesas = mezcla_(Object.entries(MUNDO.MESAS).flatMap(([id, v]) => v.map(m => ({ id, m })))), usadas = new Set(); for (const tipo of [...(cintas ? ['cinta'] : []), ...(conRadio ? ['radio'] : []), ...Object.keys(EN_MESA)]) { const [cu, muebles] = tipo === 'cinta' ? [cintas, ['mesa_taller', 'mostrador', 'mesilla', 'carrito', 'mesa_comedor', 'pupitre', 'lavadora']] : EN_MESA[tipo] || [3, ['mesa_taller', 'mostrador', 'mesilla', 'carrito', 'mesa_comedor']]; const doble = conRadio && /cinta|fusible/.test(tipo), sirve = q => muebles.includes(q.m.que) || doble && MUNDO.arriba(q.id) && ['mesilla', 'carrito'].includes(q.m.que), alta = doble ? mezcla_([...new Set(mesas.filter(q => MUNDO.arriba(q.id) && sirve(q) && !usadas.has(q)).map(q => q.id))])[0] : null; /* en línea, la primera cinta y el primer fusible, en el segundo piso */ let n = cu + (doble && tipo === 'fusible' ? 1 : 0); for (const q of alta ? [mesas.find(q => q.id === alta && sirve(q) && !usadas.has(q)), ...mesas] : mesas) { if (!n) break; if (usadas.has(q) || !sirve(q) || l.some(o => o.id === q.id && o.tipo === tipo && !o.cofre)) continue; usadas.add(q); pon(tipo, q.id, q.m); n-- } }
  if (conRadio) { // ladrillos junto a las paredes de los sitios de obra; botellas en el suelo de los pasillos y donde se bebe
   const tira = (tipo, cu, temas) => { const s = MUNDO.PASILLOS.filter(P => !P.ducto && !/ASEO/.test(P.nombre || '') && (!temas || temas.includes(P.tema))); for (let n = 0, k = 0; n < cu && k < 600 && s.length; k++) { const P = azar(s), w = azar(P.paredes); if (!w) continue; const i = P.ejes.indexOf(w.eje), d = w.a + .4 + Math.random() * Math.max(.1, w.b - w.a - .8), [x, z] = P.en(i, d, w.s * (P.A - .24)); if (!MUNDO.libre(...P.en(i, d, w.s * (P.A - .4)), P.id) || MUNDO.vanos(P.id).some(v => Math.hypot(v.m.x - x, v.m.z - z) < 1.1) || l.some(o => o.id === P.id && (o.tipo === tipo || Math.hypot(o.x - x, o.z - z) < .6))) continue; pon(tipo, P.id, { x, y: 0, z }); n++ } };
   tira('ladrillo', 9, ['tecnico', 'almacen', 'generador', 'lavanderia']); tira('botella', 9);
  }
- const suelos = MUNDO.PASILLOS.filter(P => !P.ducto && ['tecnico', 'almacen', 'generador', 'lavanderia'].includes(P.tema) && !/ASEO/.test(P.nombre || '')); for (let n = 0, k = 0; n < 5 && k < 500; k++) { const P = azar(suelos), w = azar(P.paredes), d = w.a + .5 + Math.random() * Math.max(.1, w.b - w.a - 1), [x, z] = P.en(P.ejes.indexOf(w.eje), d, w.s * (P.A - .3)); if (!MUNDO.libre(...P.en(P.ejes.indexOf(w.eje), d, w.s * (P.A - .36)), P.id) || MUNDO.vanos(P.id).some(v => Math.hypot(v.m.x - x, v.m.z - z) < 1.3) || l.some(o => o.id === P.id && o.tipo === 'gasolina')) continue; pon('gasolina', P.id, { x, y: 0, z }); n++ }
+ const suelos = MUNDO.PASILLOS.filter(P => !P.ducto && ['tecnico', 'almacen', 'generador', 'lavanderia'].includes(P.tema) && !/ASEO/.test(P.nombre || '')), altos = conRadio ? MUNDO.PASILLOS.filter(P => MUNDO.arriba(P.id) && !P.escalera) : []; for (let n = altos.length ? -1 : 0, k = 0; n < 5 && k < 500; k++) { const P = azar(n < 0 ? altos : suelos), /* en línea, un bidón más, en el segundo piso */ w = azar(P.paredes), d = w.a + .5 + Math.random() * Math.max(.1, w.b - w.a - 1), [x, z] = P.en(P.ejes.indexOf(w.eje), d, w.s * (P.A - .3)); if (!MUNDO.libre(...P.en(P.ejes.indexOf(w.eje), d, w.s * (P.A - .36)), P.id) || MUNDO.vanos(P.id).some(v => Math.hypot(v.m.x - x, v.m.z - z) < 1.3) || l.some(o => o.id === P.id && o.tipo === 'gasolina')) continue; pon('gasolina', P.id, { x, y: 0, z }); n++ }
  return l;
 }
 
@@ -62,7 +62,7 @@ function puertaCerca() { // la que se tiene delante, a un brazo
  return mejor;
 }
 /* las rejillas. De pie: cerrada, se abre; abierta, si miras al hueco entras a gatas y si miras a la tapa la cierras */
-const haciaDonde = (x, y, z, ojos = OJOS) => { const c = Math.cos(yo.alza), v = [-Math.sin(yo.yaw) * c, Math.sin(yo.alza), -Math.cos(yo.yaw) * c], d = [x - yo.x, y - ojos, z - yo.z], l = Math.hypot(...d) || 1; return (v[0] * d[0] + v[1] * d[1] + v[2] * d[2]) / l };
+const haciaDonde = (x, y, z, ojos = deOjos()) => { const c = Math.cos(yo.alza), v = [-Math.sin(yo.yaw) * c, Math.sin(yo.alza), -Math.cos(yo.yaw) * c], d = [x - yo.x, y - ojos, z - yo.z], l = Math.hypot(...d) || 1; return (v[0] * d[0] + v[1] * d[1] + v[2] * d[2]) / l };
 const enVano = (m, u, w) => [m.x + u * Math.cos(m.a) + w * Math.sin(m.a), m.z - u * Math.sin(m.a) + w * Math.cos(m.a)];
 function rejaCerca() { // {v, que: 'abrir' | 'entrar' | 'cerrar', mira}
  let mejor = null, d = 2; for (const v of MUNDO.vanos(yo.id)) { if (!v.p.rejilla) continue; const [u, w] = MUNDO.relativo(v.m, yo.x, yo.z), l = Math.hypot(u, w); if (w < .1 || l > d) continue; const h = mirando(v.m.x, v.m.z, l); if (h < .5) continue;
@@ -133,7 +133,7 @@ function comprar(q) {
  yo.monedas--; yo.compra = { q, t: 1.32 }; RD()?.maquina?.(q); tocar('ranura', .6, 0, 0, .3);
 }
 /* lo que se coge es lo que se mira: hay que tenerlo delante de los ojos y, si está guardado, con la caja abierta */
-const altoOjos = () => OJOS + (GATAS - OJOS) * yo.abajo;
+const altoOjos = () => deOjos() + (GATAS - deOjos()) * yo.abajo;
 function cosaCerca() { let mejor = null, m = .8; for (const o of yo.cosas) { if (o.id !== yo.id || o.vx != null && o.cae || o.cofre && o.cofre.ang < 1) continue; const l = Math.hypot(o.x - yo.x, o.z - yo.z); if (l > 1.6) continue; const h = Math.max(haciaDonde(o.x, (o.y || 0) + .06, o.z, altoOjos()), l < .75 && !o.y ? mirando(o.x, o.z, l) * .9 : 0); if (h > m) { m = h; mejor = o } } if (mejor) mejor.mira = m; return mejor }
 function cofreCerca() { let mejor = null, m = .72; for (const c of MUNDO.COFRES[yo.id] || []) { const l = Math.hypot(c.x - yo.x, c.z - yo.z); if (l > 1.6) continue; const h = haciaDonde(c.x, c.y + (c.que === 'armarito' || c.cajon ? 0 : .12), c.z, altoOjos()); if (h > m) { m = h; mejor = { c, d: h } } } return mejor }
 const destapar = c => { c.meta = c.meta ? 0 : c.tope; tocar(c.cajon ? c.meta ? 'gaveta_abre' : 'gaveta_cierra' : (c.que === 'armarito' ? 'armarito' : 'cajon') + (c.meta ? '_abre' : '_cierra'), .55, 0, 0, .25); RD()?.cofre(c) };
@@ -149,7 +149,7 @@ function oculto(dt) { // dentro de un mueble: la puerta se abre, entras, te das 
  if (e.sale && e.k <= 0) { Object.assign(yo, { x: e.de.x, z: e.de.z }); if (dentro) q.ang = q.reposo; yo.esc = null; return null }
  const s = dentro ? suave((e.k - .2) / .5) : suave(e.k), lim = dentro ? 1.25 : 1.05, d = v => Math.atan2(Math.sin(v), Math.cos(v)); if (e.k < 1 && !e.sale) { const q = d(e.base - yo.yaw), v = dentro ? e.k > .3 ? 1 : 0 : 1, m = dt * 6.2 * Math.min(1, (e.k - (dentro ? .3 : 0)) * 6 + .15); yo.yaw += Math.max(-m, Math.min(m, q * Math.min(1, dt * 9))) * v } else if (!e.sale) yo.yaw = e.base + Math.max(-lim, Math.min(lim, d(yo.yaw - e.base))); yo.alza = Math.max(dentro ? -1 : -.5, Math.min(dentro ? .7 : .35, yo.alza));
  if (!e.sale && (e.soplo -= dt) <= 0) { e.soplo = 3.3 + Math.random() * .7; soplo(1.1, 260, 620, .05, 0); setTimeout(() => yo?.esc && soplo(1.3, 520, 190, .065, 0), 1300) } // tu propia respiración
- return { s, x: e.de.x + (q.x - e.de.x) * s, z: e.de.z + (q.z - e.de.z) * s, y: q.y + (1 - s) * (OJOS - q.y) + Math.sin(yo.t * 1.9) * .006, q };
+ return { s, x: e.de.x + (q.x - e.de.x) * s, z: e.de.z + (q.z - e.de.z) * s, y: q.y + (1 - s) * (deOjos() - q.y) + Math.sin(yo.t * 1.9) * .006, q };
 }
 /* la mochila: cuatro huecos y ni uno más */
 function coger(o) {
@@ -263,7 +263,7 @@ function ciclo(dt) { // true: este fotograma es del paseo y el juego normal no d
  if (Math.floor(yo.paso) !== antes) { const lado = antes % 2 ? .16 : -.16; if (tubo) tocar('chapa' + (antes % 3), .3, lado * 2, 0, .8); else SONIDO.paso(MUNDO.pisada(yo.id, yo.x, yo.z), corre ? .8 : bajo ? .2 : .48, lado) }
  const bote = calma ? 0 : Math.abs(Math.sin(yo.paso * Math.PI)) * .03, chispazo = yo.id !== 'O' && MUNDO.destello(yo.id, yo.t) > 0; if (chispazo && !yo.chispazo && yo.t - (yo.tZumba || 0) > .6) { yo.tZumba = yo.t; tocar('zumba', .16, Math.random() - .5, 0, .4) } yo.chispazo = chispazo;
  g.fillStyle = '#000'; g.fillRect(0, 0, 640, 360);
- if (F?.pinta) F.pinta(g, dt); else O3D.salaViva([], yo.id, yo.t, O3D.hazSala(yo.id).color || LUZ[yo.id], g, { x: E ? E.x : yo.x, y: F?.y ?? (E ? E.y : OJOS + (GATAS - OJOS) * yo.abajo + bote + yo.alto), z: E ? E.z : yo.z, adapta: F?.caja ? 2 : F?.y != null && F.quieto ? 1 : E && E.s > .5 ? E.q.t === 'dentro' ? 2 : 1 : 0, yaw: yo.yaw, alza: yo.alza, giro: F?.giro || 0, mundo: MUNDO, humo: RD()?.humo, objetos, mano, quienes: RD()?.quienes, focos: RD()?.focos, torcha: (F?.y != null && F.quieto ? 0 : 1) * linterna(dt) * (1 - .55 * suave(yo.mapa)) });
+ if (F?.pinta) F.pinta(g, dt); else O3D.salaViva([], yo.id, yo.t, O3D.hazSala(yo.id).color || LUZ[yo.id], g, { x: E ? E.x : yo.x, y: F?.y ?? (E ? E.y : altoOjos() + bote + yo.alto), z: E ? E.z : yo.z, adapta: F?.caja ? 2 : F?.y != null && F.quieto ? 1 : E && E.s > .5 ? E.q.t === 'dentro' ? 2 : 1 : 0, yaw: yo.yaw, alza: yo.alza, giro: F?.giro || 0, mundo: MUNDO, humo: RD()?.humo, objetos, mano, quienes: RD()?.quienes, focos: RD()?.focos, torcha: (F?.y != null && F.quieto ? 0 : 1) * linterna(dt) * (1 - .55 * suave(yo.mapa)) });
  RD()?.tras?.(g, dt); MUNDO.parpadeo = Math.max(0, MUNDO.parpadeo - dt); AMBIENTE.paso(dt, P?.tema || yo.id, RD()?.peligro || 0);
  grano(.05); vineta(.55); marcador(dt, E);
  return true;
@@ -279,7 +279,7 @@ function marcador(dt, E) {
  MOCHILA.aviso(g, 'pila', baja_ && hay ? 'R' : '', baja_ && hay ? 'Cambiar pilas' : baja_ && yo.sinPila < 5 ? 'Se acaban las pilas' : yo.recarga > 0 ? 'Cambiando pilas...' : '', 320, 258, dt, 14, baja_);
  RD()?.marcador(g, dt); if (!yo) return; if (yo.t < 14 && !RD()) { g.save(); g.globalAlpha = Math.min(1, (14 - yo.t) / 2); g.font = "11px 'VT323',Consolas,monospace"; g.textAlign = 'left'; ['WASD andar  ·  Shift correr  ·  C agacharse y levantarse', 'E lo que tienes delante  ·  Q usar lo de la mano', 'F linterna  ·  R cambiar pilas', '1-4 elegir  ·  G soltar  ·  Tab mapa  ·  Esc salir'].forEach((s, i) => { g.fillStyle = '#000d'; g.fillText(s, 15, 45 + i * 13); g.fillStyle = '#7dffa8'; g.fillText(s, 14, 44 + i * 13) }); g.restore() }
 }
-const mirar = e => { const [x, y] = RATON(e); yo.yaw -= x * .0024; yo.alza = Math.max(-1.35, Math.min(1.35, yo.alza - y * .0024)) };
+const mirar = e => { const v = .0024 * (RD() ? window.VOZ?.AJ.sens ?? 1 : 1); const [x, y] = RATON(e); yo.yaw -= x * v; yo.alza = Math.max(-1.35, Math.min(1.35, yo.alza - y * v)) }; // en línea, a la sensibilidad de cada uno
 addEventListener('keydown', e => {
  if (!yo) return;
  e.stopImmediatePropagation(); const k = e.key.toLowerCase(); if (k.startsWith('arrow') || k === ' ' || k === 'tab') e.preventDefault();

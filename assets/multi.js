@@ -331,11 +331,12 @@ addEventListener('keydown', e => {
  if (k.startsWith('arrow')) e.preventDefault();
  if (k === ' ') { e.preventDefault(); if (!e.repeat) poder() }
  if (k === 'f' && !e.repeat) ataque();
+ if (k === 'n' && !e.repeat) { teclas.n = false; return window.VOZ?.panel() } // la sensibilidad de la cámara
  if (k === 'escape' && (mio.fin || confirm('¿Salir de la partida?'))) { salir(); menu() }
 }, true);
 addEventListener('keyup', e => { teclas[e.key.toLowerCase()] = false }, true);
 addEventListener('blur', () => { for (const k in teclas) teclas[k] = false });
-addEventListener('mousemove', e => { if (rol === 'monstruo' && mio && !mio.fin && document.pointerLockElement) { const [x, y] = RATON(e); mio.yaw -= x * .0026; mio.alza = Math.max(-1.2, Math.min(1.2, mio.alza - y * .0026)) } });
+addEventListener('mousemove', e => { if (rol === 'monstruo' && mio && !mio.fin && document.pointerLockElement) { const v = .0026 * (window.VOZ?.AJ.sens ?? 1); const [x, y] = RATON(e); mio.yaw -= x * v; mio.alza = Math.max(-1.2, Math.min(1.2, mio.alza - y * v)) } });
 addEventListener('mousedown', e => {
  if (rol !== 'monstruo' || !mio || mio.fin || !$('red').hidden) return;
  try { audio = audio || new AudioContext(); audio.resume() } catch {}

@@ -111,12 +111,19 @@ function dibuja() {
  else if (c < 6) estatica(tramo(c, 5.65, 5.95)); else if (c < 6.3) estatica(1 - tramo(c, 6, 6.3)); else if (c >= 15 && c < 15.6) estatica(.25 + .75 * tramo(c, 15, 15.55));
  if (c < 15.6) { g.globalAlpha = .4 * tramo(c, .8, 1.6); g.font = "11px 'Special Elite',monospace"; g.textAlign = 'right'; g.fillStyle = '#cfd6d0'; g.fillText('Tecla o clic: saltar', 626, 348); g.textAlign = 'left'; g.globalAlpha = 1 }
 }
+/* la habitación, el pasillo de detrás de la puerta y los dos, dibujados una vez con la pantalla en negro: si no, se construyen al abrirse la puerta y la imagen se para medio segundo o más */
+let listo = '';
+function calienta() {
+ const k = [baja, O3D.lienzo.width].join(); if (listo === k) return; listo = k;
+ for (const t of [6, 9, 11, 13]) { c = t; try { enSala() } catch (e) { console.error('cinemática', e) } }
+ g.getImageData(0, 0, 1, 1); R('#000', 0, 0, 640, 360); c = 0;
+}
 function empieza() {
  calla(); noche = pon('penthouse'); c = 0; antes = null; hechos = 0;
  if (!O3D || !MODELOS.Lenningo || !MODELOS.Nikelu || !window.MUNDO) { musica(); return }
  ACT = ACT || { reposo: { Lenningo: O3D.reposo('Lenningo'), Nikelu: O3D.reposo('Nikelu') } };
  const v = MUNDO.vanos(1).find(v => !v.p.rejilla && v.m.x > 4); puerta = { v, lado: v.desdeSala ? 1 : -1, ang: v.p.ang };
- S.cine = true; $('salir').hidden = $('pila').hidden = $('quedar').hidden = true; $('c').style.cursor = 'default'; musica();
+ calienta(); S.cine = true; $('salir').hidden = $('pila').hidden = $('quedar').hidden = true; $('c').style.cursor = 'default'; musica();
 }
 function cierra() { if (puerta) { puerta.v.p.ang = puerta.ang; puerta = null } }
 function termina() { // la noche empieza a las 12 como cualquier otra

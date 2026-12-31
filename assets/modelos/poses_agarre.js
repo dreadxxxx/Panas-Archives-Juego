@@ -4,27 +4,27 @@
  PESO: las curvas. golpe acelera hasta dar; sale arranca de golpe y frena; tira va a tirones; rebota es lo que queda temblando después de dar. */
 window.PESO = (() => {
 const u = (t, a, b) => Math.max(0, Math.min(1, (t - a) / (b - a)));
-return { u, golpe: (t, a, b) => u(t, a, b) ** 2.7, sale: (t, a, b) => 1 - (1 - u(t, a, b)) ** 3, suave: (t, a, b) => { const k = u(t, a, b); return k * k * (3 - 2 * k) },
+/* el agarre: cuánto lo tiene incorporado, de 0 (tendido) a 1 (medio sentado, colgando del cuello). Dos tirones, aguanta un momento y lo deja caer */
+const tiron = T => { if (T < .54) return 0; const k = u(T, .54, .84) * 2, i = Math.min(1, Math.floor(k)), f = Math.min(1, k - i), s = (i + (1 - (1 - f) ** 2.6) * .92 + .08 * f) / 2; return Math.max(0, (s + .04 * Math.sin((T - .84) * 38) * u(T, .84, .88)) * (1 - u(T, 1.02, 1.15) ** 2.4)) };
+return { u, tiron, golpe: (t, a, b) => u(t, a, b) ** 2.7, sale: (t, a, b) => 1 - (1 - u(t, a, b)) ** 3, suave: (t, a, b) => { const k = u(t, a, b); return k * k * (3 - 2 * k) },
  tira: (t, a, b, n = 2) => { const k = u(t, a, b) * n, i = Math.min(n - 1, Math.floor(k)), f = Math.min(1, k - i); return (i + (1 - (1 - f) ** 2.6) * .92 + .08 * f) / n }, // a tirones: cada uno sale fuerte y se atasca
  rebota: (t, a, f = 26, d = 9) => t < a ? 0 : Math.exp(-(t - a) * d) * Math.sin((t - a) * f), pulso: (t, a, d = 9) => t < a ? 0 : Math.exp(-(t - a) * d) };
 })();
 (() => {
-const { mezPose: mez, pisa, echado, GENIO, tramo } = POSTURAS_, { golpe, sale, suave, tira, rebota, pulso } = PESO, sin = Math.sin, max = Math.max, PANAS_ = ['Nikolas', 'Ethan', 'Claudenso', 'Lenningo', 'Nikelu'];
+const { mezPose: mez, pisa, echado, GENIO, tramo } = POSTURAS_, { golpe, sale, suave, tira, rebota, pulso, tiron } = PESO, sin = Math.sin, max = Math.max, PANAS_ = ['Nikolas', 'Ethan', 'Claudenso', 'Lenningo', 'Nikelu'];
 const capas = (p, l) => { for (const [q, s] of l) p = mez(p, q, s); return p };
 const suma = (p, n, v) => { p[n] = [0, 1, 2].map(i => (p[n]?.[i] || 0) + (v[i] || 0)); return p };
 
 for (const n of PANAS_) { const P = POSES[n], G = GENIO[n], M = .35 + G.muerde * .7; // M: cuánto abre la boca
  const base = (t, q) => ({ ...P.espera(t), oculta: null, ...q });
- /* se echa atrás con los brazos en alto */
- const carga = t => base(t, { sube: G.hunde + .02, lado: 0, lumbar: [-.3, .1, 0], torax: [-.26, .12, 0], cuello: [-.12, 0, 0], craneo: [.28, -.12, 0], mandibula: [M, 0, 0], brazoI: [-2.35, 0, -.62], antebrazoI: [-.95, 0, .1], dedosI: [-.15, 0, 0], brazoD: [-2.55, 0, .55], antebrazoD: [-1.05, 0, -.1], dedosD: [-.15, 0, 0], pies: pisa(.16, -.34) });
- /* y cae encima con todo: una rodilla casi en el suelo */
- const encima = t => base(t, { sube: -.47, lado: 0, lumbar: [.92, 0, 0], torax: [.5, 0, 0], cuello: [-.32, 0, 0], craneo: [-.5, 0, .12], mandibula: [M, 0, 0], brazoI: [-1.15, 0, -.1], antebrazoI: [-.25, 0, .1], brazoD: [-1.2, 0, .1], antebrazoD: [-.2, 0, -.1], dedosI: [1, 0, 0], dedosD: [1, 0, 0], pies: pisa(.44, -.42) });
- /* lo levanta: la espalda arqueada, tirando con las piernas */
- const levanta = t => base(t, { sube: -.2, lado: 0, lumbar: [.34, 0, 0], torax: [.08, 0, 0], cuello: [-.05, 0, 0], craneo: [.02, 0, -.14], mandibula: [M * 1.1, 0, 0], brazoI: [-.95, 0, -.2], antebrazoI: [-1.2, 0, .2], brazoD: [-1.0, 0, .2], antebrazoD: [-1.15, 0, -.2], dedosI: [1, 0, 0], dedosD: [1, 0, 0], pies: pisa(.4, -.4) });
- P.agarrar = (t, k = 0) => { const T = k * 1.5, aprieta = suave(T, .32, .42) * (1 - suave(T, .5, .6)), sac = suave(T, .72, .78) * (1 - suave(T, .86, .94)), e = encima(t);
-  const p = capas(P.espera(t), [[carga(t), sale(T, 0, .15)], [e, golpe(T, .16, .32)], [levanta(t), tira(T, .52, .76, 2)], [e, golpe(T, .9, 1.02)], [P.arrastrar(t, .4), suave(T, 1.1, 1.46)]]);
-  p.sube = (p.sube || 0) + rebota(T, .32) * .05 + rebota(T, 1.02) * .06 - rebota(T, .76, 20, 12) * .03; suma(p, 'lumbar', [rebota(T, .32) * .1 + rebota(T, 1.02) * .13 + aprieta * .06 * sin(t * 52), sac * .2 * sin(t * 31), 0]); suma(p, 'torax', [rebota(T, 1.02, 22) * .1, sac * .32 * sin(t * 31 + .5), aprieta * .05 * sin(t * 47)]);
-  suma(p, 'craneo', [aprieta * .07 * sin(t * 57) - pulso(T, .32) * .15, sac * .3 * sin(t * 31 + 1.4), sac * .16 * sin(t * 27)]); const y = suave(T, 1.12, 1.2) * (1 - suave(T, 1.36, 1.5)); suma(p, 'lumbar', [y * .3, -y * .25, 0]); suma(p, 'torax', [y * .16, y * .2, 0]); p.sube -= y * .1; return p }; // el último tirón, con todo el cuerpo
+ /* en cuclillas a su lado, la espalda poco inclinada y los brazos estirados hacia él */
+ const baja = t => base(t, { sube: -.5, lado: 0, lumbar: [.36, 0, 0], torax: [.2, 0, 0], cuello: [-.06, 0, 0], craneo: [-.1, 0, .1], mandibula: [M * .5, 0, 0], brazoI: [-1.05, 0, -.12], antebrazoI: [-.35, 0, .1], brazoD: [-1.1, 0, .12], antebrazoD: [-.3, 0, -.1], dedosI: [.2, 0, 0], dedosD: [.2, 0, 0], pies: pisa(.2, -.4) });
+ /* tira de él: las piernas empujan, la espalda se endereza y lo mira de cerca */
+ const alza = t => base(t, { sube: -.36, lado: 0, lumbar: [.14, 0, 0], torax: [.08, 0, 0], cuello: [-.05, 0, 0], craneo: [.05, 0, -.16], mandibula: [M * 1.1, 0, 0], brazoI: [-.8, 0, -.2], antebrazoI: [-1.05, 0, .2], brazoD: [-.85, 0, .2], antebrazoD: [-1.0, 0, -.2], dedosI: [1, 0, 0], dedosD: [1, 0, 0], pies: pisa(.24, -.46) });
+ P.agarrar = (t, k = 0) => { const T = k * 1.5, aprieta = suave(T, .32, .4) * (1 - suave(T, .5, .58)), cara = suave(T, .8, .88) * (1 - suave(T, 1.0, 1.08));
+  const p = capas(P.espera(t), [[baja(t), suave(T, 0, .3)], [alza(t), tiron(T)], [P.arrastrar(t, .4), suave(T, 1.08, 1.32)]]);
+  p.sube = (p.sube || 0) + rebota(T, .32) * .025 - rebota(T, .69, 22, 14) * .025 - rebota(T, .84, 22, 12) * .03; suma(p, 'lumbar', [rebota(T, .32) * .06 + aprieta * .03 * sin(t * 52) + cara * .06, 0, 0]); suma(p, 'torax', [cara * .05, 0, aprieta * .03 * sin(t * 47)]);
+  suma(p, 'craneo', [-pulso(T, .32) * .1 + cara * .05 * sin(t * 57), 0, cara * .2]); p.mandibula = [max(p.mandibula?.[0] || 0, cara * M * 1.3), 0, 0]; const y = suave(T, 1.12, 1.2) * (1 - suave(T, 1.36, 1.5)); suma(p, 'lumbar', [y * .08, -y * .12, 0]); suma(p, 'torax', [y * .05, y * .1, 0]); p.sube -= y * .04; return p }; // el último tirón, con todo el cuerpo
  /* cargar con un cuerpo: doblado hacia delante, hundiéndose a cada paso, con el brazo de atrás estirado del todo */
  const andar = P.andar; P.arrastrar = (t, v = 1.6) => { const p = { ...andar(t, v) }, w = t * 2 * Math.PI / (1.25 / Math.max(.6, Math.min(1.5, v / 1.4))), h = max(0, sin(w * 2)); p.sube = (p.sube || 0) - .06 - h * .035; p.lumbar = [(p.lumbar?.[0] || 0) + .3 + h * .07, -.2 - h * .05, sin(w) * .05]; p.torax = [(p.torax?.[0] || 0) + .16, .42 + h * .08, 0]; p.cuello = [-.1, 0, 0]; p.craneo = [(p.craneo?.[0] || 0) - .3, -.3 - max(0, sin(t * .7) - .8) * 3.2, 0]; // de vez en cuando mira lo que lleva
   p.mandibula = [max(p.mandibula?.[0] || 0, .12 + h * .16 * G.muerde), 0, 0]; p.brazoD = [.95 + h * .1, 0, .14]; p.antebrazoD = [-.04, 0, 0]; p.manoD = [.1, 0, 0]; p.dedosD = [1, 0, 0]; p.brazoI = [-.55 + sin(w) * .4, 0, -.34]; p.antebrazoI = [-.9, 0, .1]; if (p.oculta) p.oculta = null; return p };
@@ -45,10 +45,10 @@ for (const n of PANAS_) { const P = POSES[n], yo = f => (t, k) => { const p = f(
 /* ---------- el guardia ---------- */
 const GU = POSES.Guardia, patalea = (p, t, f, s) => { const a = sin(t * f), b = sin(t * f * .83 + 2); p.musloI = [-.3 - max(0, a) * .75 * s, 0, -.12]; p.espinillaI = [.35 + max(0, a) * .9 * s, 0, 0]; p.musloD = [-.3 - max(0, b) * .75 * s, 0, .12]; p.espinillaD = [.35 + max(0, b) * .9 * s, 0, 0]; return p };
 for (const N of [GU, POSES.Guardia2]) {
- N.agarrado = (t, k = 0) => { const T = k * 1.5, lucha = suave(T, .34, .44) * (1 - pulso(T, 1.02, 5) * (T > 1.02 ? 1 : 0)), aire = suave(T, .54, .72) * (1 - golpe(T, .9, 1.02)), p = patalea(echado(t), t, 15, .5 + lucha * .5);
-  p.lumbar = [-.12 - pulso(T, .32) * .35 + aire * .3 - pulso(T, 1.02, 7) * .4, sin(t * 13) * .12 * lucha, sin(t * 11) * .14 * lucha]; p.torax = [-.14 - pulso(T, .32) * .25 + aire * .2 - pulso(T, 1.02, 7) * .28, sin(t * 17) * .16 * lucha, 0]; p.cuello = [-.2 + aire * .3, 0, 0];
-  p.craneo = [-.42 + aire * .35 + rebota(T, .32, 30, 8) * .5 + rebota(T, 1.02, 30, 7) * .75 + sin(t * 31) * .28 * aire, sin(t * 19) * .3 * lucha, sin(t * 23) * .25 * aire]; // la cabeza rebota contra el suelo
-  p.brazoI = [-1.5, 0, -.35]; p.antebrazoI = [-1.4, 0, .4]; p.brazoD = [-1.5, 0, .35]; p.antebrazoD = [-1.4, 0, -.4]; p.dedosI = p.dedosD = [.9, 0, 0]; const q = pulso(T, 1.02, 6) * (T > 1.02 ? 1 : 0); if (q > .02) for (const l of ['I', 'D']) p['espinilla' + l] = [p['espinilla' + l][0] * (1 - q), 0, 0]; return mez(p, N.rastras(t), suave(T, 1.1, 1.4)) };
+ N.agarrado = (t, k = 0) => { const T = k * 1.5, lucha = suave(T, .34, .46) * (1 - suave(T, 1.0, 1.12)), b = tiron(T), cae = pulso(T, 1.15, 7), p = patalea(echado(t), t, 9, .3 + lucha * .45);
+  p.lumbar = [-.06 - pulso(T, .32) * .16 + b * .42 - cae * .12, sin(t * 8) * .07 * lucha, sin(t * 7) * .06 * lucha]; p.torax = [-.06 - pulso(T, .32) * .1 + b * .3 - cae * .1, sin(t * 9 + 1) * .08 * lucha, 0]; p.cuello = [-.1 - b * .16, 0, 0]; // se dobla por la cintura: las piernas se quedan en el suelo
+  p.craneo = [-.2 - b * .22 + rebota(T, .32, 28, 9) * .3 + rebota(T, 1.15, 28, 8) * .4 + sin(t * 23) * .07 * b, sin(t * 11) * .2 * lucha, sin(t * 13) * .1 * b]; // la cabeza se le va hacia atrás, y al soltarlo da contra el suelo
+  p.brazoI = [-1.5, 0, -.35]; p.antebrazoI = [-1.4, 0, .4]; p.brazoD = [-1.5, 0, .35]; p.antebrazoD = [-1.4, 0, -.4]; p.dedosI = p.dedosD = [.9, 0, 0]; return mez(p, N.rastras(t), suave(T, 1.12, 1.42)) };
  N.rastras = t => { const p = patalea(echado(t), t, 6.1, .85), a = sin(t * 5.3), b = sin(t * 3.7 + 1), s = max(0, sin(t * 1.9)) ** 2; p.lumbar = [.06 - s * .2, a * .16, b * .16]; p.torax = [-.06 - s * .12, a * .2, 0]; p.craneo = [.22 - s * .5, a * .34, b * .16]; p.brazoD = [-2.95, 0, .12]; p.antebrazoD = [-.06, 0, 0]; p.dedosD = [.7, 0, 0]; // un brazo se lo llevan; con el otro busca dónde agarrarse
   p.brazoI = [-1.7 + a * .75, 0, -.75 - b * .3]; p.antebrazoI = [-.7 - max(0, -a) * .7, 0, .3]; p.dedosI = [.2 + max(0, a) * .8, 0, 0]; return p };
  /* colgando del cuello: de puntillas o en el aire, con la cabeza hacia atrás */

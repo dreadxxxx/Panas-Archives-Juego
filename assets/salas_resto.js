@@ -74,8 +74,8 @@ function sala(K, o) {
   luces: (b, c, k, dentro, t) => { const L = o.luces ? o.luces(c, k, dentro, t) : []; return [[[...b, k], c.map(v => v * (o.fuerza || 17))], L[0] || [[2.6, 2.7, 3.2, 1], [1.0, 1.15, 1.35]], L[1] || (dentro ? [[1.2, 2.6, 3.6, 1], [.7, .8, .85]] : [[0, 2.5, 6.2, 1], [2.1, 2.3, 2.3]]), L[2] || [[0, 2.5, .7, 1], c.map(v => v * .5)], L[3] || [[-4.1, 1.2, 1.4, 1], [.35, .45, .62]]] },
   paseo: { x: [-borde + .25, borde - .25], z: [z0 + .25, 5.15], cajas: o.cajas || [], },
   muebles(sombra, baja, t) {
-   if (o.tubos !== false) { if (borde > 3) { for (const x of [-4.4, 0, 4.4]) if (!(K.dentro && x === 0 && (id === 9 || id === 10))) prop('sa_tuberia', T(x, 3.02, z0 + .16), HIERRO) } else prop('sa_tuberia', M(T(0, 3.02, z0 + .16), S3(borde / 2.2, 1, 1)), HIERRO) }
-   for (const [x, s] of o.cables || [[-2.6, 1], [3, -1.15]]) if (!(K.dentro && Math.abs(x) < 1 && (id === 9 || id === 10))) prop('sa_cables', M(T(x, 3.06, z0 + .2), S3(s, 1, 1)), GOMA);
+   if (o.tubos !== false) { if (borde > 3) { for (const x of [-4.4, 0, 4.4]) if (!(x === 0 && (id === 9 || id === 10))) prop('sa_tuberia', T(x, 3.02, z0 + .16), HIERRO) } else prop('sa_tuberia', M(T(0, 3.02, z0 + .16), S3(borde / 2.2, 1, 1)), HIERRO) }
+   for (const [x, s] of o.cables || [[-2.6, 1], [3, -1.15]]) if (!(Math.abs(x) < 1 && (id === 9 || id === 10))) prop('sa_cables', M(T(x, 3.06, z0 + .2), S3(s, 1, 1)), GOMA);
    o.muebles(sombra, baja, t);
    if (sombra) return;
    for (const s of [-1, 1]) if (o.riel !== false) { const corto = o.riel && K.dentro; prop('sa_riel', M(T(s * (borde - .1), .95, corto ? 1.55 : o.riel || 1), RY(s < 0 ? 0 : PI), S3(1, 1, corto ? .8 : 1)), HIERRO) } // por dentro, sin tapar la puerta
@@ -83,7 +83,7 @@ function sala(K, o) {
   },
   cuarto(dentro, t, k) {
    pinta(caja(an, .02, largo, 0), SUELO, T(0, -.01, z0 + largo / 2));
-   if (dentro && (id > 10 || MUNDO.huecos(id, 'n').length)) pinta(MUNDO.muro(K, -an / 2, an / 2, ALTO, id > 10 ? [[0, .53, 2.26]] : MUNDO.huecos(id, 'n')), FONDO, T(0, 0, z0)); else pinta(caja(an, ALTO, .02, 0), FONDO, T(0, ALTO / 2, z0 - .01)); // por dentro, el hueco que da a la oficina
+   if (id === 9 || id === 10 || dentro && (id > 10 || MUNDO.huecos(id, 'n').length)) pinta(MUNDO.muro(K, -an / 2, an / 2, ALTO, id > 10 ? [[0, .53, 2.26]] : MUNDO.huecos(id, 'n')), FONDO, T(0, 0, z0)); else pinta(caja(an, ALTO, .02, 0), FONDO, T(0, ALTO / 2, z0 - .01)); // por dentro, el hueco que da a la oficina
    if (dentro) K.taller.lados(LADO, borde, z0, id); else for (const s of [-1, 1]) for (let i = 0; i < tramos; i++) pinta(caja(7.4, ALTO, .02, 0), LADO, M(T(s * (borde + .01), ALTO / 2, z0 + S + i * 7.4), RY(-s * PI / 2)));
    if (HOJAS) pinta(HOJAS, DETALLES.folios(), YO, { corte: .4 });
    o.cuarto?.(plano, dentro, t, k);
@@ -245,7 +245,12 @@ const escaleras = oeste => K => { const m = oeste ? 1 : -1; return sala(K, {
   caja_(K, -3.2, 0, -.8, -.12); caja_(K, 3.2, 0, -.8, .1); silla(K, m * 3.6, 1.3, m * -.9);
   cascotes(K, [[100, 465, .5, 1], [150, 500, .3, 2], [1190, 480, .45, 3], [50, 560, .25]]);
  },
- cuarto(plano, dentro) { const c = cartel(K, 'PANAS', oeste ? 'OESTE' : 'ESTE'); plano(c, -2.9, 2.1, -1.288, .65, .85, .06); plano(c, 2.9, 2.1, -1.288, .65, .85, -.06); if (!dentro) return plano(placa(K, 'ESCALERAS', 512, 110), 0, 2.68, -1.05, 1.5, .33, .015);
+ cuarto(plano, dentro) { const c = cartel(K, 'PANAS', oeste ? 'OESTE' : 'ESTE'); plano(c, -2.9, 2.1, -1.288, .65, .85, .06); plano(c, 2.9, 2.1, -1.288, .65, .85, -.06); if (!dentro) { // desde la cámara: el mismo hueco, y detrás otro tramo que sube y se pierde a oscuras
+   const { pinta, caja, prop, TX, T, M, S3 } = K, hondo = { tono: [.13, .13, .12] }; plano(placa(K, 'PLANTA 2', 512, 110), 1.28, 2.95, -1.28, .84, .19, .015);
+   const marco = { tono: oeste ? [.95, 1, 1] : [1, .9, .78], emite: .05 }; for (const s of [-1, 1]) pinta(caja(.13, 2.36, .1, 1.2), TX.pared, T(s * .765, 3.2, -1.25), marco); pinta(caja(1.4, .02, 1.2, 1.2), TX.techo, T(0, 2.035, -1.9), { tono: [.16, .16, .15] }); // marco y rellano
+   prop('sa_escalones', M(T(0, 2.04, -3.3), S3(.44, 1, 1)), { tono: oeste ? [.17, .18, .19] : [.2, .175, .15] });
+   for (const s of [-1, 1]) pinta(caja(.02, 4.2, 5, 1.2), TX.pared, T(s * .72, 4.1, -3.8), hondo); pinta(caja(1.46, 4.2, .02, 1.2), TX.pared, T(0, 6.1, -6.2), { tono: [.03, .03, .03] }); return;
+  }
   const { pinta, caja, TX, T, M, RY } = K, op = { tono: [.5, .48, .44] }, H = 4.95, y = (3.78 + H) / 2, h = H - 3.78; plano(placa(K, 'PLANTA 2', 512, 110), 0, 4.62, -1.2, 1.1, .24, .01); // el hueco de la escalera sigue por encima del techo
   for (const s of [-1, 1]) { pinta(caja(.02, h, 2.6, 1.2), TX.pared, T(s * 1.66, y, 0), op); pinta(caja(.96, h, .02, 1.2), TX.pared, T(s * 1.18, y, -1.3), op) } pinta(caja(1.4, H - 4.34, .02, 1.2), TX.pared, T(0, (H + 4.34) / 2, -1.3), op); pinta(caja(3.34, h, .02, 1.2), TX.pared, T(0, y, 1.3), op); pinta(caja(3.34, .02, 2.62, 1.2), TX.techo, T(0, H, 0)) }
 }) };

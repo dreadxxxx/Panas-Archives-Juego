@@ -80,7 +80,7 @@ function marca_(x, m, t, aqui) { // {tipo, x, z en metros de la planta, y: 1 si 
  else if (m.tipo === 'cinta') { x.strokeStyle = x.fillStyle = '#ffb0a0'; x.lineWidth = 2; x.globalAlpha *= .6 + .4 * late; x.beginPath(); x.arc(0, 0, 7.5, 0, 7); x.stroke(); for (let k = 0; k < 3; k++) { x.beginPath(); x.arc(Math.cos(k * 2.09 + t) * 4, Math.sin(k * 2.09 + t) * 4, 1.6, 0, 7); x.fill() } }
  else if (m.tipo === 'falso') { x.fillStyle = '#ff5a48'; x.fillRect(-3, -3, 6, 6) }
  else if (m.tipo === 'sabotaje') { if (!m.listo) return x.restore(); x.strokeStyle = x.fillStyle = '#ffb52e'; x.lineWidth = 1.5; x.strokeRect(-6.5, -6.5, 13, 13); x.font = "14px 'VT323',monospace"; x.textAlign = 'center'; x.fillText(m.que === 'luz' ? 'L' : 'V', 0, 4.5) }
- else if (m.tipo === 'carcel') { x.strokeStyle = m.mia ? '#ffd27a' : '#ff8a70'; x.lineWidth = m.mia ? 2.5 : 1.5; if (!m.mia) x.globalAlpha *= .6; x.strokeRect(-6, -4, 12, 8) }
+ else if (m.tipo === 'carcel') { x.strokeStyle = '#ffd27a'; x.lineWidth = 2; x.strokeRect(-6, -4, 12, 8) }
  else if (m.tipo === 'aqui') { x.fillStyle = x.strokeStyle = '#fff2c4'; x.lineWidth = 2.5; x.fillRect(-8, -6, 16, 12); const k = t * 1.1 % 1, a = x.globalAlpha; for (const q of [k, (k + .5) % 1]) { x.globalAlpha = a * (1 - q); x.strokeRect(-10 - q * 20, -8 - q * 20, 20 + q * 40, 16 + q * 40) } x.globalAlpha = a; x.fillStyle = '#04140a'; x.beginPath(); x.moveTo(0, 4); x.lineTo(-4.5, -3); x.lineTo(4.5, -3); x.closePath(); x.fill() } // adonde llevar a quien va a rastras
  else { const c = m.tipo === 'preso' ? '#ff3a22' : m.tipo === 'salida' ? '#eafff0' : m.off ? '#3f9a5e' : '#ffb52e'; x.fillStyle = c; x.strokeStyle = c; x.lineWidth = 2; if (m.tipo === 'emisora') { x.beginPath(); x.moveTo(0, -8); x.lineTo(6, 7); x.lineTo(-6, 7); x.closePath(); x.fill(); if (!m.off) for (const k of [9, 14]) { x.globalAlpha *= .4 + .6 * late; x.beginPath(); x.arc(0, -8, k, -2.5, -.6); x.stroke() } } else if (m.tipo === 'preso') { x.globalAlpha *= .45 + .55 * late; x.lineWidth = 3.5; x.beginPath(); x.moveTo(-7, -7); x.lineTo(7, 7); x.moveTo(7, -7); x.lineTo(-7, 7); x.stroke() } else { x.lineWidth = 2.5; x.strokeRect(-9 - late * 3, -9 - late * 3, 18 + late * 6, 18 + late * 6) } }
  if (!aqui) { x.globalAlpha = 1; x.font = "15px 'VT323',monospace"; x.textAlign = 'center'; x.fillStyle = '#eafff0'; x.fillText(m.y ? '▲ PLANTA 2' : '▼ PLANTA 1', 0, 29) } x.restore();
@@ -103,30 +103,27 @@ function pantalla_(yo, info) {
  letra(info.meta ? 'VE A: ' + info.meta.nom : 'PLANO DEL EDIFICIO', 7, 16, 18, info.meta ? '#ffd27a' : VE); letra(MUNDO.arriba(yo.id) ? 'PLANTA 2' : 'PLANTA 1', W - 7, 16, 16, VE, 'right');
  fallos(fin.getContext('2d'), base, t, Math.max(golpe, salto / 5));
 }
-/* el mapa de las cámaras del guardia: la misma planta. Cada sala, centrada donde está de verdad, y cada pasillo con su recorrido real.
- No salen los conductos, la planta de arriba ni los cuartos pequeños de los pasillos. */
-let sitio;
-{ const m = $('map'), px = x => 50 + x * 1.33, py = z => 3 + (z + 58.8) * 1.48, ANCHO = { 1: 17.5, 2: 16, 3: 16, 8: 15.5, 7: 16, 6: 20, 9: 20, 10: 20, 4: 22, 11: 17.5, 12: 17.5, O: 14, zl: 14, za: 14, zc: 13 }, ALTO_ = 11;
- const EXTRA_ = { zc: 'Comedor', zl: 'Lavan-<br>dería', za: 'Almacén' }, caja = {}; // salas sin cámara a las que también dan los pasillos
- for (const id of [...Object.keys(SALAS), 'O', ...Object.keys(EXTRA_)]) { const c = CONTORNO[id], xs = c.map(p => px(p[0])), ys = c.map(p => py(p[1])), a = Math.min(...xs), b = Math.max(...xs), d = Math.min(...ys), e = Math.max(...ys), gira = id === '11' || id === '12';
-  caja[id] = { x: (a + b) / 2, y: (d + e) / 2, w: Math.max(ANCHO[id] || 0, gira ? 0 : b - a), h: Math.max(ALTO_, gira ? 0 : e - d) } }
- const pon = (b, id) => { const c = caja[id]; Object.assign(b.style, { left: c.x + '%', top: c.y + '%', width: c.w + '%', height: c.h + '%', minHeight: 0 }) };
- const of = [...m.querySelectorAll('button')].find(b => !b.dataset.id); pon(of, 'O'); for (const b of m.querySelectorAll('[data-id]')) pon(b, b.dataset.id);
+/* el mapa de las cámaras del guardia: las salas en su sitio y los mismos pasillos que hay de verdad, pero separados para leerlos de un vistazo.
+ Cada pasillo va por su propio carril y entra por un lado de la sala. No salen los conductos, la planta de arriba ni los cuartos pequeños. */
+let sitio, elige;
+{ const m = $('map'), H = 10.5, caja = { 1: [50, 9, 19], 2: [28, 22, 17], 3: [72, 22, 17], 8: [92, 22, 14], zc: [50, 22, 12], 7: [11, 37, 16], 5: [50, 37, 21], 6: [89, 37, 20], 9: [24, 52, 20], 4: [50, 52, 22], 10: [76, 52, 20], 11: [32, 69, 19], 12: [68, 69, 19], zl: [11, 80, 15], za: [89, 80, 15], O: [50, 90, 18] };
+ const EXTRA_ = { zc: 'Comedor', zl: 'Lavan-<br>dería', za: 'Almacén' }; // salas sin cámara a las que también dan los pasillos
+ const pon = (b, id) => { const [x, y, w] = caja[id]; Object.assign(b.style, { left: x + '%', top: y + '%', width: w + '%', height: H + '%', minHeight: 0 }) };
+ pon([...m.querySelectorAll('button')].find(b => !b.dataset.id), 'O'); for (const b of m.querySelectorAll('[data-id]')) pon(b, b.dataset.id);
  for (const id in EXTRA_) { const b = boton(EXTRA_[id], 0, 0); b.disabled = true; b.dataset.zona = id; if (id !== 'zc') b.classList.add('cerrada'); pon(b, id) }
- // cada línea acaba en el centro de su sala (la casilla tapa ese trozo) o en el pasillo del que sale
- const L = LINEAS, c = id => [caja[id].x, caja[id].y], real = l => l.v.map(([x, z]) => [px(x), py(z)]), trazos = [], cortes = []; // cortes: los pasillos de la lavandería y el almacén, por donde no viene nadie
- for (const id in L) { const P = L[id].P; if (P?.ducto || P?.arriba) continue; const v = real(L[id]);
-  if (P?.de) trazos.push([c(P.de), ...v, c(P.a)]);
-  else if (id === 'OI' || id === 'OD') trazos.push([c('O'), ...v, c(id === 'OI' ? 11 : 12)]);
-  else if (id === 'h-lav' || id === 'h-alm') cortes.push([real(L[id === 'h-lav' ? 'p7-9' : 'p6-10'])[1], ...v, c(id === 'h-lav' ? 'zl' : 'za')]);
-  else if (id === 'h-lav2' || id === 'h-alm2') cortes.push([c(id === 'h-lav2' ? 'zl' : 'za'), ...v, c(id === 'h-lav2' ? 11 : 12)]) }
- for (const q of MUNDO.vanos('zc').filter(q => !q.p.rejilla)) { const [x, z] = MUNDO.enPlanta('zc', q.m.x, q.m.z); if (Math.abs(x) > 5) trazos.push([[px(0), py(z)], [px(Math.sign(x) * 7), py(z)]]) } // las puertas del comedor a los pasillos 1-2 y 1-3
- sitio = id => { if (id === 'I' || id === 'D') { const v = real(L['O' + id]); return [0, 1].map(j => (v[0][j] + v[1][j]) / 2) } const q = caja[id]; return [q.x, q.y + q.h / 2] }; // dónde pone su punto el escáner: en el borde de abajo de la sala, o en mitad del pasillo de la puerta
+ // [de, a, x del carril]: sale de una, baja por su carril y entra en la otra
+ const CAMINOS = [[1, 2, 40], [1, 3, 60], ['zc', 2, 40], ['zc', 3, 60], [2, 7, 24], [2, 5, 33], [3, 5, 67], [3, 6, 76], [3, 8, 84], [7, 9, 11], [6, 10, 89], [9, 11, 27], [10, 12, 73], [4, 11, 43], [4, 12, 57], [11, 'O', 37], [12, 'O', 63]];
+ const CORTES = [[[11, 52], [11, 80]], [[89, 52], [89, 80]], [[11, 80], [28, 80], [28, 69]], [[89, 80], [72, 80], [72, 69]]]; // los pasillos de la lavandería y el almacén, por donde no viene nadie
+ sitio = id => id === 'I' || id === 'D' ? [id === 'I' ? 37 : 63, 81] : [caja[id][0], caja[id][1] + H / 2]; // dónde pone su punto el escáner: en el borde de abajo de la sala, o en mitad del pasillo de la puerta
  const s = m.querySelector('svg'); s.setAttribute('viewBox', '0 0 100 100'); s.setAttribute('preserveAspectRatio', 'none');
- const linea = (v, clase = '') => `<polyline class="${clase}" fill="none" vector-effect="non-scaling-stroke" points="${v.map(([x, y]) => x.toFixed(2) + ',' + y.toFixed(2)).join(' ')}"/>`;
- const tapa = ([x, y]) => Object.values(caja).some(b => Math.abs(x - b.x) < b.w / 2 + 1.5 && Math.abs(y - b.y) < b.h / 2 + 2); // el aspa va en mitad del trozo que se ve
- const aspa = v => { const p = []; for (let i = 1; i < v.length; i++) for (let k = 0; k <= 40; k++) { const q = [0, 1].map(j => v[i - 1][j] + (v[i][j] - v[i - 1][j]) * k / 40); if (!tapa(q)) p.push(q) } if (!p.length) return ''; const [x, y] = p[p.length >> 1]; return linea([[x - 1.5, y - 2], [x + 1.5, y + 2]], 'aspa') + linea([[x - 1.5, y + 2], [x + 1.5, y - 2]], 'aspa') };
- s.innerHTML = cortes.map(v => linea(v, 'corte')).join('') + trazos.map(v => linea(v)).join('') + cortes.map(aspa).join('');
+ const linea = (v, clase = '', mas = '') => `<polyline class="${clase}" ${mas} fill="none" vector-effect="non-scaling-stroke" points="${v.map(q => q.join()).join(' ')}"/>`;
+ const aspa = ([x, y]) => linea([[x - 1.6, y - 2.1], [x + 1.6, y + 2.1]], 'aspa') + linea([[x - 1.6, y + 2.1], [x + 1.6, y - 2.1]], 'aspa');
+ const v = CAMINOS.map(([a, b, x]) => [[caja[a][0], caja[a][1]], [x, caja[a][1]], [x, caja[b][1]], [caja[b][0], caja[b][1]]]);
+ s.innerHTML = CORTES.map(q => linea(q, 'corte')).join('') + v.map(q => linea(q, 'borde')).join('') + v.map((q, i) => linea(q, 'via', `data-u="${CAMINOS[i][0]} ${CAMINOS[i][1]}"`)).join('') + [[11, 65], [89, 65], [24, 80], [76, 80]].map(aspa).join('');
+ /* al elegir una cámara se encienden sus caminos y las salas a las que llevan. Y cada nombre, si la letra es más ancha de la cuenta, encoge hasta caber */
+ elige = id => { const lado = new Set(); for (const l of [...s.querySelectorAll('.via')]) { const [a, b] = l.dataset.u.split(' '), si = !l.dataset.u.includes('zc') && (a === String(id) || b === String(id)); l.classList.toggle('viva', si); if (si) { lado.add(a === String(id) ? b : a); s.insertBefore(l, s.querySelector('.aspa')) } }
+  for (const b of m.querySelectorAll('button')) { b.classList.toggle('vecina', lado.has(b.dataset.id || (b.dataset.zona ? '' : 'O'))); b.style.fontSize = ''; const k = (b.clientWidth - 4) / b.scrollWidth; if (b.clientWidth && b.scrollWidth > b.clientWidth) b.style.fontSize = parseFloat(getComputedStyle(b).fontSize) * k + 'px' } };
+ addEventListener('resize', () => { if (window.S !== null && !m.hidden) elige(m.querySelector('.on')?.dataset.id) });
  m.querySelector('.estado').style.cssText = 'top:3%;left:2%;right:auto'; m.querySelector('.aviso').style.cssText = 'top:3%;left:auto;right:2%' }
-return { sitio, dibuja, imagen, aparato, fallos, pos, nombre, LINEAS, CONTORNO, X, Y, E, base, fondo };
+return { sitio, elige, dibuja, imagen, aparato, fallos, pos, nombre, LINEAS, CONTORNO, X, Y, E, base, fondo };
 })();
