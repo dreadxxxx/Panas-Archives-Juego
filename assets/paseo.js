@@ -7,7 +7,7 @@
 /* el ratón, sin saltos: con el puntero atrapado, Windows y el navegador mandan a veces un movimiento enorme que nadie ha hecho, y la vista se iba a cualquier parte.
  Se descarta lo que ninguna mano puede hacer en ese tiempo, y lo primero que llega al atrapar el puntero */
 window.RATON = (() => { let t = 0, nuevo = 0; document.addEventListener('pointerlockchange', () => { nuevo = document.pointerLockElement ? 2 : 0 });
- return e => { const dt = Math.max(8, Math.min(60, e.timeStamp - t)), x = e.movementX || 0, y = e.movementY || 0, l = Math.hypot(x, y); t = e.timeStamp; if (nuevo > 0 && nuevo-- && l > 30) return [0, 0]; return l > 40 + 8 * dt ? [0, 0] : [x, y] } })();
+ return e => { if (e.tactil) return [e.movementX, e.movementY]; const dt = Math.max(8, Math.min(60, e.timeStamp - t)), x = e.movementX || 0, y = e.movementY || 0, l = Math.hypot(x, y); t = e.timeStamp; if (nuevo > 0 && nuevo-- && l > 30) return [0, 0]; return l > 40 + 8 * dt ? [0, 0] : [x, y] } })();
 window.PASEO = (() => {
 const OJOS = 1.62, /* yo.ojo: lo que le saca (o le falta) a esa altura el guardia que llevas */ deOjos = () => OJOS + (yo?.ojo || 0), GATAS = .5, ABIERTA = 1.75, PILA = 240, teclas = {}; // PILA: segundos de linterna
 let yo = null, pendiente = +new URLSearchParams(location.search).get('paseo') || 0;
@@ -277,7 +277,7 @@ function marcador(dt, E) {
  const bajo_ = E || yo.lee; MOCHILA.aviso(g, bajo_ ? 'dentro' : 'accion', tecla, txt, 320, bajo_ ? 330 : 229, dt); if (bajo_) MOCHILA.aviso(g, 'accion', '', '', 320, 229, dt); else MOCHILA.aviso(g, 'dentro', '', '', 320, 330, dt);
  const baja_ = yo.pila < .2 && yo.recarga <= 0, hay = yo.huecos.includes('pila'); yo.sinPila = baja_ && !hay ? (yo.sinPila || 0) + dt : 0; // sin repuesto, se avisa un rato y no se insiste
  MOCHILA.aviso(g, 'pila', baja_ && hay ? 'R' : '', baja_ && hay ? 'Cambiar pilas' : baja_ && yo.sinPila < 5 ? 'Se acaban las pilas' : yo.recarga > 0 ? 'Cambiando pilas...' : '', 320, 258, dt, 14, baja_);
- RD()?.marcador(g, dt); if (!yo) return; if (yo.t < 14 && !RD()) { g.save(); g.globalAlpha = Math.min(1, (14 - yo.t) / 2); g.font = "11px 'VT323',Consolas,monospace"; g.textAlign = 'left'; ['WASD andar  ·  Shift correr  ·  C agacharse y levantarse', 'E lo que tienes delante  ·  Q usar lo de la mano', 'F linterna  ·  R cambiar pilas', '1-4 elegir  ·  G soltar  ·  Tab mapa  ·  Esc salir'].forEach((s, i) => { g.fillStyle = '#000d'; g.fillText(s, 15, 45 + i * 13); g.fillStyle = '#7dffa8'; g.fillText(s, 14, 44 + i * 13) }); g.restore() }
+ RD()?.marcador(g, dt); if (!yo) return; if (yo.t < 14 && !RD() && !MOVIL) { g.save(); g.globalAlpha = Math.min(1, (14 - yo.t) / 2); g.font = "11px 'VT323',Consolas,monospace"; g.textAlign = 'left'; ['WASD andar  ·  Shift correr  ·  C agacharse y levantarse', 'E lo que tienes delante  ·  Q usar lo de la mano', 'F linterna  ·  R cambiar pilas', '1-4 elegir  ·  G soltar  ·  Tab mapa  ·  Esc salir'].forEach((s, i) => { g.fillStyle = '#000d'; g.fillText(s, 15, 45 + i * 13); g.fillStyle = '#7dffa8'; g.fillText(s, 14, 44 + i * 13) }); g.restore() }
 }
 const mirar = e => { const v = .0024 * (RD() ? window.VOZ?.AJ.sens ?? 1 : 1); const [x, y] = RATON(e); yo.yaw -= x * v; yo.alza = Math.max(-1.35, Math.min(1.35, yo.alza - y * v)) }; // en línea, a la sensibilidad de cada uno
 addEventListener('keydown', e => {
@@ -296,7 +296,7 @@ const elegir = i => { if (yo.sel === i) return; yo.sel = i; tocar('boton', .16, 
 addEventListener('wheel', e => { if (yo && Math.abs(e.deltaY) > 2 && performance.now() - (yo.rueda || 0) > 90) { yo.rueda = performance.now(); elegir((yo.sel + (e.deltaY > 0 ? 1 : 3)) % 4) } }, { passive: true });
 addEventListener('keyup', e => { teclas[e.key.toLowerCase()] = false }, true);
 addEventListener('blur', () => { for (const k in teclas) teclas[k] = false });
-addEventListener('mousemove', e => { if (yo && (document.pointerLockElement || e.buttons & 1)) mirar(e) }); // sin captura del ratón, se mira arrastrando
+addEventListener('mousemove', e => { if (yo && (document.pointerLockElement || e.tactil || e.buttons & 1)) mirar(e) }); // sin captura del ratón, se mira arrastrando
 $('c').addEventListener('click', () => { if (!yo) return; try { audio = audio || new AudioContext(); audio.resume() } catch {} $('c').requestPointerLock?.()?.catch?.(() => {}) });
 $('salir').addEventListener('click', e => { if (yo) { e.stopImmediatePropagation(); salir() } }, true);
 return { red: null, teclas, cierra() { yo = null }, ciclo, entrar, cosaCerca, cofreCerca, destapar, esconderse, salirDeAhi, salir, delante, gatear, usarMano, largoDe, deRiel, libre: (x, z, id = yo.id) => MUNDO.libre(x, z, id), mover, usar, puertas, repartir, esconditeCerca, soltar, recargar, pide, get yo() { return yo } };

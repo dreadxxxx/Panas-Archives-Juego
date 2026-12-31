@@ -307,18 +307,18 @@ function marcador_() {
  const quema = mio.ciega > 0 ? Math.min(.9, mio.ciega / 2) : Math.min(.55, (mio.luz || 0) / 1.8 * .55); if (quema > .01) { g.fillStyle = 'rgba(255,248,226,' + quema + ')'; g.fillRect(0, 0, 640, 360) } // la linterna del guardia, cada vez más fuerte
  if (mio.nieve > 0 && !calma) { g.globalAlpha = mio.nieve; g.drawImage(azar(RUIDO), 0, 0, 640, 360); g.globalAlpha = 1 }
  const h = estado ? estado.hora : 0; l((Math.floor(h) || 12) + ' AM', 626, 24, 18, '#e8d8b0', 'right'); l(PANAS[elegido].nombre, 14, 24, 16);
- const p = PODER[elegido], listo = mio.cd <= 0; l('ESPACIO · ' + p.n + (listo ? '  LISTO' : '  ' + Math.ceil(mio.cd) + ' s'), 14, 346, 13, listo ? '#ffd27a' : '#8a8270');
+ const p = PODER[elegido], listo = mio.cd <= 0; l((MOVIL ? '' : 'ESPACIO · ') + p.n + (listo ? '  LISTO' : '  ' + Math.ceil(mio.cd) + ' s'), 14, 346, 13, listo ? '#ffd27a' : '#8a8270');
  if (!mio.fin) {
   if (estado && estado.cam === mio.id) { if (mio.t % .8 < .5 || calma) l('● TE ESTÁN MIRANDO', 320, 48, 17, '#ff5a48', 'center') }
   else if (mio.luz > .15 && mio.ciega <= 0) l('LA LINTERNA TE DA: ATRÁS', 320, 48, 17, '#8a1206', 'center');
   const cerca = alGuardia(mio) < ALCANCE + .3, tapa = b && b[2] > -1.4 && estado?.[b[0]], [tecla, pie] = cerca ? ['CLIC', 'Atacar'] : mio.tAviso > 0 ? ['', mio.aviso] : tapa ? ['CLIC', 'Golpear la compuerta'] : mio.t < 14 ? ['', 'WASD andar · ratón mirar · clic atacar'] : ['', ''];
   MOCHILA.aviso(g, 'monstruo', tecla, pie, 226, 322, 1 / 60, tecla ? 14 : 11, cerca);
-  if (!document.pointerLockElement && mio.t > 1) l('Haz clic para mirar con el ratón', 320, 190, 13, '#e8d8b0', 'center');
+  if (!MOVIL && !document.pointerLockElement && mio.t > 1) l('Haz clic para mirar con el ratón', 320, 190, 13, '#e8d8b0', 'center');
  }
- PLANO.dibuja(g, mio, { t: mio.t, cam: estado?.cam, I: estado?.I, D: estado?.D, otros: [...otros.values()] }, 458, 205, 172);
+ PLANO.dibuja(g, mio, { t: mio.t, cam: estado?.cam, I: estado?.I, D: estado?.D, otros: [...otros.values()] }, ...(MOVIL ? [14, 34, 130] : [458, 205, 172]));
  if (mio.fin) {
   const f = mio.fin, gane = f.gana === 'monstruos', k = Math.min(1, Math.max(0, f.t - (f.de === yo ? 1.1 : .1)) * 1.6); g.fillStyle = f.de === yo ? 'rgba(' + Math.round(70 * (1 - k)) + ',0,0,' + k * .92 + ')' : 'rgba(0,0,0,' + k * .88 + ')'; g.fillRect(0, 0, 640, 360);
-  g.globalAlpha = k; l(gane ? '¡' + f.quien + ' atrapó al guardia!' : 'El guardia llegó a las 6', 320, 172, 24, gane ? '#ff5a48' : '#e8d8b0', 'center'); l('Pulsa Esc para volver al archivo', 320, 202, 13, '#a89c80', 'center'); g.globalAlpha = 1;
+  g.globalAlpha = k; l(gane ? '¡' + f.quien + ' atrapó al guardia!' : 'El guardia llegó a las 6', 320, 172, 24, gane ? '#ff5a48' : '#e8d8b0', 'center'); l(MOVIL ? 'Sal desde el menú de la derecha' : 'Pulsa Esc para volver al archivo', 320, 202, 13, '#a89c80', 'center'); g.globalAlpha = 1;
  }
 }
 function vista(si) {
@@ -343,7 +343,7 @@ addEventListener('keydown', e => {
 }, true);
 addEventListener('keyup', e => { teclas[e.key.toLowerCase()] = false }, true);
 addEventListener('blur', () => { for (const k in teclas) teclas[k] = false });
-addEventListener('mousemove', e => { if (rol === 'monstruo' && mio && !mio.fin && document.pointerLockElement) { const v = .0026 * (window.VOZ?.AJ.sens ?? 1); const [x, y] = RATON(e); mio.yaw -= x * v; mio.alza = Math.max(-1.2, Math.min(1.2, mio.alza - y * v)) } });
+addEventListener('mousemove', e => { if (rol === 'monstruo' && mio && !mio.fin && (document.pointerLockElement || e.tactil)) { const v = .0026 * (window.VOZ?.AJ.sens ?? 1); const [x, y] = RATON(e); mio.yaw -= x * v; mio.alza = Math.max(-1.2, Math.min(1.2, mio.alza - y * v)) } });
 addEventListener('mousedown', e => {
  if (rol !== 'monstruo' || !mio || mio.fin || !$('red').hidden) return;
  try { audio = audio || new AudioContext(); audio.resume() } catch {}

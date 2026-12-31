@@ -95,7 +95,7 @@ SALAS3D.escritorio = KIT_ => { // la "sala": una mesa vista desde arriba
   cine: { radio: .22, expo: .88, sat: .84, sombras: [.84, .95, 1.1], luces: [1.05, 1, .9], resplandor: .4, cuantas: 420, ceniza: .06, mueve: 1, grano: .016 },
   luces: (b, c, k) => [[[...b, C.k], c.map(v => v * 7.2)], [[C.mx, .62, C.mz, C.mano], [1.5, 1.02, .56]], [[2.3, 1.5, 1.1, 1], [.8, .95, 1.25]], [[1.5, 1.2, .1, 1], [.72, .62, .5]], [[.2, 1.9, -1.3, 1], [.3, .26, .22]]],
   muebles(sombra) { SUELTOS.forEach(([x, y, , , , g], i) => K.pinta(C.mallas[i], C.suelta[i], K.M(K.T(x * U * enc(.034 + i * .0017), .034 + i * .0017, -y * U * enc(.034 + i * .0017)), K.RY(g)), { corte: .5, tono: [1.02, .97, .88] })); pintaDocs(sombra); pintaCosas(sombra); if (sombra) sombraQuePasa(C.t) },
-  cuarto() { K.pinta(C.plano = C.plano || K.caja(3.7, .02, 2.1, 0), MAD, K.T(0, -.01, 0)) } }; return R;
+  cuarto() { K.pinta(C.plano = C.plano || K.caja(3.7, .02, 2.1, 0), MAD, BANDA ? K.M(K.T(0, -.01, 0), K.S3(1 + BANDA / 320, 1, 1 + BANDA / 320)) : K.T(0, -.01, 0)) } }; return R;
 };
 
 /* antes, los documentos tapaban lo que tenían debajo; ahora los objetos están encima de verdad, así que cuatro de ellos se apartan un poco del texto */
@@ -106,7 +106,7 @@ const lienzo = Object.assign(document.createElement('canvas'), { id: 'mesa3d', w
 let cam = [0, 0], ultimo = -1, sucio = true, listo = false, roto = false; const raton = { x: 0, z: 0, dentro: 0 };
 $('mesa').prepend(lienzo); $('mesa').addEventListener('pointermove', e => { const b = $('mesa').getBoundingClientRect(); raton.x = ((e.clientX - b.left) / b.width * 2 - 1) * W2; raton.z = ((e.clientY - b.top) / b.height * 2 - 1) * H2; raton.dentro = 1 }); $('mesa').addEventListener('pointerleave', () => { raton.dentro = 0 });
 new MutationObserver(() => { sucio = true }).observe($('mesa'), { subtree: true, childList: true, attributes: true, attributeFilter: ['disabled', 'class', 'hidden'] }); addEventListener('resize', () => { sucio = true });
-const VPde = (cx, cz) => { const n = 1.2, l = 5.2, A = (l + n) / (l - n), B = -2 * l * n / (l - n); return new Float32Array([ALTO / W2, 0, 0, 0, -cx / W2, cz / H2, -A, -1, 0, -ALTO / H2, 0, 0, 0, 0, A * ALTO + B, ALTO]) }; // recta hacia abajo; la mesa no se mueve de su marco aunque la cámara se desplace
+const VPde = (cx, cz) => { const n = 1.2, l = 5.2, A = (l + n) / (l - n), B = -2 * l * n / (l - n); const W2 = 1.6 * (1 + BANDA / 320); return new Float32Array([ALTO / W2, 0, 0, 0, -cx / W2, cz / H2, -A, -1, 0, -ALTO / H2, 0, 0, 0, 0, A * ALTO + B, ALTO]) }; // recta hacia abajo; la mesa no se mueve de su marco aunque la cámara se desplace
 function dentro(c, p, media, k, z0, borde) { // al levantarse crece: se corre hacia dentro lo justo para no salirse de la pantalla (lo que ya asomaba en reposo, se queda)
  const lim = Math.max(borde - .012, Math.abs(p) + media), v = c + (p * z0 - c) * k, tope = Math.max(0, lim - media * k * z0); return (c + (Math.max(-tope, Math.min(tope, v)) - c) / k) / z0;
 }

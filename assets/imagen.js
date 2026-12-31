@@ -70,7 +70,7 @@ void main(){
  o=vec4(luz*bruma.z,ao); }`;
  /* a pantalla */
  const FINAL = COMUN + `
-uniform float nivel, mueve, expo, sat, resplandor; uniform vec3 sombras, luces; uniform float suma;
+uniform float nivel, mueve, expo, sat, resplandor; uniform vec3 sombras, luces; uniform float suma, cctv;
 vec3 aces(vec3 x){ return clamp((x*(2.51*x+.03))/(x*(2.43*x+.59)+.14),0.,1.); }
 void main(){
  vec2 c=uv-.5; float r2=dot(c,c); vec3 col;
@@ -86,6 +86,7 @@ void main(){
  // etalonaje: sombras frías, luces cálidas, poco color y negros de verdad
  col=aces(col*expo); float l=dot(col,vec3(.299,.587,.114)); col=mix(vec3(l),col,sat); col*=mix(sombras,luces,smoothstep(.0,.55,l)); col=mix(col,col*col*(3.-2.*col),.28);
  col=pow(max(col,0.),vec3(1./2.2)); col*=1.-r2*.55; col+=(fract(sin(dot(gl_FragCoord.xy+fract(t)*91.,vec2(12.9898,78.233)))*43758.5453)-.5)*suma;
+ if(cctv>.5){ col=mix(col,vec3(.11,.227,.165),.133); col=mix(vec3(dot(col,vec3(.3,.59,.11))),col,.15)*vec3(.824,.957,.855); col=1.-(1.-col)*vec3(.969,.929,.953); } // el verde de las cámaras, en el móvil
  o=vec4(col,1.); }`;
  /* partículas: ceniza y polvo que caen alrededor de quien mira, encendidos por las luces que tengan cerca */
  const PV = `#version 300 es
@@ -100,7 +101,7 @@ void main(){ float s=float(gl_InstanceID)+1.; vec3 b=vec3(h(s),h(s+.37),h(s+.71)
 precision highp float; in vec3 c; in vec2 q; flat in float giro; out vec4 o; void main(){ vec2 p=q; if(giro!=0.){ float a=giro; p=mat2(cos(a),-sin(a),sin(a),cos(a))*q; p.y*=1.+1.4*abs(sin(giro*.7)); } float k=smoothstep(1.,.35,length(p)); o=vec4(c*k,0.); }`;
  const programa = (v, f, nombres) => { const h = (t, s) => { const q = gl.createShader(t); gl.shaderSource(q, s); gl.compileShader(q); if (!gl.getShaderParameter(q, gl.COMPILE_STATUS)) throw Error(gl.getShaderInfoLog(q)); return q }, p = gl.createProgram(); gl.attachShader(p, h(gl.VERTEX_SHADER, v)); gl.attachShader(p, h(gl.FRAGMENT_SHADER, f)); gl.linkProgram(p); if (!gl.getProgramParameter(p, gl.LINK_STATUS)) throw Error(gl.getProgramInfoLog(p)); const u = {}; for (const n of nombres) u[n] = gl.getUniformLocation(p, /^(lz|lc)$/.test(n) ? n + '[0]' : n); return { p, u } };
  const comunes = ['color', 'hondo', 'medio', 'INV', 'VPA', 'VP', 'ojo', 'px', 't'], luces5 = ['lz', 'lc', 'fDir', 'cono', 'torcha'];
- const aire = programa(VERT, AIRE, [...comunes, ...luces5, 'sm', 'VPL', 'eje', 'bruma', 'radio']), final = programa(VERT, FINAL, [...comunes, 'nivel', 'mueve', 'expo', 'sat', 'resplandor', 'sombras', 'luces', 'suma']), polvo = programa(PV, PF, ['VP', 'ojo', 'der', 'arr', ...luces5, 't', 'alto', 'ceniza']);
+ const aire = programa(VERT, AIRE, [...comunes, ...luces5, 'sm', 'VPL', 'eje', 'bruma', 'radio']), final = programa(VERT, FINAL, [...comunes, 'nivel', 'mueve', 'expo', 'sat', 'resplandor', 'sombras', 'luces', 'suma', 'cctv']), polvo = programa(PV, PF, ['VP', 'ojo', 'der', 'arr', ...luces5, 't', 'alto', 'ceniza']);
  const vacio = gl.createVertexArray(), U = { color: 6, hondo: 7, medio: 8, espejo: 5 };
  const tex = (unidad, fmt, tipo, dentro, w, h, filtro, niveles) => { const x = gl.createTexture(); gl.activeTexture(gl.TEXTURE0 + unidad); gl.bindTexture(gl.TEXTURE_2D, x); gl.texStorage2D(gl.TEXTURE_2D, niveles || 1, dentro, w, h); for (const [k, v] of [[gl.TEXTURE_MIN_FILTER, niveles > 1 ? gl.LINEAR_MIPMAP_LINEAR : filtro], [gl.TEXTURE_MAG_FILTER, filtro], [gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE], [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE]]) gl.texParameteri(gl.TEXTURE_2D, k, v); gl.activeTexture(gl.TEXTURE0); return x };
  let T = null; const mips = (w, h) => Math.floor(Math.log2(Math.max(w, h))) + 1;
@@ -137,7 +138,7 @@ precision highp float; in vec3 c; in vec2 q; flat in float giro; out vec4 o; voi
     const { p, u } = aire; ata(U.medio, malla0); gl.useProgram(p); comun(u); gl.uniform2f(u.px, 1 / T.w2, 1 / T.h2); this.luces(u, e); gl.uniform1i(u.sm, 2); gl.uniformMatrix4fv(u.VPL, false, e.VPL || e.VP); gl.uniform4fv(u.eje, e.eje || [0, -1, 0, 0]); gl.uniform4fv(u.bruma, [...(e.bruma || [.05, 1.2, 1]), 0]); gl.uniform1f(u.radio, e.radio || .5);
     gl.bindFramebuffer(gl.FRAMEBUFFER, T.aire); gl.viewport(0, 0, T.w2, T.h2); gl.drawArrays(gl.TRIANGLES, 0, 3); ata(U.medio, T.medio);
    }
-   { const { p, u } = final; gl.useProgram(p); comun(u); gl.uniform2f(u.px, 1 / T.w, 1 / T.h); gl.uniform1f(u.nivel, N); gl.uniform1f(u.mueve, sigue ? e.mueve ?? .7 : 0); gl.uniform1f(u.expo, e.expo || .8); gl.uniform1f(u.sat, e.sat ?? .8); gl.uniform1f(u.resplandor, e.resplandor ?? .5); gl.uniform3fv(u.sombras, e.sombras || [.82, 1, 1.08]); gl.uniform3fv(u.luces, e.luces || [1.06, 1, .9]); gl.uniform1f(u.suma, e.grano ?? .02);
+   { const { p, u } = final; gl.useProgram(p); comun(u); gl.uniform2f(u.px, 1 / T.w, 1 / T.h); gl.uniform1f(u.nivel, N); gl.uniform1f(u.mueve, sigue ? e.mueve ?? .7 : 0); gl.uniform1f(u.expo, e.expo || .8); gl.uniform1f(u.sat, e.sat ?? .8); gl.uniform1f(u.resplandor, e.resplandor ?? .5); gl.uniform3fv(u.sombras, e.sombras || [.82, 1, 1.08]); gl.uniform3fv(u.luces, e.luces || [1.06, 1, .9]); gl.uniform1f(u.suma, MOVIL ? 0 : e.grano ?? .02); gl.uniform1f(u.cctv, e.cctv || 0);
      gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.viewport(0, 0, T.w, T.h); gl.drawArrays(gl.TRIANGLES, 0, 3) }
    T.antes = { VP: new Float32Array(e.VP), ojo: [...e.ojo], t: e.t, sitio: e.sitio }; this.destino = null; gl.enable(gl.DEPTH_TEST); gl.bindVertexArray(null); gl.useProgram(e.P);
   }

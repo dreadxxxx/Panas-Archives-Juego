@@ -109,7 +109,7 @@ function dibuja() {
  if (c < 6) enOficina(); else if (c < 15.6) enSala();
  if (calma) { const n = max(tramo(c, 5.7, 5.98) * (c < 6), (c >= 6) * (1 - tramo(c, 6, 6.35)), tramo(c, 15, 15.6)); if (n) R('rgba(0,0,0,' + n + ')', 0, 0, 640, 360) }
  else if (c < 6) estatica(tramo(c, 5.65, 5.95)); else if (c < 6.3) estatica(1 - tramo(c, 6, 6.3)); else if (c >= 15 && c < 15.6) estatica(.25 + .75 * tramo(c, 15, 15.55));
- if (c < 15.6) { g.globalAlpha = .4 * tramo(c, .8, 1.6); g.font = "11px 'Special Elite',monospace"; g.textAlign = 'right'; g.fillStyle = '#cfd6d0'; g.fillText('Tecla o clic: saltar', 626, 348); g.textAlign = 'left'; g.globalAlpha = 1 }
+ if (c < 15.6) { g.globalAlpha = .4 * tramo(c, .8, 1.6); g.font = "11px 'Special Elite',monospace"; g.textAlign = 'right'; g.fillStyle = '#cfd6d0'; g.fillText((MOVIL ? 'Toca para saltar' : 'Tecla o clic: saltar'), 626, 348); g.textAlign = 'left'; g.globalAlpha = 1 }
 }
 /* la habitación, el pasillo de detrás de la puerta y los dos, dibujados una vez con la pantalla en negro: si no, se construyen al abrirse la puerta y la imagen se para medio segundo o más */
 let listo = '';

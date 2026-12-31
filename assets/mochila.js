@@ -76,7 +76,7 @@ function pinta(e) {
   p.roto = Math.max(0, p.roto - .2); letra(x, i + 1, a + 6, Y0 + 17, 20, mano ? CLARO : '#6fbf85');
  });
  x.fillStyle = '#04140bdd'; x.fillRect(0, 0, W, 20); const son = e.huecos.filter(Boolean).length, lleno = F.lleno > 0;
- const s = e.huecos[e.sel]; letra(x, (t % 1 < .6 ? '► ' : '  ') + (s ? OBJETOS[s].nombre.toUpperCase() : 'VACÍO'), 7, 16, 20, CLARO); if (s) letra(x, (OBJETOS[s].usa ? OBJETOS[s].usa + ' · ' : '') + 'G SOLTAR', X0 + 2 * PASO + 22, 16, 18, VE, 'center');
+ const s = e.huecos[e.sel]; letra(x, (t % 1 < .6 ? '► ' : '  ') + (s ? OBJETOS[s].nombre.toUpperCase() : 'VACÍO'), 7, 16, 20, CLARO); if (s) letra(x, (OBJETOS[s].usa ? (MOVIL ? OBJETOS[s].usa.replace(/^Q /, '') : OBJETOS[s].usa) + ' · ' : '') + (MOVIL ? 'MANTÉN: SOLTAR' : 'G SOLTAR'), X0 + 2 * PASO + 22, 16, 18, VE, 'center');
  letra(x, (lleno ? 'LLENO ' : 'CARGA ') + son + '/4', W - 7, 16, 18, lleno ? ROJO : VE, 'right');
 }
 function dibuja(g, e) { // e: {huecos, sel, pila, recarga, dt, t, esconde}
