@@ -486,7 +486,7 @@ canvas.tinta{position:absolute;left:0;top:0;pointer-events:none;mix-blend-mode:m
 <p>Aguanta de las 12 a las 6. Puertas, luces y cámaras gastan energía. Si se acaba, las puertas se abren y solo te queda la linterna: quien llegue entrará directo a por ti.</p>
 <ul>
 <li><b>Nikolas</b> viene por la derecha y <b>Monika</b> por la izquierda. Alumbra los pasillos y, si ves a alguien, cierra la puerta hasta que se vaya. Con ella cerrada, alumbra la rejilla para ver si sigue ahí.</li>
-<li><b>Claudenso</b> duerme en la cámara 4. Solo lo frenas mirándolo, y con las cámaras bajadas va el doble de rápido. Si ya no está, viene corriendo: escucha por qué lado y cierra esa puerta.</li>
+<li><b>Claudenso</b> duerme en la cámara 4. Solo lo frenas mirándolo, y con las cámaras bajadas va el doble de rápido. Si ya no está, viene corriendo: escucha por qué lado y cierra esa puerta. Si hay una puerta rota, siempre va a por ella.</li>
 <li><b>Ethan</b> (desde la noche 4, a las 12:30) llena todo de humo. Mientras lo miras en la cámara 8 no puede salir. Si sale, búscalo y mantén pulsado «Poner música» donde esté. No dejes que el humo llegue al 100%.</li>
 <li><b>Lenningo</b> (desde la noche 3, a la 1 AM) rompe las puertas. Llámalo con «Poner audio» desde una cámara vecina a la suya. Cruza el pasillo en 8 segundos, sin ruido y sin que lo note el sensor: si lo ves, aún puedes llamarlo desde la cámara de esa puerta.</li>
 </ul>
@@ -501,7 +501,7 @@ canvas.tinta{position:absolute;left:0;top:0;pointer-events:none;mix-blend-mode:m
 <li><b>La lista</b>: manda a Monika a pasar lista 20 segundos a la cámara 2, si está en el pasillo izquierdo.</li>
 <li>La gorra y la lista se usan con las cámaras bajadas, <b>una vez por noche</b>. Si ya han entrado, no sirven.</li>
 <li><b>El sensor</b>, en el monitor, avisa si alguien camina por tus pasillos. No capta a Lenningo ni a quien está quieto. Su batería no se recarga.</li>
-<li>Una puerta rota se puede <b>atrancar</b> una vez, pulsando su palanca. Cuesta un 15% de energía.</li>
+<li>Una puerta <b>rota</b> por Lenningo no se arregla en toda la noche: no lo dejes llegar.</li>
 </ul>
 <p class="teclas">Ratón: apuntar la linterna · Clic: palancas, monitores, objetos y mapa · F, clic derecho o el cuadro de abajo a la izquierda: linterna · Esc: pausa</p>
 <button id="guia-ant">Hoja anterior</button><button id="vale">Entendido</button>
@@ -512,7 +512,7 @@ canvas.tinta{position:absolute;left:0;top:0;pointer-events:none;mix-blend-mode:m
 <h3>Multijugador</h3>
 <div id="ant-inicio">
 <h4>En antena</h4>
-<p>Guardias a pie contra los Panas, por todo el edificio. Hay que apagar la emisora y volver a la oficina antes de las seis. En la oficina, las palancas bajan las compuertas mientras quede energía: a quien pillan debajo, lo tumban.</p>
+<p>Guardias a pie contra los Panas, por todo el edificio.</p><p><b>Guardias:</b> poned el fusible y la gasolina en la emisora, apagadla a partir de las 2 y abrid la salida en la oficina, con la consola y las dos palancas. O quemad todas las cintas.</p><p><b>Panas:</b> cazadlos y encerradlos antes de que escapen, o aguantad hasta las seis.</p>
 <p><input id="ant-nombre" maxlength="12" placeholder="TU NOMBRE" size="12" aria-label="Tu nombre"> <button id="ant-crear">Crear sala</button></p>
 <p><input id="ant-cod" maxlength="4" placeholder="CÓDIGO" size="6" aria-label="Código de la sala"> <button id="ant-unir">Unirme</button> <button id="ant-solo">Practicar con el ordenador</button></p>
 </div>
@@ -631,7 +631,8 @@ function accion(k){
  if(k==='cam'&&S.reto==='sincam') return son('square',70,55,.25,.25*CLIC);
  if(k==='cam'){S.cam=!S.cam;S.lI=S.lD=false;S.ruido=.25}
  else if(S.cam) return;
- else if(S.rota[k]&&!S.atrancado[k]&&!S.atasco[k]) return atrancar(k);
+ else if(S.red&&S.rota[k]&&!S.atrancado[k]&&!S.atasco[k]) return atrancar(k); // jugando solo, la que se rompe se queda rota
+ else if(S.rota[k]&&!S.atasco[k]){dice('Está rota: ya no se puede cerrar.');return son('square',70,60,.25,.3*CLIC)}
  else if(S.atasco[k.slice(-1)]||S.rota[k]) return son('square',70,60,.25,.3*CLIC); // hay alguien dentro o está rota
  else S[k]=!S[k];
  ui();efecto(k);
@@ -1518,7 +1519,7 @@ const CARRERA={sala:3,pasillo:2}; // segundos que corre por la cámara de la pue
 function mFoxy(a,dt,h){ // Claudenso = Foxy: duerme, se levanta, se acerca a la cámara y echa a correr
  if(a.fase===3){
   if(!a.va){ // elige lado y sale corriendo por la sala de esa puerta
-   a.va=Math.random()<.5?'I':'D'; if(S.atasco[a.va]) a.va=a.va==='I'?'D':'I';
+   a.va=S.rota.I?'I':S.rota.D?'D':Math.random()<.5?'I':'D'; /* si Lenningo ha roto una, va a por esa */ if(S.atasco[a.va]) a.va=a.va==='I'?'D':'I';
    a.corre=CARRERA.sala;a.pisada=0;irA(a,a.va==='I'?11:12);
   }
   a.corre-=dt;
@@ -1674,7 +1675,8 @@ function musica(dt){ // en cada fotograma: arranca al apretar, calla al soltar
 /* ---- Lenningo: como Springtrap ---- */
 function romperPuerta(l){
  S.rota[l]=true;S[l]=false;S['p'+l]=0;S.sacudida=calma?0:.5;
- if(!S.atrancado[l]) dice('Pulsa la palanca '+(l==='I'?'izquierda':'derecha')+' para atrancar la puerta rota ('+Math.round(12*caro())+'% de energía)');
+ if(!S.red) dice('Lenningo ha roto la puerta '+(l==='I'?'izquierda':'derecha')+': esta noche ya no se cierra.');
+ else if(!S.atrancado[l]) dice('Pulsa la palanca '+(l==='I'?'izquierda':'derecha')+' para atrancar la puerta rota ('+Math.round(12*caro())+'% de energía)');
  tocar('portazo',1,l==='I'?-.8:.8,0,.6);tocar('portazo',.8,l==='I'?-.8:.8,.22,.6);tocar('roce',1,l==='I'?-.8:.8,.1);
 }
 const SIGILO=8; // segundos que tarda Lenningo en recorrer el pasillo hasta la puerta: el margen para ahuyentarlo
@@ -2182,6 +2184,13 @@ function zorro(a,id){ // Claudenso en su cámara
  if(a.fase===1) return {nombre:a.nombre,x:-.25,z:1.9,yaw:0,anim:'espera'};                          // de pie
  return {nombre:a.nombre,x:.1,z:4.2,yaw:0,anim:'puerta'};                                          // pegado a la cámara
 }
+/* la segunda pantalla de la mesa: la última cámara que se dejó puesta, en directo. No gasta ni cuenta como estar mirando: a Claudenso y a Ethan solo los frena tener las cámaras subidas */
+function monitorVivo(){
+ const u=S.ultima;if(!u||S.red||S.cam||S.cine||S.fin||S.e<=0||!O3D||!O3D.esViva(u.sala)||S.t<(u.sig||0)&&S.t>=u.t) return;u.sig=S.t+(baja?.3:.1);
+ const id=u.sala,x=u.c.getContext('2d'),hueco=huecos(id),en=[];for(const a of S.panas){const q=a.tipo==='foxy'?zorro(a,id):a.tipo==='nikelu'&&a.va?cruzando(a,id):a.ruta[a.i]===id?posar(a,id,hueco?.get(a)):null;if(q) en.push(q)}
+ x.save();x.setTransform(u.c.width/640,0,0,u.c.height/360,0,0);O3D.salaViva(en,id,S.t,LUZ[id],x);x.globalCompositeOperation='saturation';x.globalAlpha=.85;x.fillStyle='#000';x.fillRect(0,0,640,360);x.globalAlpha=1;x.globalCompositeOperation='multiply';x.fillStyle='#d2f4da';x.fillRect(0,0,640,360);x.globalCompositeOperation='screen';x.fillStyle='#0c1a12';x.fillRect(0,0,640,360);x.globalCompositeOperation='source-over';if(!calma||baja){x.globalAlpha=.09;x.drawImage(azar(RUIDO),0,0,640,360)}x.restore();
+ const seg=S.t/HORA*3600;u.t=S.t;u.n++;u.hora=((seg/3600|0)||12)+':'+String((seg/60|0)%60).padStart(2,'0');
+}
 function camara(){
  const id=S.sel, [nombre]=SALAS[id], m=FONDO['cam'+id];
  const viva=!!O3D&&O3D.esViva(id), giro=viva?0:Math.sin(S.t*.45)*12; // la cámara barre de lado a lado
@@ -2214,8 +2223,8 @@ function camara(){
  dibujaPista();
  const seg=(S.cine?0:S.t)/HORA*3600; // en la cinemática todavía son las 12
  if(!S.ultima||S.t-S.ultima.t>.4||S.ultima.sala!==id){ // foto de lo que ves, para el segundo monitor
-  const u=S.ultima||(S.ultima={c:Object.assign(document.createElement('canvas'),{width:256,height:144}),n:0});
-  u.c.getContext('2d').drawImage($('c'),0,0,$('c').width,$('c').height,0,0,256,144);
+  const u=S.ultima||(S.ultima={c:Object.assign(document.createElement('canvas'),{width:512,height:288}),n:0});
+  u.c.getContext('2d').drawImage($('c'),0,0,$('c').width,$('c').height,0,0,512,288);
   u.t=S.t;u.sala=id;u.n++;u.hora=((seg/3600|0)||12)+':'+String((seg/60|0)%60).padStart(2,'0');
  }
  g.globalAlpha=.8;GT('REC  31/12  '+[(seg/3600|0)||12,(seg/60|0)%60,(seg|0)%60].map(v=>String(v).padStart(2,'0')).join(':'),12,330,13,'#c4d4cc');g.globalAlpha=1;
@@ -2613,7 +2622,7 @@ function instrumentos(e){
  if(e.plano){if(e.plano.tele) sube(MONI.t,e.plano.tele);MONI.clave=null;return} // en la cinemática, lo que ella pinte
  const foto2=S?.ultima, clave2=(foto2?foto2.n:0)+':'+(e.t*2|0);
  if(MONI.clave!==clave2){MONI.clave=clave2;const m=MONI.x;m.fillStyle='#050d08';m.fillRect(0,0,256,192);
-  if(foto2){m.drawImage(foto2.c,0,24,256,144);m.fillStyle='#b8e8c4';m.font='15px monospace';m.fillText('CAM '+String(foto2.sala).padStart(2,'0')+'  '+foto2.hora,8,18);m.fillText('ÚLTIMA IMAGEN · PULSA',8,186)}
+  if(foto2){m.drawImage(foto2.c,0,24,256,144);m.fillStyle='#b8e8c4';m.font='15px monospace';m.fillText('CAM '+String(foto2.sala).padStart(2,'0')+'  '+foto2.hora,8,18);m.fillText((S.red?'ÚLTIMA IMAGEN':'EN DIRECTO')+' · PULSA',8,186)}
   else{m.fillStyle='#5dffa0';m.font="22px 'Special Elite',monospace";m.textAlign='center';m.fillText('CÁMARAS',128,88);m.font='15px monospace';m.fillText('pulsa para ver',128,120);m.textAlign='left'}
   for(let y=(e.t*30)%4;y<192;y+=4){m.fillStyle='#0005';m.fillRect(0,y,256,1.5)}
   sube(MONI.t,MONI.c)}
@@ -3532,6 +3541,7 @@ function panico(dt){
  }
 }
 function oficina(){
+ monitorVivo();
  if(S.e<=0&&S.red) return apagon();
  const destino=punto||[320,180];
  MIRA.x+=((destino[0]-320)/320-MIRA.x)*.06; MIRA.y+=((destino[1]-180)/180-MIRA.y)*.06;

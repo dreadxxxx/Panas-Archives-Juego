@@ -77,7 +77,7 @@ function pintarSala(l, guardia) {
 function abreSala() {
  const host = rol === 'guardia'; SALA.abre({ codigo, host, yo: host ? 'g' : yo, papeles: [{ v: 'g', nom: 'Guardia', sub: 'En la oficina. Aguanta hasta las seis.', max: 1, fijo: true }, ...[2, 4, 1, 0, 3].map(v => ({ v, nom: PANAS[v].nombre, sub: PODER[v].n, max: 1, fijo: host }))],
   gente: () => gente, elige: v => canal?.enviar({ t: 'quien', quien: v }), listo: v => canal?.enviar({ t: 'listo', v }), empezar: empezarPartida, sal() { salir(); menu(); abrir() },
-  echa(k) { for (const [de, j] of jugadores) if (j.yo === k) { canal.enviar({ t: 'llena', txt: 'El guardia te ha sacado de la sala.' }, de); return fuera(de) } }, falta: () => jugadores.size ? '' : 'Hace falta al menos un Pana.' });
+  echa(k) { for (const [de, j] of jugadores) if (j.yo === k) { canal.enviar({ t: 'llena', txt: 'El guardia te ha sacado de la sala.' }, de); return fuera(de) } }, falta: () => { const c = [...jugadores.values()].filter(j => !j.carga); return !jugadores.size ? 'Hace falta al menos un Pana.' : c.length ? 'Esperando a que carguen: ' + c.map(j => j.nom).join(', ') + '.' : '' } });
 }
 const reparte = () => { pintarSala(lista_()); canal?.enviar({ t: 'sala', jugadores: lista_(), guardia: nombre() }) };
 /* mientras se espera, se pintan los pasillos y se trae al guardia: así no hay tirones al jugar */
