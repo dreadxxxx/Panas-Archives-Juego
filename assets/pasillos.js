@@ -289,7 +289,7 @@ function hojas(K, id, menos, sombra) { // lo que gira. Abierta, la ilumina el la
   if (sombra ? k < .5 : k < .01) continue;
   const f = () => v.p.rejilla ? K.prop('sa_rejilla', K.M(marco3(K, v), K.RY(v.desdeSala ? 0 : PI), K.T(-.41, .42, .01), K.RY(v.p.ang), K.T(.41, 0, 0), K.S3(1.17, 1.84, 1)), { tono: [.5, .5, .48] }) : v.p.acero ? (() => {
    const H = K.M(marco3(K, v), K.RY(v.desdeSala ? 0 : PI), K.T(-.51, 0, 0), K.RY(v.p.ang)); K.prop('of_puerta_fondo', K.M(H, K.S3(1.22, 1.1, 1)), { tono: [.45, .42, .38] });
-   if (!sombra) K.pinta(K.caja(.7, .11, .008, 0), SALAS3D.comunes.placa(K, SALAS[v.p.sala][0].toUpperCase(), 512, 100), K.M(H, K.T(.51, 1.2, -.062), K.RY(PI))) })() : (() => { const H = K.M(marco3(K, v), K.RY(v.desdeSala ? 0 : PI), K.T(-.44, .01, 0), K.RY(v.p.ang), K.RZ(v.p.rota ? -.075 : 0), K.RX((v.p.tiembla || 0) * .02)); K.prop(v.p.rota ? 'sa_puerta_rota' : 'sa_puerta_doble', H, HOJA); if (v.p.dano && !sombra) for (const s of [1, -1]) K.calca(K.caja(.8, 1.5, .02, 0), grietas(K, Math.min(3, v.p.dano)), K.M(H, K.T(.44, 1.12, s * .0205), K.RY(s > 0 ? 0 : PI)), { tono: [.03, .02, .014], fuerza: 1 }) })(); k < 1 && !sombra ? K.fundido(k, f) : f();
+   if (!sombra) K.pinta(K.caja(.7, .11, .008, 0), SALAS3D.comunes.placa(K, SALAS[v.p.sala][0].toUpperCase(), 512, 100), K.M(H, K.T(.51, 1.2, -.062), K.RY(PI))) })() : (() => { const H = K.M(marco3(K, v), K.RY(v.desdeSala ? 0 : PI), K.T(-.44, .01, 0), K.RY(v.p.ang - (v.p.vib && Math.abs(v.p.ang) > .9 ? Math.sign(v.p.ang) * Math.abs(Math.sin(performance.now() * .021)) * .2 * v.p.vib : 0)), K.RZ((v.p.rota ? -.075 : 0) + (v.p.vib || 0) * Math.sin(performance.now() * .07) * .014), K.RX((v.p.tiembla || 0) * .02)); K.prop(v.p.rota ? 'sa_puerta_rota' : 'sa_puerta_doble', H, HOJA); if (v.p.dano && !sombra) for (const s of [1, -1]) K.calca(K.caja(.8, 1.5, .02, 0), grietas(K, Math.min(3, v.p.dano)), K.M(H, K.T(.44, 1.12, s * .0205), K.RY(s > 0 ? 0 : PI)), { tono: [.03, .02, .014], fuerza: 1 }) })(); k < 1 && !sombra ? K.fundido(k, f) : f();
  }
 }
 function cercos(K, id, menos) { // y lo que no
@@ -615,13 +615,16 @@ function pisada(id, x, z) {
 const peldano = d => Math.max(0, Math.min(12, Math.floor((d - .5) / .28) + 1)) * .17;
 const piso = (id, x, z) => ESCALERAS[id] ? peldano(z * Math.cos(ESCALERAS[id].h) + x * Math.sin(ESCALERAS[id].h)) : (id === 9 || id === 10) && Math.abs(x) < 1.5 && z < .9 ? Math.min(12, Math.floor((.9 - z) / .18) + 1) * .17 : 0; // las escaleras se suben
 function paso(o, dx, dz) { // mueve a alguien {id,x,z,yaw}; si cruza una puerta, sigue en el otro lado sin que se note. Devuelve cuánto ha girado el mundo
- const x0 = o.x, z0 = o.z, l = Math.hypot(dx, dz); if (!l) return 0;
+ const l = Math.hypot(dx, dz); if (!l) return 0;
+ if (!libre(o.x, o.z, o.id) && !(o.id === 'O' && enBoca(o.x, o.z))) saca: for (let r = .03; r < .9; r += .04) for (let k = 0; k < 16; k++) { const x = o.x + Math.sin(k * PI / 8) * r, z = o.z + Math.cos(k * PI / 8) * r; if (libre(x, z, o.id)) { o.x = x; o.z = z; break saca } } // metido en un mueble: al hueco más cercano
+ const x0 = o.x, z0 = o.z;
  if (libre(o.x + dx, o.z, o.id)) o.x += dx;
  if (libre(o.x, o.z + dz, o.id)) o.z += dz;
  if (Math.hypot(o.x - x0, o.z - z0) < l * .4) for (let k = 1; k < 7; k++) { // una esquina: se rodea en vez de quedarse clavado
   const s = [1, -1].find(s => libre(x0 + (-dz * s * k * .05 + dx * .06) / l, z0 + (dx * s * k * .05 + dz * .06) / l, o.id)); if (!s) continue;
   const x = x0 - dz * s, z = z0 + dx * s; if (libre(x, z, o.id)) { o.x = x; o.z = z } break;
  }
+ if (Math.hypot(o.x - x0, o.z - z0) < l * .15) for (const a of [.4, -.4, .8, -.8, 1.15, -1.15, 1.45, -1.45]) { const c = Math.cos(a), s = Math.sin(a), f = Math.max(.35, c), x = x0 + (dx * c - dz * s) * f, z = z0 + (dx * s + dz * c) * f; if (libre(x, z, o.id)) { o.x = x; o.z = z; break } } // un mueble torcido: se resbala por él
  for (const v of vanos(o.id)) {
   if (!v.p.ang && !(M_.espiritu && !v.p.rejilla)) continue; const [u, w] = relativo(v.m, o.x, o.z); if (w >= 0 || w < -1 || Math.abs(u) > (v.p.arco ? .7 : .5)) continue;
   const n = cruza(o, v), giro = n.yaw - o.yaw; o.id = v.otro; o.x = n.x; o.z = n.z; o.yaw = n.yaw; if (o.alto != null) o.alto += (v.alla.y || 0) - (v.m.y || 0); return giro;
@@ -636,10 +639,11 @@ function deHoja(p, ang, b) {
 function puertas(dt, prisa = 1, suena) { // las hojas giran hasta donde tengan que ir
  for (const p of PUERTAS_VIVAS) {
   if (p.tiembla) p.tiembla = Math.abs(p.tiembla) < .03 ? 0 : -p.tiembla * Math.exp(-dt * 9);
+  if (p.vib) p.vib = p.vib < .02 ? 0 : p.vib * Math.exp(-dt * 3.4); if (p.patada && p.ang !== p.meta) p.tiembla = Math.sign(p.tiembla || 1) * 2.4;
   if (p.ang === p.meta) continue;
   const v = (p.meta ? p.patada ? 11 : 2.6 : 3.4) * prisa, s = Math.sign(p.meta - p.ang), falta = Math.abs(p.meta - p.ang); if (M_.enMedio && !p.rejilla && !p.arco && falta > .05) { const q = p.ang + s * Math.min(falta, dt * v), b = M_.enMedio(p, q, deHoja); if (b) { p.choca = (p.choca || 0) + dt; if (p.choca < 2.2 && !(p.patada && p.choca > .22)) continue } else p.choca = 0 }
   p.ang += s * Math.min(falta, dt * v * Math.min(1, .25 + falta * 1.6));
-  if (Math.abs(p.meta - p.ang) < .012) { p.ang = p.meta; p.patada = 0; p.choca = 0; if (!p.meta) suena?.(p) }
+  if (Math.abs(p.meta - p.ang) < .012) { p.ang = p.meta; if (p.patada && p.meta) { p.vib = 1.6; p.tiembla = 3 } p.patada = 0; p.choca = 0; if (!p.meta) suena?.(p) }
  }
 }
 const POR_ID = new Map(PASILLOS.map(P => [P.id, P])), dato = id => POR_ID.get(id);

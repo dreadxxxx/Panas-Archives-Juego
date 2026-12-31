@@ -3,7 +3,7 @@
  en segundos reales: dura lo mismo a cualquier velocidad de fotogramas. Mientras dura, S.cine es cierto y la noche espera.
  La canción empieza con ella y sigue hasta las 6; penthouse.mp3 y victoria.mp3 tienen derechos y no van al repositorio: si faltan, suenan propia_secreta y propia_victoria. */
 window.CINE = (() => {
-const DURA = 16, FUNDE = 10, VOL = .5, NOCHE = .8, VICTORIA = .48, PASOS = .7, { sin, cos, PI, min, max, hypot, atan2 } = Math; // FUNDE: segundos de noche que tarda en apagarse la canción
+const DURA = 16, FUNDE = 10, VOL = .3, NOCHE = .8, VICTORIA = .29, PASOS = .7, { sin, cos, PI, min, max, hypot, atan2 } = Math; // FUNDE: segundos de noche que tarda en apagarse la canción
 const suave = x => { x = max(0, min(1, x)); return x * x * (3 - 2 * x) }, tramo = (t, a, b) => suave((t - a) / (b - a)), mez = (a, b, k) => a + (b - a) * k, mezV = (a, b, k) => a.map((v, i) => mez(v, b[i], k));
 let c = 0, antes = null, hechos = 0, puerta = null, ACT = null;
 

@@ -126,7 +126,7 @@ function sola(dt) {
 function maquinaCerca() { let mejor = null, d = 1.5; for (const q of MUNDO.MAQUINAS[yo.id] || []) { const [u, w] = MUNDO.relativo(q, yo.x, yo.z), l = Math.hypot(u, w); if (w > .3 && Math.abs(u) < .75 && l < d && mirando(q.x, q.z, l) > .6) { mejor = q; d = l } } return mejor }
 function comprar(q) {
  if (yo.compra) return; if (!yo.monedas) { tocar('boton', .3, 0, 0, .1); return dice_('Necesitas una moneda') }
- yo.monedas--; yo.compra = { q, t: 1.32 }; tocar('ranura', .6, 0, 0, .3);
+ yo.monedas--; yo.compra = { q, t: 1.32 }; RD()?.maquina?.(q); tocar('ranura', .6, 0, 0, .3);
 }
 /* lo que se coge es lo que se mira: hay que tenerlo delante de los ojos y, si está guardado, con la caja abierta */
 const altoOjos = () => OJOS + (GATAS - OJOS) * yo.abajo;
@@ -192,13 +192,13 @@ function delante() {
  const l = [], o = cosaCerca(), f = cofreCerca(), q = esconditeCerca(), v = puertaCerca(), r = rejaCerca(), m = maquinaCerca(), G = conGenerador(), de = (x, z) => mirando(x, z, Math.hypot(x - yo.x, z - yo.z));
  if (q) l.push({ d: de(q.x, q.z), txt: 'Esconderse', haz: () => esconderse(q) }); if (v) l.push({ d: de(v.m.x, v.m.z), txt: v.p.meta ? 'Cerrar' : 'Abrir', haz: () => abrir(v) });
  if (r) l.push({ d: r.mira, txt: { abrir: 'Abrir la rejilla', cerrar: 'Cerrar la rejilla', entrar: 'Entrar a gatas' }[r.que], haz: () => r.que === 'entrar' ? gatear(r.v) : abreReja(r.v) });
- if (m && !yo.compra) l.push({ d: de(m.x, m.z), txt: yo.monedas ? 'Echar una moneda' : 'Máquina: hace falta una moneda', haz: () => comprar(m) });
+ if (m && !yo.compra) l.push({ d: de(m.x, m.z) * (yo.monedas ? 1 : .7), /* sin monedas no tapa la lata que acaba de caer */ txt: yo.monedas ? 'Echar una moneda' : 'Máquina: hace falta una moneda', haz: () => comprar(m) });
  if (G) l.push(G); if (f && !(o?.cofre === f.c)) l.push({ d: f.d + .02, txt: (f.c.meta ? 'Cerrar ' : 'Abrir ') + (f.c.cajon ? 'el cajón' : f.c.que === 'armarito' ? 'el botiquín' : 'la caja'), haz: () => destapar(f.c) }); if (o) l.push({ d: o.mira + .06, o, haz: () => coger(o) });
  if (RD()) l.push(...RD().cerca(yo, de)); return l.sort((a, b) => b.d - a.d)[0] || null;
 }
 function abrir(v) { const no = RD()?.traba(v.p); if (no) { tocar('ropero_cierra', .4, 0, 0, .3); return dice_(no) } v.p.sola = 0; if (Math.abs(v.p.meta) < .6) v.p.meta = 0;
  v.p.meta = v.p.meta ? 0 : v.desdeSala ? ABIERTA : -ABIERTA; // siempre se abre hacia el otro lado
- RD()?.puerta(v.p); SONIDO.puerta(v.p.acero ? 'acero' : 'madera', !!v.p.meta, .7);
+ RD()?.puerta(v.p); SONIDO.puerta(v.p.acero ? 'acero' : 'madera', !!v.p.meta, .48);
 }
 function puertas(dt) {
  for (const p of MUNDO.PUERTAS_VIVAS) {
@@ -206,7 +206,7 @@ function puertas(dt) {
    const v = MUNDO.vanos(yo.id).find(q => q.p === p); if (!v || Math.hypot(yo.x - v.m.x, yo.z - v.m.z) > 4.2) p.meta = 0;
   }
  }
- MUNDO.puertas(dt, 1, p => p.rejilla ? tocar('rejilla', .5, 0, 0, .6) : SONIDO.portazo(p.acero ? 'acero' : 'madera', .75)); for (const k in MUNDO.COFRES) for (const c of MUNDO.COFRES[k]) if (c.ang !== c.meta) { const d = c.meta - c.ang; c.ang += Math.sign(d) * Math.min(Math.abs(d), dt * (1.2 + 3 * Math.min(1, Math.abs(d)))) }
+ MUNDO.puertas(dt, 1, p => p.rejilla ? tocar('rejilla', .5, 0, 0, .6) : SONIDO.portazo(p.acero ? 'acero' : 'madera', .5)); for (const k in MUNDO.COFRES) for (const c of MUNDO.COFRES[k]) if (c.ang !== c.meta) { const d = c.meta - c.ang; c.ang += Math.sign(d) * Math.min(Math.abs(d), dt * (1.2 + 3 * Math.min(1, Math.abs(d)))) }
 }
 function mover(dx, dz) { // un paso; si cruza una puerta, sigue en el otro lado sin que se note
  const g = MUNDO.paso(yo, dx, dz); if (g) { const c = Math.cos(g), s = Math.sin(g), ex = yo.dx, ez = yo.dz; yo.dx = ex * c + ez * s; yo.dz = -ex * s + ez * c }
@@ -230,7 +230,7 @@ function linterna(dt) { // gasta pila y al final parpadea; las pilas las cambias
  return (.95 + .05 * Math.sin(yo.t * 41)) * floja * (RD()?.floja ?? 1) * (!calma && Math.sin(yo.t * .7) * Math.sin(yo.t * 2.9) > .95 ? .3 : 1);
 }
 function aguante(dt, corre) { // diez segundos de carrera; si se acaba, hay que recuperar el aliento
- yo.azucar = Math.max(0, yo.azucar - dt); if (corre) { yo.reposo = .9; if (!yo.azucar) yo.aire = Math.max(0, yo.aire - dt / (RD()?.fuelle || 10)) } else if ((yo.reposo -= dt) <= 0) yo.aire = Math.min(1, yo.aire + dt / 9);
+ yo.azucar = Math.max(0, yo.azucar - dt); if (corre) { yo.reposo = RD() ? 1.5 : .9; if (!yo.azucar) yo.aire = Math.max(0, yo.aire - dt / (RD()?.fuelle || 10)) } else if ((yo.reposo -= dt) <= 0) yo.aire = Math.min(1, yo.aire + dt / (RD()?.respira || 9));
  if (!yo.aire && !yo.sinAire) { yo.sinAire = true; yo.jadeo = 0 } if (yo.sinAire && yo.aire > .35) yo.sinAire = false;
  if (yo.sinAire && (yo.jadeo -= dt) <= 0) { yo.jadeo = 1.05; soplo(.4, 420, 900, .11, 0); setTimeout(() => yo && soplo(.45, 800, 300, .12, 0), 430) }
 }
@@ -256,11 +256,11 @@ function ciclo(dt) { // true: este fotograma es del paseo y el juego normal no d
  puertas(dt); cerca_(dt); sola(dt); if (MUNDO.luzHasta > yo.t && (yo.ronco -= dt) <= 0) { yo.ronco = 1.22; tocar('motor', yo.id === 'zg' ? .4 : /^p4-1/.test(yo.id) ? .14 : .035, 0, 0, .3) }
  yo.alto += (MUNDO.piso(yo.id, yo.x, yo.z) - yo.alto) * Math.min(1, dt * 11);
  const antes = Math.floor(yo.paso); yo.paso += hecho / (bajo ? .5 : .72);
- if (Math.floor(yo.paso) !== antes) { const lado = antes % 2 ? .16 : -.16; if (tubo) tocar('chapa' + (antes % 3), .3, lado * 2, 0, .8); else SONIDO.paso(MUNDO.pisada(yo.id, yo.x, yo.z), corre ? 1.25 : bajo ? .35 : .8, lado) }
+ if (Math.floor(yo.paso) !== antes) { const lado = antes % 2 ? .16 : -.16; if (tubo) tocar('chapa' + (antes % 3), .3, lado * 2, 0, .8); else SONIDO.paso(MUNDO.pisada(yo.id, yo.x, yo.z), corre ? .8 : bajo ? .2 : .48, lado) }
  const bote = calma ? 0 : Math.abs(Math.sin(yo.paso * Math.PI)) * .03, chispazo = yo.id !== 'O' && MUNDO.destello(yo.id, yo.t) > 0; if (chispazo && !yo.chispazo && yo.t - (yo.tZumba || 0) > .6) { yo.tZumba = yo.t; tocar('zumba', .16, Math.random() - .5, 0, .4) } yo.chispazo = chispazo;
  g.fillStyle = '#000'; g.fillRect(0, 0, 640, 360);
- O3D.salaViva([], yo.id, yo.t, O3D.hazSala(yo.id).color || LUZ[yo.id], g, { x: E ? E.x : yo.x, y: F?.y ?? (E ? E.y : OJOS + (GATAS - OJOS) * yo.abajo + bote + yo.alto), z: E ? E.z : yo.z, adapta: F?.caja ? 2 : F?.y != null && F.quieto ? 1 : E && E.s > .5 ? E.q.t === 'dentro' ? 2 : 1 : 0, yaw: yo.yaw, alza: yo.alza, giro: F?.giro || 0, mundo: MUNDO, humo: RD()?.humo, objetos, mano, quienes: RD()?.quienes, focos: RD()?.focos, torcha: (F?.y != null && F.quieto ? 0 : 1) * linterna(dt) * (1 - .55 * suave(yo.mapa)) });
- MUNDO.parpadeo = Math.max(0, MUNDO.parpadeo - dt); AMBIENTE.paso(dt, P?.tema || yo.id, RD()?.peligro || 0);
+ if (F?.pinta) F.pinta(g, dt); else O3D.salaViva([], yo.id, yo.t, O3D.hazSala(yo.id).color || LUZ[yo.id], g, { x: E ? E.x : yo.x, y: F?.y ?? (E ? E.y : OJOS + (GATAS - OJOS) * yo.abajo + bote + yo.alto), z: E ? E.z : yo.z, adapta: F?.caja ? 2 : F?.y != null && F.quieto ? 1 : E && E.s > .5 ? E.q.t === 'dentro' ? 2 : 1 : 0, yaw: yo.yaw, alza: yo.alza, giro: F?.giro || 0, mundo: MUNDO, humo: RD()?.humo, objetos, mano, quienes: RD()?.quienes, focos: RD()?.focos, torcha: (F?.y != null && F.quieto ? 0 : 1) * linterna(dt) * (1 - .55 * suave(yo.mapa)) });
+ RD()?.tras?.(g, dt); MUNDO.parpadeo = Math.max(0, MUNDO.parpadeo - dt); AMBIENTE.paso(dt, P?.tema || yo.id, RD()?.peligro || 0);
  grano(.05); vineta(.55); marcador(dt, E);
  return true;
 }
