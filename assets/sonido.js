@@ -103,7 +103,7 @@ receta('mesa_clip', 5, .2, (p, sr) => { const f = R(.92, 1.1); p(golpe_(sr, .18,
 receta('mesa_tintero', 4, .34, (p, sr) => { p(crujir(sr, .3, u => 64 + 26 * Math.sin(u * 9), [[168, .03, 1], [292, .024, .9], [505, .015, .6], [910, .008, .3]], u => Math.sin(Math.PI * u) ** .8, .55), 0, 1); p(filtra(ruido_(sr, .3, t => Math.sin(Math.PI * Math.min(1, t / .3))), sr, 'bp', 420, .9), 0, .25); if (Math.random() < .4) p(golpe_(sr, .2, [[1420, .03, 1], [2380, .02, .5]], .5, 7000), R(.1, .2), .12) }); // cristal lleno y pesado, a tirones
 receta('mesa_taza', 5, .5, (p, sr) => { const f = R(.96, 1.05); p(golpe_(sr, .48, [[2180 * f, .075, 1], [3540 * f, .05, .6], [5230 * f, .03, .35], [7900 * f, .015, .18]], .4, 12000), 0, .8); p(golpe_(sr, .2, [[860 * f, .02, 1], [1240, .014, .5]], 1, 4000), 0, .35) }); // la cucharilla contra la loza
 const MESA = { boli: [6, .2, .17], pluma: [4, .1, .34], clip: [5, .12, .22], tintero: [4, .26, .2], taza: [5, .14, 0] }; // tomas, volumen, y cada cuánto recorrido suena
-const mesa = (que, fuerza = 1, pan = 0) => { const [n, v] = MESA[que]; tocar(toma('mesa_' + que, n), v * Math.min(1, fuerza), pan, 0, .1) };
+const mesa = (que, fuerza = 1, pan = 0) => { const [n, v] = MESA[que]; tocar(toma('mesa_' + que, n), v * .5 * Math.min(1, fuerza), pan, 0, .1) };
 
 const ultima = {}, toma = (n, k) => { let i; do i = Math.random() * k | 0; while (k > 1 && i === ultima[n]); ultima[n] = i; return n + i };
 const TOMAS = { madera: 5, alfombra: 5, cemento: 5, loseta: 5, tierra: 5, charco: 4, cristal: 4 }, NIVEL = { madera: .62, alfombra: .46, cemento: .5, loseta: .46, tierra: .5, charco: .5, cristal: .5 }, SALA = { madera: .22, alfombra: .08, cemento: .4, loseta: .42, tierra: .1, charco: .4, cristal: .35 };
