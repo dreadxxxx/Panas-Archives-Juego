@@ -50,6 +50,11 @@ button:disabled::before{background:#222;box-shadow:0 0 0 2px #000}
 /* plano: monitor de fósforo con marco de metal */
 #map{position:absolute;right:8px;bottom:calc(max(0px,(100vh - 56.25vw)/2) + min(12.5vh,7vw));width:clamp(330px,37%,480px);aspect-ratio:4/3;max-height:72%;container-type:size;border:14px solid transparent;border-image:var(--placa) 30 / 14px / 0 stretch;background:repeating-linear-gradient(#0000 0 2px,#0005 2px 4px),radial-gradient(#0b2415,#030b06 80%) padding-box;box-shadow:0 0 24px #000}
 @media (max-aspect-ratio:3/4){#map{bottom:calc(8px + env(safe-area-inset-bottom,0px))}}
+/* en pantallas táctiles el mapa se pliega con una pestaña, para ver la cámara entera */
+#pliega{display:none;position:absolute;z-index:6;right:calc(4px + clamp(330px,37%,480px));bottom:calc(max(0px,(100vh - 56.25vw)/2) + min(12.5vh,7vw) + 14px);width:46px;height:76px;min-width:0;padding:0;place-content:center;justify-items:center;gap:7px;border:1px solid #6fbf85;border-image:none;clip-path:none;background:#06140bee;color:#a9e6b8;font:14px/1 var(--hud);letter-spacing:0;text-shadow:0 0 5px #4dff8c88;touch-action:manipulation}
+#pliega::before{position:static;width:0;height:0;margin:0;border:9px solid transparent;border-left:13px solid currentColor;border-right:0;border-radius:0;background:none;box-shadow:none}
+#pliega::after{display:none}
+@media (pointer:coarse){#map:not([hidden])+#pliega{display:grid}#map.plegado{visibility:hidden}#map.plegado+#pliega{right:env(safe-area-inset-right,0px)}#map.plegado+#pliega::before{border-left:0;border-right:13px solid currentColor}}
 #map svg{position:absolute;inset:0;width:100%;height:100%;stroke:#58b878;stroke-width:3;stroke-linejoin:round}
 #map svg .borde{stroke:#020a05;stroke-width:7}
 #map svg .viva{stroke:#eafff0;stroke-width:4.5}
@@ -342,6 +347,12 @@ canvas.tinta{position:absolute;left:0;top:0;pointer-events:none;mix-blend-mode:m
 #pila::before,#pila::after{display:none}
 #pila{--b:100%;position:absolute;left:1.2%;bottom:calc(max(0px,(100vh - 56.25vw)/2) + 1.2vw);z-index:5;opacity:.85;color:#e8dcbc;background:linear-gradient(90deg,#6a5420cc var(--b),#0000 var(--b)),#14100acc;border:1px solid #8a7440;box-sizing:border-box;width:4.6em;height:2.2em;min-width:0;padding:0;line-height:1;text-align:center;white-space:nowrap;touch-action:manipulation;user-select:none}
 #pila.apagada{opacity:.6}
+/* en pantallas táctiles, la linterna tiene su propio botón encima de la batería; se enciende y se marca según el recuadro que lleva delante */
+#btn-luz{display:none;position:absolute;left:1.2%;bottom:calc(max(0px,(100vh - 56.25vw)/2) + 1.2vw + clamp(13px,1.5vw,21px)*2.2 + 8px);z-index:5;box-sizing:border-box;width:60px;height:60px;min-width:0;padding:0;place-content:center;justify-items:center;gap:3px;border:2px solid #8a7440;border-image:none;border-radius:10px;clip-path:none;background:#14100ae6;color:#e8dcbc;font:11px/1 'Special Elite',monospace;letter-spacing:0;text-transform:none;text-shadow:none;touch-action:manipulation;user-select:none}
+#btn-luz::before,#btn-luz::after{display:none}
+#btn-luz svg{width:30px;height:30px;fill:currentColor;stroke:currentColor;stroke-width:1.8;stroke-linecap:round}
+#btn-luz .haz{opacity:0}
+@media (pointer:coarse){#pila:not([hidden])+#btn-luz{display:grid}#pila:not(.apagada)+#btn-luz{background:#ffe2a0;border-color:#fff3cf;color:#2a1c08;box-shadow:0 0 16px #ffd88a99}#pila:not(.apagada)+#btn-luz .haz{opacity:1}#pila.guia{outline:0;animation:none}#pila.guia+#btn-luz{outline:2px solid #ffe2a0;outline-offset:4px;animation:guia .8s ease-in-out infinite alternate}}
 #pila.poca{background:linear-gradient(90deg,#8a2418cc var(--b),#0000 var(--b)),#14100acc;border-color:#c8402f}
 #dicho{position:absolute;left:50%;translate:-50% 0;top:12%;z-index:5;pointer-events:none;font:clamp(12px,1.5vw,18px) 'Special Elite',monospace;color:#ffe2a0;text-shadow:0 0 6px #000,0 0 3px #000}
 #reto{font:inherit;background:#e8dcb4;color:#160c04;border:1px solid #5a4020}
@@ -461,12 +472,12 @@ canvas.tinta{position:absolute;left:0;top:0;pointer-events:none;mix-blend-mode:m
 <div class="abierto" id="custom" hidden><div class="papel"><h3>Turno especial</h3><p>Elige las ganas de cada uno: 0 no se mueve, 20 es el máximo.</p><div id="niveles"></div><p>Reto <select id="reto"><option value="">ninguno</option><option value="sincam">Sin cámaras</option><option value="oscuro">A oscuras</option><option value="infinito">Sin fin</option></select></p><button id="gopers">Empezar turno</button><button id="volver">Dejar en la mesa</button></div></div>
 </div></div>
 <button id="quedar" hidden>Apagar la radio</button>
-<button id="pila" aria-label="Linterna" hidden></button>
+<button id="pila" aria-label="Linterna" hidden></button><button id="btn-luz" aria-label="Encender o apagar la linterna"><svg viewBox="0 0 24 24" aria-hidden="true"><path stroke="none" d="M7 7h10v3.200l-2.500 3V22h-5v-8.800L7 10.200z"/><path class="haz" d="M12 1v3M6 2l1.500 2.500M18 2l-1.500 2.500"/></svg><span>Linterna</span></button>
 <div id="dicho" aria-live="polite"></div>
 <div id="nota-l" role="status" hidden><span id="nota-l-t"></span><button id="nota-l-ok">Vale</button></div>
 <div id="tut" hidden><span id="tut-t" aria-live="polite"></span><button id="tut-no">Saltar</button></div>
 <button id="salir">Menú (Esc)</button>
-<div id="map" hidden></div>
+<div id="map" hidden></div><button id="pliega" aria-expanded="true" aria-label="Plegar el mapa">Mapa</button>
 <div id="gira" role="alert"><i aria-hidden="true"></i><span>Gira el móvil<br>Panas Archives se juega en horizontal</span></div>
 <div id="sis" hidden><button id="escaner">Escanear</button><button id="audio">Poner audio</button><button id="yeat">Poner música</button></div>
 <div id="guia" hidden><div class="nota">
@@ -490,7 +501,7 @@ canvas.tinta{position:absolute;left:0;top:0;pointer-events:none;mix-blend-mode:m
 <li><b>La lista</b>: manda a Monika a pasar lista 20 segundos a la cámara 2, si está en la 9, en la 11 o ante la puerta izquierda.</li>
 <li>La gorra y la lista se usan con las cámaras bajadas, <b>una vez por noche</b>. Si ya han entrado, no sirven.</li>
 <li><b>El sensor</b>, en el monitor, avisa si alguien camina por tus pasillos. No capta a Lenningo ni a quien está quieto. Su batería no se recarga.</li>
-<li>Una puerta rota se puede <b>atrancar</b> una vez, pulsando su palanca. Cuesta un 12% de energía.</li>
+<li>Una puerta rota se puede <b>atrancar</b> una vez, pulsando su palanca. Cuesta un 13% de energía.</li>
 </ul>
 <p class="teclas">Ratón: apuntar la linterna · Clic: palancas, monitores, objetos y mapa · F, clic derecho o el cuadro de abajo a la izquierda: linterna · Esc: pausa</p>
 <button id="guia-ant">Hoja anterior</button><button id="vale">Entendido</button>
@@ -551,6 +562,7 @@ canvas.tinta{position:absolute;left:0;top:0;pointer-events:none;mix-blend-mode:m
 /* ===== EDITABLE: mapa y animatrónicos ===== */
 const HORA=60; // segundos reales por hora del juego
 const GASTO=.1125; // % de energía por segundo y por barra de uso (más alto = se acaba antes)
+const CARO=1.1, caro=()=>S?.red?1:CARO; // jugando solo, todo lo que gasta corriente gasta un 10 % más
 // id: [nombre, x% e y% en el mapa, decorado]. El fondo 3D de cada sala es ARTE.cam<id>
 const SALAS={
 1:['Los Archivos',50,14,'estantes'],
@@ -630,7 +642,7 @@ function camarasAbajo(){
 }
 function atrancar(l){ // una puerta rota se puede atrancar una vez, y cuesta energía
  if(S.e<=15) return dice('No queda energía para atrancarla.');
- S.atrancado[l]=true;S.rota[l]=false;S.e-=12;S.sacudida=calma?0:.35;
+ S.atrancado[l]=true;S.rota[l]=false;S.e-=12*caro();S.sacudida=calma?0:.35;
  for(const a of S.panas) if(a.roto===l){a.roto=null;irA(a,a.casa);a.reloj=CADA.springtrap*3}
  const pan=l==='I'?-.8:.8;for(const [i,v] of [.9,.7,1].entries()) tocar('portazo',v,pan,i*.28,.5);
  dice('Puerta atrancada: vuelve a funcionar.');ui();
@@ -853,11 +865,12 @@ const PASOS=[
  ['Ya sabes lo básico. Aguanta hasta las 6.',()=>false,()=>null]];
 const centro=k=>{const z=ZONAS.find(z=>z&&z[4]===k);return z&&[z[0]+z[2]/2,z[1]+z[3]/2]};
 const tutorialHecho=()=>{try{return !!localStorage.getItem('panas-tutorial')}catch{return true}};
+const conDedo=t=>TACTIL.matches?t.replace('con la F o el clic derecho (o pulsando el cuadro del %)','con su botón, abajo a la izquierda').replace(', también con la F o el clic derecho',' con el mismo botón').replace('con el ratón','tocando la pantalla'):t; // en móvil no hay teclas ni ratón
 function guiaTutorial(){ // qué toca hacer ahora mismo y dónde: [texto, punto, ¿se señala el cuadro de la linterna?]
  const n=S.paso, p=PASOS[n];
  if(S.cam&&n<8) return ['Baja las cámaras para seguir.',centro('cam')];
- if(!S.foco&&(n===1||n===2)) return [PASOS[0][0],null,true]; // la ha apagado antes de tiempo
- return [p[0],p[2](),n===0||n===3];
+ if(!S.foco&&(n===1||n===2)) return [conDedo(PASOS[0][0]),null,true]; // la ha apagado antes de tiempo
+ return [conDedo(p[0]),p[2](),n===0||n===3];
 }
 function acabarTutorial(){if(S) S.paso=-1;$('pila').classList.remove('guia');$('tut').hidden=true;try{localStorage.setItem('panas-tutorial','1')}catch{}}
 function tutorial(dt){
@@ -1517,7 +1530,7 @@ function mFoxy(a,dt,h){ // Claudenso = Foxy: duerme, se levanta, se acerca a la 
   if(a.corre>0) return;
   if(!a.lado){a.lado=a.va;a.corre=CARRERA.pasillo;irA(a,a.va);return} // y ahora, por el pasillo
   if(!S[a.lado]) return susto(a);
-  S.e=Math.max(.001,S.e-(1+2*a.golpes++)); // deja un hilo: el apagón normal empieza en el siguiente paso
+  S.e=Math.max(.001,S.e-(1+2*a.golpes++)*caro()); // deja un hilo: el apagón normal empieza en el siguiente paso
   const l=a.lado, pan=l==='I'?-.8:.8;
   for(const [i,t] of [0,180,330].entries()) setTimeout(()=>{ // la compuerta tiembla y suelta polvo
    if(!S||S.fin) return;
@@ -1661,7 +1674,7 @@ function musica(dt){ // en cada fotograma: arranca al apretar, calla al soltar
 /* ---- Lenningo: como Springtrap ---- */
 function romperPuerta(l){
  S.rota[l]=true;S[l]=false;S['p'+l]=0;S.sacudida=calma?0:.5;
- if(!S.atrancado[l]) dice('Pulsa la palanca '+(l==='I'?'izquierda':'derecha')+' para atrancar la puerta rota (12% de energía)');
+ if(!S.atrancado[l]) dice('Pulsa la palanca '+(l==='I'?'izquierda':'derecha')+' para atrancar la puerta rota ('+Math.round(12*caro())+'% de energía)');
  tocar('portazo',1,l==='I'?-.8:.8,0,.6);tocar('portazo',.8,l==='I'?-.8:.8,.22,.6);tocar('roce',1,l==='I'?-.8:.8,.1);
 }
 const SIGILO=8; // segundos que tarda Lenningo en recorrer el pasillo hasta la puerta: el margen para ahuyentarlo
@@ -1908,7 +1921,7 @@ function avanzar(dt){
  if(h!==S.hAnt){if(S.reto==='infinito'&&S.e>0) S.e=Math.min(100,S.e+22);S.hAnt=h} // sin fin: cada hora, algo de carga
  if(S.e<=0&&S.red){oscuridad();RED.anfitrion(dt);if(!S||S.fin) return;if((S.apagon-=dt)<=0) susto(S.verdugo);return}
  if(S.e>0){
-  S.e-=dt*GASTO*uso();
+  S.e-=dt*GASTO*uso()*caro();
   if(S.e<=0){S.e=0;const p=!S.red&&(S.I||S.D),c=S.cam;if(!S.red) S.I=S.D=false;S.lI=S.lD=S.cam=false;if(p)efecto('I');if(c)efecto('cam');apagar();return ui()}
  }
  sistemas(dt);bateria(dt);
@@ -4099,7 +4112,9 @@ $('calma2').onchange=()=>{$('calma').checked=$('calma2').checked;$('calma').onch
 $('guia-sig').onclick=()=>hojaGuia(1);$('guia-ant').onclick=()=>hojaGuia(0);
 $('vale').onclick=()=>{$('guia').hidden=true;try{localStorage.setItem('panas-guia','1')}catch{};const f=tras;tras=null;if(f) f()};
 $('stage').addEventListener('click',e=>{const b=e.target.closest('button');if(b&&!b.disabled&&audio) tocar(b.closest('#map')?'rele':'boton',.55*CLIC,0,0,.15)});
-$('audio').onclick=ponerAudio;$('escaner').onclick=escanear;
+const plegar=si=>{$('map').classList.toggle('plegado',si);$('pliega').setAttribute('aria-expanded',!si);$('pliega').setAttribute('aria-label',si?'Abrir el mapa':'Plegar el mapa')};
+$('pliega').onclick=()=>plegar(!$('map').classList.contains('plegado'));
+$('audio').onclick=ponerAudio;$('escaner').onclick=()=>{plegar(false);escanear()}; // lo que encuentra sale en el mapa: si está plegado, se abre
 $('yeat').onpointerdown=e=>{e.preventDefault();if(S&&!$('yeat').disabled) S.apretando=true};
 $('yeat').oncontextmenu=e=>e.preventDefault();
 for(const ev of ['pointerup','pointercancel','blur']) addEventListener(ev,()=>{if(S) S.apretando=false});
@@ -4109,7 +4124,7 @@ $('no').onclick=()=>confirmar(false);
 document.onfullscreenchange=()=>{if(!document.fullscreenElement)confirmar(true)};
 $('tut-no').onclick=acabarTutorial;
 $('nota-l-ok').onclick=()=>{if(S) S.nota=NOTA_DURA};
-$('pila').onclick=e=>{alternarLinterna();e.currentTarget.blur()};
+$('pila').onclick=$('btn-luz').onclick=e=>{alternarLinterna();e.currentTarget.blur()};
 $('quedar').onclick=quedarse;
 $('c').onpointermove=mirar;
 $('c').onpointerleave=()=>raton=punto=null;
