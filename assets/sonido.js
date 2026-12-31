@@ -96,6 +96,15 @@ una('arrastra', 3.4, (p, sr) => { for (let i = 0; i < 4; i++) { const t = i * .8
 una('rasca', 1.6, (p, sr) => { for (let i = 0; i < 6; i++) { const t = i * .2 + R(.06); p(crujir(sr, R(.1, .17), u => 190 + 160 * u, [[820, .006, 1], [1530, .005, .9], [2700, .003, .6]], u => Math.sin(Math.PI * u), .7), t, R(.5, 1)) } }); // uñas en la madera
 una('pisa_arriba', .7, (p, sr) => { p(peso(sr, 58, .05), 0, 1.4); p(peso(sr, 66, .035), .1, .6); p(filtra(golpe_(sr, .3, [[118, .06, 1], [203, .04, .5]], 6, 700), sr, 'lp', 320), 0, .8) });
 
+/* ---------- la mesa del menú: lo que suena al empujar cada cosa. Cortos y bajos, y varias tomas, porque salen muchos seguidos ---------- */
+receta('mesa_boli', 6, .16, (p, sr) => { const f = R(.9, 1.12); p(golpe_(sr, .12, [[410 * f, .012, .8], [735 * f, .01, 1], [1290 * f, .007, .7], [2350 * f, .004, .35]], .9, 5200), 0, .8); p(golpe_(sr, .1, [[148, .02, 1], [236, .015, .7]], 3, 1200), .001, .5); if (Math.random() < .5) p(golpe_(sr, .08, [[980 * f, .006, 1], [1760 * f, .004, .6]], .6, 5200), R(.03, .05), .3) }); // rueda por la madera: una cara, y la siguiente
+receta('mesa_pluma', 4, .3, (p, sr) => { p(filtra(ruido_(sr, .26, t => Math.sin(Math.PI * Math.min(1, t / .26)) ** 2 * (.6 + .4 * Math.abs(Math.sin(t * 90)))), sr, 'bp', t => 1500 + 900 * t, .8), 0, .6); p(granos(sr, .24, 26, [[2100, 1.4, 1], [3300, 1.6, .5]], () => .02 + R(.2)), 0, .4) }); // las barbas, que apenas rozan
+receta('mesa_clip', 5, .2, (p, sr) => { const f = R(.92, 1.1); p(golpe_(sr, .18, [[2650 * f, .016, 1], [4120 * f, .012, .7], [6350 * f, .007, .4]], .35, 11000), 0, .7); p(golpe_(sr, .14, [[2650 * f * 1.03, .01, 1], [4480 * f, .008, .6]], .3, 11000), R(.025, .05), .4); p(golpe_(sr, .06, [[320, .008, 1]], 1.5, 1800), 0, .25) }); // un alambre que salta
+receta('mesa_tintero', 4, .34, (p, sr) => { p(crujir(sr, .3, u => 64 + 26 * Math.sin(u * 9), [[168, .03, 1], [292, .024, .9], [505, .015, .6], [910, .008, .3]], u => Math.sin(Math.PI * u) ** .8, .55), 0, 1); p(filtra(ruido_(sr, .3, t => Math.sin(Math.PI * Math.min(1, t / .3))), sr, 'bp', 420, .9), 0, .25); if (Math.random() < .4) p(golpe_(sr, .2, [[1420, .03, 1], [2380, .02, .5]], .5, 7000), R(.1, .2), .12) }); // cristal lleno y pesado, a tirones
+receta('mesa_taza', 5, .5, (p, sr) => { const f = R(.96, 1.05); p(golpe_(sr, .48, [[2180 * f, .075, 1], [3540 * f, .05, .6], [5230 * f, .03, .35], [7900 * f, .015, .18]], .4, 12000), 0, .8); p(golpe_(sr, .2, [[860 * f, .02, 1], [1240, .014, .5]], 1, 4000), 0, .35) }); // la cucharilla contra la loza
+const MESA = { boli: [6, .2, .17], pluma: [4, .1, .34], clip: [5, .12, .22], tintero: [4, .26, .2], taza: [5, .14, 0] }; // tomas, volumen, y cada cuánto recorrido suena
+const mesa = (que, fuerza = 1, pan = 0) => { const [n, v] = MESA[que]; tocar(toma('mesa_' + que, n), v * Math.min(1, fuerza), pan, 0, .1) };
+
 const ultima = {}, toma = (n, k) => { let i; do i = Math.random() * k | 0; while (k > 1 && i === ultima[n]); ultima[n] = i; return n + i };
 const TOMAS = { madera: 5, alfombra: 5, cemento: 5, loseta: 5, tierra: 5, charco: 4, cristal: 4 }, NIVEL = { madera: .62, alfombra: .46, cemento: .5, loseta: .46, tierra: .5, charco: .5, cristal: .5 }, SALA = { madera: .22, alfombra: .08, cemento: .4, loseta: .42, tierra: .1, charco: .4, cristal: .35 };
 function paso(que, fuerza = 1, pan = 0) {
@@ -107,5 +116,5 @@ const puerta = (que = 'madera', abre, v = .7, pan = 0, eco_ = .5) => abre && toc
 const FALTAN = ['loseta', 'madera', 'alfombra', 'cemento', 'tierra', 'charco', 'cristal'].flatMap(q => Array.from({ length: TOMAS[q] }, (_, i) => 'paso_' + q + i)).concat([0, 1, 2, 3, 4].map(i => 'tabla' + i), [0, 1, 2].flatMap(i => ['puerta_madera' + i, 'cierra_madera' + i, 'chapa' + i]), 'taquilla_abre', 'taquilla_cierra', 'ropero_abre', 'ropero_cierra', 'ropa', 'cajon_abre', 'armarito_abre', 'pulsera', 'rejilla', 'puerta_acero0', 'cierra_acero0');
 const prepara = () => { if (audio && FALTAN.length) muestra(FALTAN.shift()) };
 const taller = { R, blanco, vacio, ruido_, filtra, modos, suma, a1_, clac, peso, golpe_, granos, crujir, acaba_, CERROJO, CHAPA }; // para assets/voces.js
-return { paso, puerta, portazo, prepara, FALTAN, taller };
+return { mesa, MESA, paso, puerta, portazo, prepara, FALTAN, taller };
 })();

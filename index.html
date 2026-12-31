@@ -1046,7 +1046,7 @@ function moverCosas(dt){
  const tramos=m?Math.max(1,Math.ceil(Math.hypot(m[0]-antes[0],m[1]-antes[1])/.08)):0; // el recorrido entero, para no atravesar nada
  for(const c of cosas){
   if(!c.peso) continue;
-  let sitio=[c.dx,c.dy,c.giro];
+  let sitio=[c.dx,c.dy,c.giro];const de=[c.dx,c.dy,c.giro];
   // fricción con la madera
   c.dx+=c.vx*paso;c.dy+=c.vy*paso;c.giro+=c.vg*paso;
   const freno=Math.pow(.55,paso);c.vx*=freno;c.vy*=freno;c.vg*=freno;
@@ -1057,10 +1057,12 @@ function moverCosas(dt){
    sitio=[c.dx,c.dy,c.giro];
   }
   sujetar(c);contener(c,sitio);
+  { // suena según lo que ha rodado o resbalado, cada cosa a su manera y desde donde está
+   const que=c.img.replace(/^s_|\d$/g,''), r=Math.hypot(c.dx-de[0],c.dy-de[1])+Math.abs(c.giro-de[2])*c.largo*.3, M=SONIDO.MESA[que]; c.calla=Math.max(0,(c.calla||0)-dt);
+   if(M&&r>.0015){c.rueda=(c.rueda||0)+r;if(c.rueda>M[2]&&c.calla<=0&&audio){c.rueda=0;c.calla=.045;SONIDO.mesa(que,.45+r/paso*9,Math.max(-.6,Math.min(.6,(c.x+c.dx)/11)))}}else if(M&&!r) c.rueda=M[2]*.7;
+  }
   c.e.style.translate=azul(c.dx)+'cqw '+azul(-c.dy)+'cqw';c.e.style.rotate=(-c.giro*180/Math.PI)+'deg';
  }
- roce-=dt;
- if(movido>.004&&roce<=0&&audio){roce=.11;soplo(.12,500+Math.random()*300,220,Math.min(.35,.08+movido*3))}
  remover(m,dt,paso,antes,tramos);
 }
 /* ---- el café: olas en la superficie y la crema arrastrada por la corriente ---- */
@@ -1113,7 +1115,7 @@ function remover(m,dt,paso,antes,tramos){
  L.remolino+=(L.x*L.vy-L.y*L.vx)*.9;L.remolino=Math.max(-.16,Math.min(.16,L.remolino))*Math.pow(.985,paso);
  if(dentro&&Math.hypot(L.x,L.y)>.12){const a=Math.max(-TOPE_CUCHARA,Math.min(TOPE_CUCHARA,Math.atan2(L.y,L.x)));L.ang+=(a-L.ang)*Math.min(1,.3*paso)}
  L.tintineo+=rapidez; // golpecitos contra la loza
- if(Math.hypot(L.x,L.y)>.56&&L.tintineo>.7){L.tintineo=0;if(audio) son('sine',2500+Math.random()*900,2300,.14,.05)}
+ if(Math.hypot(L.x,L.y)>.56&&L.tintineo>.7){L.tintineo=0;if(audio) SONIDO.mesa('taza',.5+rapidez*4,-.5)}
  cuchara.e.style.translate=azul(L.x*CAFE.r*.6)+'cqw '+azul(-L.y*CAFE.r*.6)+'cqw';
  cuchara.e.style.rotate=(-L.ang*180/Math.PI)+'deg';
  olas(rapidez);corriente(paso);pintarCafe();
@@ -3698,12 +3700,12 @@ function crearAmbiente(){
 }
 function ambiente(){ // ventilador en la oficina, estática en las cámaras
  if(!audio) return;
- amb=amb||crearAmbiente();
+ amb=amb||crearAmbiente();window.MENU_SONIDO?.paso();
  const on=S&&!S.fin&&!S.pausa;
  amb.hondo.gain.value+=((on?.035+(S.t/HORA)*.006:0)-amb.hondo.gain.value)*.05; // el zumbido crece con la noche
  if(on&&Math.random()<.0015){const pan=Math.random()*1.6-.8;Math.random()<.5?son('sawtooth',70+Math.random()*60,45,.9,.05,pan):soplo(.5,900,200,.25,pan)}
  amb.fan.gain.value+=((on&&!S.cam&&S.e>0?.05:0)-amb.fan.gain.value)*.15;
- amb.est.gain.value+=((!S?.0025:on&&S.cam?.005:0)-amb.est.gain.value)*.15;
+ amb.est.gain.value+=((on&&S.cam?.005:0)-amb.est.gain.value)*.15;
 }
 function jingle(){
  if(!audio) return;
@@ -4296,6 +4298,7 @@ requestAnimationFrame(ciclo);
 <script src="assets/mochila.js"></script>
 <script src="assets/sonido.js"></script>
 <script src="assets/voces.js"></script>
+<script src="assets/menu_sonido.js"></script>
 <script src="assets/ambiente.js"></script>
 <script src="assets/cinematica.js"></script>
 <script src="assets/guia.js"></script>
@@ -4308,6 +4311,7 @@ requestAnimationFrame(ciclo);
 <script src="assets/minijuegos.js"></script>
 <script src="assets/averias.js"></script>
 <script src="assets/agarre.js"></script>
+<script src="assets/finales.js"></script>
 <script src="assets/antena_vista.js"></script>
 <script>
 $('multi').onclick=()=>{RED.abrir();$('red-poder').textContent=RED.PODER[+$('red-quien').value].d};

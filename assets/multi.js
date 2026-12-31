@@ -335,7 +335,7 @@ addEventListener('keydown', e => {
 }, true);
 addEventListener('keyup', e => { teclas[e.key.toLowerCase()] = false }, true);
 addEventListener('blur', () => { for (const k in teclas) teclas[k] = false });
-addEventListener('mousemove', e => { if (rol === 'monstruo' && mio && !mio.fin && document.pointerLockElement) { mio.yaw -= e.movementX * .0026; mio.alza = Math.max(-1.2, Math.min(1.2, mio.alza - e.movementY * .0026)) } });
+addEventListener('mousemove', e => { if (rol === 'monstruo' && mio && !mio.fin && document.pointerLockElement) { const [x, y] = RATON(e); mio.yaw -= x * .0026; mio.alza = Math.max(-1.2, Math.min(1.2, mio.alza - y * .0026)) } });
 addEventListener('mousedown', e => {
  if (rol !== 'monstruo' || !mio || mio.fin || !$('red').hidden) return;
  try { audio = audio || new AudioContext(); audio.resume() } catch {}

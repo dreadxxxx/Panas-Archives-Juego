@@ -4,6 +4,10 @@
  No hay cortes: por la puerta abierta se ve lo que hay detrás y se cruza andando (ver assets/pasillos.js).
  Fuera de la oficina todo está a oscuras: sin linterna no se ve, y la linterna gasta pilas. Solo se cargan cuatro cosas (assets/mochila.js), y casi en cualquier
  sitio hay donde esconderse (MUNDO.ESCONDITES). */
+/* el ratón, sin saltos: con el puntero atrapado, Windows y el navegador mandan a veces un movimiento enorme que nadie ha hecho, y la vista se iba a cualquier parte.
+ Se descarta lo que ninguna mano puede hacer en ese tiempo, y lo primero que llega al atrapar el puntero */
+window.RATON = (() => { let t = 0, nuevo = 0; document.addEventListener('pointerlockchange', () => { nuevo = document.pointerLockElement ? 2 : 0 });
+ return e => { const dt = Math.max(8, Math.min(60, e.timeStamp - t)), x = e.movementX || 0, y = e.movementY || 0, l = Math.hypot(x, y); t = e.timeStamp; if (nuevo > 0 && nuevo-- && l > 30) return [0, 0]; return l > 40 + 8 * dt ? [0, 0] : [x, y] } })();
 window.PASEO = (() => {
 const OJOS = 1.62, GATAS = .5, ABIERTA = 1.75, PILA = 240, teclas = {}; // PILA: segundos de linterna
 let yo = null, pendiente = +new URLSearchParams(location.search).get('paseo') || 0;
@@ -275,7 +279,7 @@ function marcador(dt, E) {
  MOCHILA.aviso(g, 'pila', baja_ && hay ? 'R' : '', baja_ && hay ? 'Cambiar pilas' : baja_ && yo.sinPila < 5 ? 'Se acaban las pilas' : yo.recarga > 0 ? 'Cambiando pilas...' : '', 320, 258, dt, 14, baja_);
  RD()?.marcador(g, dt); if (!yo) return; if (yo.t < 14 && !RD()) { g.save(); g.globalAlpha = Math.min(1, (14 - yo.t) / 2); g.font = "11px 'VT323',Consolas,monospace"; g.textAlign = 'left'; ['WASD andar  ·  Shift correr  ·  C agacharse y levantarse', 'E lo que tienes delante  ·  Q usar lo de la mano', 'F linterna  ·  R cambiar pilas', '1-4 elegir  ·  G soltar  ·  Tab mapa  ·  Esc salir'].forEach((s, i) => { g.fillStyle = '#000d'; g.fillText(s, 15, 45 + i * 13); g.fillStyle = '#7dffa8'; g.fillText(s, 14, 44 + i * 13) }); g.restore() }
 }
-const mirar = e => { yo.yaw -= e.movementX * .0024; yo.alza = Math.max(-1.35, Math.min(1.35, yo.alza - e.movementY * .0024)) };
+const mirar = e => { const [x, y] = RATON(e); yo.yaw -= x * .0024; yo.alza = Math.max(-1.35, Math.min(1.35, yo.alza - y * .0024)) };
 addEventListener('keydown', e => {
  if (!yo) return;
  e.stopImmediatePropagation(); const k = e.key.toLowerCase(); if (k.startsWith('arrow') || k === ' ' || k === 'tab') e.preventDefault();
