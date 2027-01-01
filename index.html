@@ -2157,12 +2157,13 @@ function pana(a,x,y,s,luz=1,pose={}){ // x,y = centro de los pies
 const CAMA={bonnie:[1.5,1.2,-.3],chica:[-1.5,1.2,.4],humo:[-1.35,1.2,.4],springtrap:[1.45,1.2,-.4]}; // dónde se sienta a dormir cada uno: x, z y hacia dónde mira (Claudenso, en zorro)
 const CARRIL=[[-.75,.7,-.3,.35,0,.15],[.95,1.6,1.25,1.85,2.15,1.42]]; // a solas, por dónde pasea cada uno: x en los pasillos, z en las salas
 /* cuando coinciden varios, cada uno pasea dentro de su propio hueco: así nunca se atraviesan */
+const cuadro=(z,a)=>(a.nombre==='Lenningo'?2.95:3.32)-.56*z; // hasta dónde puede irse de lado, a cada distancia, sin que la cámara le corte el cuerpo (Lenningo, agachado, ocupa mucho más)
 const APARTE=1.15; // metros entre el centro de uno y el de otro
 let REPARTO={clave:'',mapa:new Map()};
 const quietoEn=a=>a.cansado>0||a.ocupado>0||a.aura>0||!!CAMA[a.tipo]&&(parado(a)||S.noche===SECRETA&&sala(a)===a.casa&&S.t-3*HORA<2.2);
 function pasoDe(a){ // los sitios por los que cruza quien va a la carrera
  const s=a.va==='I'?-1:1, l=[];
- for(let k=0;k<=1.001;k+=.05) l.push(a.tipo==='foxy'?[-s*(.5-(k*k*.35+k*.65)*.7),-5.2+(k*k*.35+k*.65)*11.4]:[s*(k*4.4-2.2),3]);
+ for(let k=0;k<=1.001;k+=.05) l.push(a.tipo==='foxy'?[-s*(.5-(k*k*.35+k*.65)*.7),-5.2+(k*k*.35+k*.65)*10.7]:[s*(k*3.4-1.7),3]);
  return l;
 }
 function huecos(id){
@@ -2176,12 +2177,12 @@ function huecos(id){
  const sitios=[]; for(let x=pasillo?-.8:-2.4;x<=(pasillo?.81:2.41);x+=.2) for(let z=pasillo?-3.6:.6;z<=(pasillo?3.01:3.01);z+=.2) if(!window.MUNDO||MUNDO.libre(x,z,id)) sitios.push([x,z]);
  for(const a of libres){
   const k=TODOS.findIndex(p=>p.nombre===a.nombre), [cx,cz]=pasillo?[CARRIL[0][k],0]:[0,CARRIL[1][k]];
-  let mejor=null; for(const [x,z] of sitios){ // el más despejado; entre los que ya lo están, el más cercano a su carril
+  let mejor=null; for(const [x,z] of sitios){ if(!pasillo&&Math.abs(x)>cuadro(z,a)) continue; // el más despejado; entre los que ya lo están, el más cercano a su carril
    const d=Math.min(...puestos.map(q=>Math.hypot(q.x-x,(q.z-z)*(pasillo?1:.75)))), v=Math.min(d,2.2)-Math.hypot(x-cx,z-cz)*.06; if(!mejor||v>mejor.v) mejor={x,z,v}}
   if(!mejor) mejor={x:cx,z:cz}; mejor.w=0; puestos.push(mejor); mapa.set(a,mejor);
  }
- for(const [,h] of mapa){ // cuánto puede pasearse cada uno sin acercarse a nadie
-  let w=.8; const u=pasillo?'z':'x', o=pasillo?'x':'z';
+ for(const [a,h] of mapa){ // cuánto puede pasearse cada uno sin acercarse a nadie
+  let w=pasillo?.8:Math.min(.8,Math.max(0,cuadro(h.z,a)-Math.abs(h.x))); const u=pasillo?'z':'x', o=pasillo?'x':'z';
   for(const q of puestos){if(q===h) continue;const de=Math.abs(q[o]-h[o]);if(de>=APARTE) continue;w=Math.min(w,(Math.abs(q[u]-h[u])-Math.sqrt(APARTE*APARTE-de*de))/2)}
   while(w>.25&&window.MUNDO&&![-1,-.5,.5,1].every(f=>MUNDO.libre(h.x+(pasillo?0:f*w),h.z+(pasillo?f*w:0),id))) w-=.1;
   h.w=w>.25?w:0;
@@ -2220,13 +2221,13 @@ function posar(a,id,hueco){
 function cruzando(a,id){ // Nikelu, a la carrera de una puerta a la otra
  if(a.ruta[a.i]!==id) return null;
  const s=a.va==='I'?-1:1, k=1-Math.max(0,a.corre)/a.dura;
- return {nombre:a.nombre,x:s*(k*4.4-2.2),z:3, /* por delante de Claudenso */yaw:s*Math.PI/2,anim:'andar',v:3.2};
+ return {nombre:a.nombre,x:s*(k*3.4-1.7),z:3, /* por delante de Claudenso */yaw:s*Math.PI/2,anim:'andar',v:3.2};
 }
 function zorro(a,id){ // Claudenso en su cámara
  if(a.ruta[a.i]!==id) return null;
  if(a.va){ // cruza el pasillo a la carrera, del fondo hasta la cámara
   const k=1-Math.max(0,a.corre)/CARRERA.sala, s=a.va==='I'?1:-1, e=k*k*.35+k*.65;
-  return {nombre:a.nombre,x:s*(.5-e*.7),z:-5.2+e*11.4,yaw:-s*.06,anim:'andar',v:(2.6+k)*5/CARRERA.sala}; // las piernas, al paso de lo que corre
+  return {nombre:a.nombre,x:s*(.5-e*.7),z:-5.2+e*10.7,yaw:-s*.06,anim:'andar',v:(2.6+k)*5/CARRERA.sala}; // las piernas, al paso de lo que corre
  }
  if(id!==a.casa||a.fase>2) return null;
  if(a.fase===0||parado(a)) return {nombre:a.nombre,x:.95,z:1.15,yaw:-.45,anim:'dormido',ancho:.62,zzz:true}; // dormido en el suelo
