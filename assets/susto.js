@@ -11,7 +11,7 @@ const VUELVE = .13, LLEGA = .08, CLAVA = .82, CORTA = .97, NIEVE = .62, DURA = C
 const GOLPES = {
  Nikolas: [[.05, 2.4, -.6, .95, -.7, -.6, .3, 0], [.18, .1, .2, .95, -.1, 0, -.35, .5], [.26, .4, -.1, .74, -.5, .55, 0, 1.3], [.37, -.35, .1, .68, .42, -.6, .15, .3], [.48, .22, 0, .56, -.3, .4, -.1, 1.4], [.6, -.1, -.05, .5, .26, -.25, .1, .4], [.76, 0, .05, .245, .12, 0, -.05, 1.5]], // se asoma por un lado, de abajo arriba, y castañetea
  Claudenso: [[.05, 2.7, -.5, .8, -1.1, -.9, 0, .6], [.19, -.3, .05, .74, .5, .5, 0, .3], [.28, .45, .1, .62, -.65, -.5, .1, 1.4], [.36, .3, 0, .6, .75, -.3, 0, .5], [.46, -.3, -.1, .55, -.7, .4, 0, 1.4], [.56, -.1, .05, .48, .55, 0, .15, .4], [.74, 0, .08, .265, -.34, 0, 0, 1.6]], // entra de lado, con la cabeza suelta como la de un muñeco
- Ethan: [[.05, 0, 3, .95, PI, 0, 0, 0], [.18, 0, .3, .8, PI, .1, 0, .3], [.32, 0, .1, .72, PI + .12, -.1, 0, .8], [.47, .1, 0, .62, .25, .5, 0, 1], [.58, -.15, 0, .52, -.2, -.4, .1, .3], [.76, 0, .1, .235, .06, 0, -.05, 1.5]], // sale del humo, cae del techo cabeza abajo y se da la vuelta delante de ti
+ Ethan: [[.05, 0, 3, .95, PI, 0, 0, 0], [.18, 0, .3, .8, PI, .1, 0, .3], [.32, .05, .05, .72, PI + .16, -.2, 0, .8], [.47, -.05, 0, .62, PI - .2, .25, 0, 1], [.58, 0, -.05, .52, PI + .12, -.15, .05, .3], [.76, 0, -.1, .235, PI - .1, 0, -.05, 1.5]], // sale del humo, cae del techo cabeza abajo y se te echa encima así, del revés
  Lenningo: [[.05, 2.6, -1, .95, -.5, -.8, .3, .2], [.17, -.3, 0, .85, .2, .35, -.3, 1.2], [.25, 0, -.1, .5, -.1, 0, .35, 0], [.34, .3, .15, .85, -.3, -.4, -.3, 1.3], [.43, .1, -.05, .48, .15, .1, .35, 0], [.53, -.3, .15, .8, .35, .4, -.3, 1.3], [.62, 0, 0, .46, -.1, 0, .3, .1], [.77, 0, -.02, .33, .1, 0, -.05, 1.6]], // a picotazos
  Monika: [[.05, 2.5, -.1, 1.1, -.6, .3, 0, 0], [.18, .3, 0, 1, .4, .2, 0, 0], [.3, -.2, .05, .92, -.45, -.2, 0, .3], [.42, .2, 0, .84, .42, .15, 0, .5], [.52, -.1, .03, .76, -.4, 0, 0, .7], [.62, -.05, 0, .68, .3, 0, 0, .8], [.76, 0, .02, .43, .13, 0, 0, 1.15]], // entra torciendo la cabeza a sacudidas
  Nikelu: [[.05, 2.3, -.4, 1.1, -.3, -.6, .2, 0], [.2, 0, 0, .8, .1, 0, .25, 0], [.33, 0, .1, .5, -.12, 0, .5, 0], [.44, -.1, .15, .8, .15, -.25, -.3, .8], [.55, .05, -.05, .46, -.2, .1, .5, .2], [.64, 0, .1, .6, .1, 0, -.25, 1], [.78, 0, .1, .235, -.08, 0, 0, 2.6]], // corre hacia ti y te da dos cabezazos
@@ -29,16 +29,35 @@ function momento(n, t, m = 1) { // dónde está la cara en el segundo t. m: 1 po
  q[1] += sin(t * 131) * .035 * T; q[2] += sin(t * 113 + 1) * .035 * T; q[4] += sin(t * 97) * .07 * T; q[5] += sin(t * 83 + 2) * .13 * T; q[3] *= 1 - .1 * lim((t - .78) / .4); // y sigue viniendo, muy despacio
  return { x: q[1] * m, y: q[2], alto: q[3], ladeo: q[4] * m, giro: q[5] * m, cabeceo: q[6], boca: q[7] };
 }
+/* la cabeza, el cuello, el pecho y los brazos van cada uno a lo suyo: sin esto el cuerpo entero se movía como un cartón.
+ En segundos del susto; [cabeceo, giro, ladeo] de cabeza y de pecho, y lo que se agitan los brazos */
+const salta = (t, d, s) => { const n = Math.floor(t / d), h = k => { const v = sin((k + s) * 127.1) * 43758.5453; return (v - Math.floor(v)) * 2 - 1 }, u = lim((t / d - n) * 2.6); return h(n - 1) + (h(n) - h(n - 1)) * (1 - (1 - u) ** 3) }; // de una postura a otra, de golpe, y se para
+const SUELTA = {
+ Nikolas: t => ({ c: [.16 * salta(t, .085, 3), .42 * salta(t, .11, 1), .34 * salta(t, .085, 7)], p: [0, .14 * salta(t, .17, 2), .08 * salta(t, .17, 5)], b: .3 * salta(t, .11, 9) }), // a tirones, como huesos mal atados
+ Claudenso: t => ({ c: [.07 * sin(t * 13 + 1), .1 * sin(t * 9), .14 * sin(t * 11)], p: [0, .02 * sin(t * 9 - 1), 0], b: 0 }), // el cuerpo, casi quieto: solo ladea la cabeza
+ Ethan: t => ({ c: [.07 * sin(t * 11), .13 * sin(t * 8 + .6), .12 * sin(t * 10 + 2)], p: [0, .02 * sin(t * 8 - .6), 0], b: 0 }), // cuelga firme: solo mueve la cabeza
+ Lenningo: t => ({ c: [.12 * salta(t, .09, 4), .3 * salta(t, .13, 6), .36 * salta(t, .1, 2)], p: [.1 * sin(t * 30), .08 * salta(t, .13, 8), 0], b: .34 * sin(t * 31) }), // como un pájaro: ladea la cabeza a golpes y bate los brazos
+ Nikelu: t => ({ c: [.16 * sin(t * 21), .3 * sin(t * 12 + 2), .18 * sin(t * 16)], p: [.1 * sin(t * 21 - 1), .15 * sin(t * 12 + 1), .07 * sin(t * 16 - 1)], b: .26 * sin(t * 18) }), // pesado: arrastra los hombros detrás de la cabeza
+};
+const QUIETO = { Claudenso: .3, Ethan: .25 }, CUELGA = { Ethan: PI }; // cuánto acompaña el cuerpo a los cabezazos; lo demás lo ladea el cuello. Los otros, enteros. CUELGA: quien está cabeza abajo
+function mueve(p, n, t, q) {
+ const f = SUELTA[n]; if (!f) return; const s = f(t), k = (.3 + .7 * lim((CLAVA - .04 - t) / .16)) * (calma ? .3 : 1), mas = (h, i, v) => { const a = p[h] ? [...p[h]] : [0, 0, 0]; a[i] = (a[i] || 0) + v; p[h] = a };
+ const ya = momento(n, t), antes = momento(n, t - .05), tira = Math.max(-.35, Math.min(.35, (antes.giro - ya.giro) * .5)), cae = Math.max(-.3, Math.min(.3, (antes.ladeo - ya.ladeo) * .35)); // y además llega tarde: el cuerpo gira y la cabeza lo sigue
+ if (QUIETO[n]) { const r = 1 - QUIETO[n]; for (const [i, v] of [[1, q.giro * r], [2, (q.ladeo - (CUELGA[n] || 0)) * r]]) { mas('cuello', i, v * .4); mas('craneo', i, v * .6) } }
+ for (let i = 0; i < 3; i++) { const extra = QUIETO[n] ? 0 : i === 1 ? tira : i === 2 ? cae : 0; mas('craneo', i, (s.c[i] * .62 + extra) * k); mas('cuello', i, s.c[i] * .38 * k); mas('torax', i, s.p[i] * k) }
+ mas('craneo', 0, -s.p[0] * k); for (const [h, v] of [['brazoI', 1], ['brazoD', -1], ['antebrazoI', -.7], ['antebrazoD', .7]]) if (p[h]) mas(h, 0, s.b * v * k + (s.abre && /^brazo/.test(h) ? s.abre * k : 0));
+ p.mandibula[0] = Math.max(0, Math.min((ABRE[n] || .65) + .04, p.mandibula[0] * (1 + .12 * sin(t * 47) * k)));
+}
 function postura(n, t, q) { // las garras del ataque, con la cara siempre de frente y la boca donde toque
  const p = { ...POSES[n].ataque(t * .35 + 2, 1) }, v = h => p[h]?.[0] || 0;
- p.craneo = [-(v('lumbar') + v('torax') + v('cuello')) + q.cabeceo, 0, 0]; p.mandibula = [Math.min(q.boca, ABRE[n] || .65), 0, 0]; if (p.gorra) p.gorra = [-.1, 0, 0]; return p;
+ p.craneo = [-(v('lumbar') + v('torax') + v('cuello')) + q.cabeceo, 0, 0]; p.mandibula = [Math.min(q.boca, ABRE[n] || .65), 0, 0]; if (p.gorra) p.gorra = [-.1, 0, 0]; mueve(p, n, t, q); return p;
 }
 
 let suma = null, tapa = null;
 function cara(f, t) { // el borrón: la media de varios instantes
  const n = f.a.nombre, L = O3D.lienzo, N = baja ? 2 : t > CLAVA ? 1 : 8, W = L.width, H = L.height; suma = suma || document.createElement('canvas'); if (suma.width !== W || suma.height !== H) { suma.width = W; suma.height = H }
  const x = suma.getContext('2d'); x.setTransform(1, 0, 0, 1, 0, 0); x.globalCompositeOperation = 'source-over'; x.clearRect(0, 0, W, H); x.globalCompositeOperation = 'lighter'; x.globalAlpha = 1 / N;
- for (let i = 0; i < N; i++) { const s = t - i / N * .036, q = momento(n, s, f.m); O3D.primerPlano(n, { ...q, t: s + 1, luz: deEl(f), humo: t > .84, pose: postura(n, s, q) }); x.drawImage(L, 0, 0) }
+ for (let i = 0; i < N; i++) { const s = t - i / N * .036, q = momento(n, s, f.m), c = QUIETO[n] || 1, del = CUELGA[n] || 0; O3D.primerPlano(n, { ...q, ladeo: del + (q.ladeo - del) * c, giro: q.giro * c, t: s + 1, luz: deEl(f), humo: t > .84, pose: postura(n, s, q) }); x.drawImage(L, 0, 0) }
  x.globalAlpha = 1; g.drawImage(suma, 0, 0, 640, 360);
 }
 /* Monika ya está dibujada con la boca abierta: se parte por lo negro, entre sus dientes y su lengua, y la mandíbula del dibujo baja entera. Medidas en píxeles de su dibujo (344 x 900) */
@@ -107,9 +126,9 @@ function suena(n) {
  if (!audio) return; const s = audio.createBufferSource(), v = audio.createGain(); s.buffer = chillido(n); v.gain.value = n === 'corte' ? .9 : .55; s.connect(v).connect(salida()); s.start(); suena.s = s;
 }
 
-function ensaya(p) { // para la ficha: el mismo susto, fuera de la noche
- const f = { a: { nombre: p.nombre, tipo: p.tipo, va: /^(Claudenso|Nikolas)$/.test(p.nombre) ? 'D' : 'I' }, t: DURA, dura: DURA, apagon: false, luz: 1 }, l = ladoDe(f.a); f.techo = l === 'T'; f.m = l === 'D' ? -1 : 1;
- if (O3D) { const d = { I: 0, D: 0 }, e = { t: 9, calor: 0, aire: false, trucos: null, golpe: 0, apagado: false, hora: 2, noche: 1, energia: 60, uso: 1, peligro: 0, panas: [], golpea: d, p: d, cerrada: {}, rota: {}, palanca: d, cambios: [], luz: {}, bateria: 100, encendida: !f.techo, sensor: false, bateriaSensor: 100, sacude: 0, mira: [0, 0], foco: [320, 180], oscuro: false, movimiento: false, plano: { x: 0, y: 1.32, z: .1, yaw: 0, alza: 0, f: .65 } }; O3D.dibuja(e); O3D.dibuja(e); f.antes = copia(O3D.lienzo); e.plano = plano(f); O3D.dibuja(e); O3D.dibuja(e); f.sala = copia(O3D.lienzo) }
+function ensaya(p, apagon = p.nombre === 'Lenningo') { // para la ficha: el mismo susto, fuera de la noche. Lenningo solo te coge sin corriente, así que el suyo es a oscuras
+ const f = { a: { nombre: p.nombre, tipo: p.tipo, va: /^(Claudenso|Nikolas)$/.test(p.nombre) ? 'D' : 'I' }, t: DURA, dura: DURA, apagon, luz: 1 }, l = ladoDe(f.a); f.techo = l === 'T'; f.m = l === 'D' ? -1 : 1;
+ if (O3D) { const d = { I: 0, D: 0 }, e = { t: 9, calor: 0, aire: false, trucos: null, golpe: 0, apagado: apagon, hora: 2, noche: 1, energia: apagon ? 0 : 60, uso: 1, peligro: 0, panas: [], golpea: d, p: d, cerrada: {}, rota: {}, palanca: d, cambios: [], luz: {}, bateria: 100, encendida: !f.techo && !apagon, sensor: false, bateriaSensor: 100, sacude: 0, mira: [0, 0], foco: [320, 180], oscuro: false, movimiento: false, plano: { x: 0, y: 1.32, z: .1, yaw: 0, alza: 0, f: .65 } }; O3D.dibuja(e); O3D.dibuja(e); f.antes = copia(O3D.lienzo); e.plano = plano(f); O3D.dibuja(e); O3D.dibuja(e); f.sala = copia(O3D.lienzo) }
  else f.sala = f.antes = copia(lista(FONDO.office) ? FONDO.office : $('c'));
  return f;
 }

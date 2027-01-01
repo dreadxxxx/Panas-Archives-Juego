@@ -59,7 +59,7 @@ receta('agarra_5_', 1, 1.6, (p, sr) => { p(pelea(sr, 1.4, curva([0, 108], [.2, 1
 receta('mete_5_', 1, .9, (p, sr) => { p(pelea(sr, .3, curva([0, 132], [1, 112]), env(.1, .4), 480, 1050), 0, .7); p(pelea(sr, .42, curva([0, 170], [.2, 226], [1, 110]), env(.04, .5)), .36, 1) });
 receta('aliento_5_', 2, 1.5, (p, sr, i) => { p(soplo_(sr, .5, u => 1300 + 500 * u, 1.1, u => sin(PI * u) ** 1.3), 0, .5); p(garganta(sr, .75, { f0: curva([0, 82 + 8 * i], [1, 64]), F: [[430, 90, 1], [1050, 150, .5], [2300, 260, .2]], aire: .9, ronco: .7, sucio: .4, hz: 29, e: env(.15, .6) }), .55, .85) });
 
-/* ---------- los guardias: Romeo, Noa, Chase y Alma ---------- */
+/* ---------- los guardias: Rufo, Noa, Chase y Alma ---------- */
 const GENTE = [{ f: 104, b: 1, r: .3 }, { f: 208, b: 1.17, r: .1 }, { f: 132, b: 1.03, r: .14 }, { f: 178, b: 1.12, r: .26 }];
 GENTE.forEach(({ f, b, r }, n) => {
  const boca = (a, e, c) => [[typeof a === 'function' ? u => a(u) * b : a * b, 95, 1], [typeof e === 'function' ? u => e(u) * b : e * b, 120, .7], [c * b, 200, .4], [3500 * b, 300, .2]], q = 'guardia_' + n + '_';

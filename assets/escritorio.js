@@ -76,9 +76,8 @@ function pintaDocs(sombra) {
 }
 const BOLIS = [[.95, .3, .24], [.42, .4, .4], [.6, .52, .4]], PLUMAS_ = [[.36, .29, .22], [1, .95, .85], [.42, .33, .26]];
 function posaCuchara() { // la pala, hundida en el café; el mango sale del líquido y descansa en el borde de la taza (en unidades de la mesa)
- const ux = Math.cos(LIQ.ang), uy = Math.sin(LIQ.ang), px = LIQ.x * .6, py = LIQ.y * .6, lado = py * ux - px * uy, w = ux < 0 ? Math.max(-.15, Math.min(.15, lado)) : lado, HUNDE = .35; // HUNDE: del centro de la pala a la superficie
- const cabe = Math.min(ux < 0 ? (.8 - Math.max(0, w * uy)) / -ux : 9, uy < 0 ? (1.36 + Math.min(0, w * ux)) / -uy : 9) - 1.32; // lo que cabe el mango antes de salirse de la pantalla por la izquierda o por abajo
- const a = Math.max(Math.min(px * ux + py * uy, cabe), HUNDE - Math.sqrt(Math.max(0, .152 - w * w))), borde = Math.sqrt(Math.max(.05, .442 - w * w)) - a; // que la pala no atraviese la loza de enfrente
+ const ux = Math.cos(LIQ.ang), uy = Math.sin(LIQ.ang), px = LIQ.x * .6, py = LIQ.y * .6, w = py * ux - px * uy, HUNDE = .35; // HUNDE: del centro de la pala a la superficie
+ const a = Math.max(px * ux + py * uy, HUNDE - Math.sqrt(Math.max(0, .152 - w * w))), borde = Math.sqrt(Math.max(.05, .442 - w * w)) - a; // que la pala no atraviese la loza de enfrente
  return { x: (a * ux - w * uy) * U, z: -(a * uy + w * ux) * U, sube: Math.atan2(.195, borde), hunde: HUNDE * U };
 }
 function pintaCosas(sombra) {

@@ -48,7 +48,7 @@ const cartel = (K, titulo, pie, i = 0) => una('cartel' + titulo + pie, () => K.t
  for (let k = 0; k < 900; k++) { x.fillStyle = r() < .5 ? '#1a100822' : '#fff0d018'; x.fillRect(r() * 390, r() * 510, 2, 2) }
 })));
 const placa = (K, texto, w, h, fondo = '#a8a28c', tinta = '#3a0604') => una('placa' + texto, () => K.textura(K.lz(w, h, x => {
- x.drawImage(MATERIALES.acero(fondo, 1.1, texto.length % 3 + 5), 0, 0, w * 1.4, h * 2.4, 0, 0, w, h); x.fillStyle = tinta; x.textAlign = 'center'; x.textBaseline = 'middle'; x.font = `bold ${h * .56 | 0}px ${MAQUINA}`; x.fillText(texto, w / 2, h * .55);
+ x.drawImage(MATERIALES.acero(fondo, 1.1, texto.length % 3 + 5), 0, 0, w * 1.4, h * 2.4, 0, 0, w, h); x.fillStyle = tinta; x.textAlign = 'center'; x.textBaseline = 'middle'; x.font = `bold ${h * .56 | 0}px ${MAQUINA}`; const sobra = (w - 36) / x.measureText(texto).width; if (sobra < 1) x.font = `bold ${h * .56 * sobra | 0}px ${MAQUINA}`; x.fillText(texto, w / 2, h * .55); // un nombre largo se encoge para caber
  x.strokeStyle = tinta + '99'; x.lineWidth = 3; x.strokeRect(7, 7, w - 14, h - 14);
  const r = K.dado(texto); x.globalCompositeOperation = 'source-atop'; for (let i = 0; i < 40; i++) { x.fillStyle = '#3a1c0c55'; x.beginPath(); x.arc(r() * w, r() * h, 1 + r() * r() * 9, 0, 7); x.fill() }
 })));
@@ -272,9 +272,9 @@ const pasillo = oeste => K0 => { const K = Object.create(K0, { id0: { value: oes
   silla(K, m * 2, 2.1, m * -.7); cascotes(K, [[230, 510, .3, 1], [1090, 610, .28, 2], [350, 445, .3, 3], [880, 450, .25]].map(([px, ...q]) => [oeste ? px : 1280 - px, ...q]));
   prop('sa_lampara', M(T(0, 3.5, -3.6), RZ(Math.sin(t * .8 + 1) * .05)), sombra ? undefined : { emite: .1 });
  },
- cuarto(plano) {
+ cuarto(plano, dentro) {
   const c = cartel(K, 'PANAS', 'PASILLO'); plano(c, -1.75, 1.7, -5.988, .5, .66, -.09); plano(c, 1.75, 1.7, -5.988, .5, .66, .09);
-  plano(placa(K, oeste ? 'PUERTA OESTE' : 'PUERTA ESTE', 512, 130), 0, 2.6, -5.8, 1.15, .29, .01);
+  plano(placa(K, dentro ? 'OFICINA' : oeste ? 'PUERTA OESTE' : 'PUERTA ESTE', 512, 130), 0, 2.6, -5.8, 1.15, .29, .01);
   K.pinta(K.caja(.09, .11, .09, 0), K.TX.blanco, K.T(0, 2.78, -3.6), { tono: [1, .85, .65], emite: 4 });
  }
 }) };
@@ -301,12 +301,21 @@ function cementerio(K) {
  const LUNA = textura(lz(256, 256, x => { const r = dado('luna'); x.beginPath(); x.arc(128, 128, 125, 0, 7); x.clip(); x.fillStyle = '#e4e4d8'; x.fillRect(0, 0, 256, 256); for (let i = 0; i < 46; i++) mancha(x, r() * 256, r() * 256, 8 + r() * r() * 60, i % 3 ? '#8a8c8855' : '#ffffff44'); const d = x.createRadialGradient(110, 110, 60, 128, 128, 130); d.addColorStop(0, '#0000'); d.addColorStop(1, '#1a203088'); x.fillStyle = d; x.fillRect(0, 0, 256, 256) }));
  const RIP = textura(lz(256, 160, x => { x.fillStyle = '#0b0a08'; x.textAlign = 'center'; x.font = `bold 74px ${MAQUINA}`; x.fillText('R.I.P', 128, 74); x.font = `30px ${MAQUINA}`; x.fillText('12 AM', 128, 124); x.fillRect(70, 138, 116, 4) }));
  const r = dado('matas'), MATAS = Array.from({ length: 54 }, () => { let x, z; do { x = (r() - .5) * 12; z = -3.4 + r() * 8 } while (Math.abs(x) < 2.9 && z > .5); return [x, z, r() * 6.3, .6 + r() * .9] });
- const VERJAS = Array.from({ length: 6 }, (_, i) => [-6.25 + i * 2.5, -3.6, 0]), ALREDEDOR = [...[-1, 1].flatMap(s => [0, 1, 3].map(i => [s * 7.5, -2.35 + i * 2.5, PI / 2])), ...VERJAS.map(([x]) => [x, 6.2, 0])];
+ const VERJAS = Array.from({ length: 6 }, (_, i) => [-6.25 + i * 2.5, -3.6, 0]), ALREDEDOR = [...[-1, 1].flatMap(s => [0, 1, 3].map(i => [s * 7.5, -2.35 + i * 2.5, PI / 2])), ...[0, 1, 2].map(i => [-7.5 + 8.2 / 3 * (i + .5), 6.2, 0, 8.2 / 7.5]), ...[0, 1].map(i => [2.9 + 2.3 * (i + .5), 6.2, 0, .92])]; // por delante, la verja muere a los dos lados del panteón (x de 0,7 a 2,9)
+ /* el panteón: la rejilla del conducto hace de entrada. [x, y, z, ancho, alto, fondo] */
+ const PANTEON = [[1.145, .8, 6.5, .47, 1.6, .6], [2.455, .8, 6.5, .47, 1.6, .6], [1.8, 1.225, 6.5, .84, .75, .6], ...[.86, 2.74].flatMap(x => [[x, .8, 6.3, .26, 1.36, .36], [x, .07, 6.28, .36, .14, .46], [x, 1.53, 6.28, .36, .12, .46]]), [1.8, 1.67, 6.42, 2.36, .16, .8]];
+ const SILLAR = textura(lz(512 * q | 0, 512 * q | 0, x => { x.scale(q, q); const r = dado('panteon'); x.drawImage(horma(263, '#6e5f49'), 0, 0, 512, 512); x.globalCompositeOperation = 'multiply'; x.fillStyle = '#9a9ca0'; x.fillRect(0, 0, 512, 512); x.globalCompositeOperation = 'source-over';
+  for (let j = 0; j < 4; j++) { const y = j * 128, d = j % 2 * 128; x.fillStyle = '#0b0c0ccc'; x.fillRect(0, y, 512, 5); x.fillStyle = '#a8aca433'; x.fillRect(0, y + 5, 512, 2); for (const u of [d, d + 256]) { x.fillStyle = '#0b0c0ccc'; x.fillRect(u, y, 5, 128) } }
+  for (let i = 0; i < 46; i++) mancha(x, r() * 512, r() * 512, 12 + r() * 60, ['#1a2412aa', '#0c0e0a99', '#39452a77'][i % 3]); // musgo y humedad
+  for (let i = 0; i < 26; i++) { const u = r() * 512, v = r() * 300, l = 60 + r() * 200, d = x.createLinearGradient(0, v, 0, v + l); d.addColorStop(0, '#0a0b08aa'); d.addColorStop(1, '#0a0b0800'); x.fillStyle = d; x.fillRect(u, v, 2 + r() * 7, l) } }));
+ const EPITAFIO = textura(lz(512, 160, x => { x.textAlign = 'center'; for (const [c, d] of [['#8d938b', 0]]) { x.fillStyle = x.strokeStyle = c; x.font = `bold 62px ${MAQUINA}`; x.fillText('DESCANSEN', 256 + d, 66 + d); x.font = `bold 46px ${MAQUINA}`; x.fillText('EN PAZ', 256 + d, 122 + d); x.lineWidth = 4; x.beginPath(); x.moveTo(90 + d, 144 + d); x.lineTo(422 + d, 144 + d); x.stroke() } }));
+ const FRONTON = (() => { const a = 1.18, h = .5, d = .4, l = Math.hypot(a, h), v = [], ix = [], cara = (ps, n) => { const b = v.length / 8; for (const [x, y, z] of ps) v.push(x, y, z, ...n, n[2] ? x / 1.6 : z / 1.6, y / 1.6); for (let i = 2; i < ps.length; i++) ix.push(b, b + i - 1, b + i) }; // el tejadillo a dos aguas
+  cara([[-a, 0, d], [a, 0, d], [0, h, d]], [0, 0, 1]); cara([[a, 0, -d], [-a, 0, -d], [0, h, -d]], [0, 0, -1]); cara([[a, 0, d], [a, 0, -d], [0, h, -d], [0, h, d]], [h / l, a / l, 0]); cara([[-a, 0, -d], [-a, 0, d], [0, h, d], [0, h, -d]], [-h / l, a / l, 0]); return malla(v, ix) })();
  const BOVEDA = (() => { const v = [], ix = []; for (let i = 0; i <= 48; i++) for (const y of [-2, 16]) { const a = i / 48 * 2 * PI; v.push(Math.sin(a) * 17, y, -Math.cos(a) * 17, -Math.sin(a), 0, Math.cos(a), 1 - Math.abs(i / 24 - 1), y < 0 ? 1 : 0) } for (let i = 0; i < 96; i += 2) ix.push(i, i + 1, i + 2, i + 2, i + 1, i + 3); return malla(v, ix) })(); // cielo redondo, sin esquinas
  const LEJOS = textura(lz(4, 4, x => { x.fillStyle = '#25211b'; x.fillRect(0, 0, 4, 4) }));
  const LETRAS = [[.55, .85], [.62, 1.05], [.5, .9]];
  return {
-  materiales: [[TIERRA, [[.03, 5, 0, 0], .05]], [RIP, [[.05, 6, 0, 0], 0]], [CIELO, [[0, 1, 0, 0], 0]], [LEJOS, [[0, 1, 0, 0], 0]]], nitidas: [TIERRA],
+  materiales: [[TIERRA, [[.03, 5, 0, 0], .05]], [RIP, [[.05, 6, 0, 0], 0]], [SILLAR, [[.04, 5, 0, 0], .05]], [EPITAFIO, [[.05, 6, 0, 0], 0]], [CIELO, [[0, 1, 0, 0], 0]], [LEJOS, [[0, 1, 0, 0], 0]]], nitidas: [TIERRA],
   foco: { de: [3.4, 8.2, -9], a: [0, 0, .6], abre: 34, cerca: 3, lejos: 26 },
   niebla: [.012, .018, .029, .024], aire: [.0035, 2.6, 1], alto: 5, relleno: .5, get cine() { return K.dentro === false ? {} : { expo: .62, sombras: [.72, .9, 1.2], luces: [.94, 1, 1.1], sat: .7 } },
   bruma: { ancho: 7, chata: .42, color: [.12, .15, .2], puffs: Array.from({ length: 16 }, (_, i) => [i * 2.9, .28 + (i % 3) * .1, -3.2 + (i * .61 % 1) * 6.2, 1.5 + (i * .29 % 1), .15, (i % 2 ? 1 : .6) * .11]) },
@@ -324,7 +333,10 @@ function cementerio(K) {
    pinta(caja(1.25, 1.25, .001, 0), LUNA, M(T(1.62, 2.75, -8.4), RX(-.2)), { emite: 1.7, corte: .5 });
    for (const [x, z, n, s, g, tuerce] of TUMBAS) { const [w, h] = LETRAS[n - 1]; if (n !== 3 && K.baja && !K.ojo) pinta(caja(w * .82, w * .5, .014, 0), RIP, M(T(x, -.02, z), RY(tuerce), RZ(g), RX(-Math.abs(g) * .5), S3(s, s, s), T(0, h * .58, .08)), { corte: .5 }) }
    if (dentro) for (const s of [-1, 1]) for (const z of [1.7, 3.6]) prop('sa_columna_baja', M(T(s * 7.5, -.02, z), RY(z)), PIEDRA); // los pilares de cada puerta
-   if (dentro) for (const [x, z, a] of ALREDEDOR) prop('sa_verja', M(T(x, 0, z), RY(a)), HIERRO);
+   if (dentro) for (const [x, z, a, s = 1] of ALREDEDOR) prop('sa_verja', M(T(x, 0, z), RY(a), S3(s, 1, 1)), HIERRO);
+   if (dentro) { const t = { tono: [.62, .66, .7] }; for (const [x, y, z, w, h, d] of PANTEON) pinta(caja(w, h, d, 1.6), SILLAR, T(x, y, z), t); pinta(FRONTON, SILLAR, T(1.8, 1.75, 6.42), t);
+    pinta(caja(.92, .29, .03, 0), EPITAFIO, M(T(1.8, 1.25, 6.212), RY(PI)), { corte: .4, tono: [.42, .44, .44] });
+    for (const [x, a, s] of [[.62, .4, 1.3], [1.16, 2, .9], [2.5, 4, 1], [2.98, 1, 1.4]]) prop('sa_hierba', M(T(x, 0, 6.02), RY(a), S3(s, s, s)), { tono: [.62, .66, .5] }) }
   }
  };
 }

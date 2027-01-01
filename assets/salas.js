@@ -10,7 +10,7 @@ Promise.race([Promise.all([`700 40px Kalam`, `400 40px Kalam`, `40px 'Special El
 /* pinceles y formas que comparten todas las salas */
 function taller(K) {
  const { M, T, RY, RZ, caja, malla, textura, lz, dado, pinta, TX } = K;
- const ALTO = 3.78, HORMAS = {}, horma = (semilla, base) => HORMAS[semilla + base] || (HORMAS[semilla + base] = MATERIALES.hormigon(semilla, base));
+ const ALTO = 3.78, HORMAS = {}, horma = (semilla, base) => { const k = semilla + base; if (HORMAS[k]) return HORMAS[k]; if (MOVIL) for (const v of Object.keys(HORMAS).filter(v => !/^(17|263)#/.test(v)).slice(0, -3)) delete HORMAS[v]; /* cada uno ocupa 4 MB: en el móvil solo se guardan los últimos */ return HORMAS[k] = MATERIALES.hormigon(semilla, base) };
  const mancha = (x, px, py, r, c) => { const d = x.createRadialGradient(px, py, 0, px, py, r); d.addColorStop(0, c); d.addColorStop(1, c.slice(0, 7) + '00'); x.fillStyle = d; x.fillRect(px - r, py - r, r * 2, r * 2) };
  const charco = (x, r, px, py, rx, ry, color, borde) => { // un charco de verdad: lóbulos que se han ido juntando, hondo y casi negro en medio, fino y rojizo en la orilla, con su cerco seco
   const tinta = color === '#070607' || color === '#060506' || color === '#0a0a0c', f1 = r() * 6, f2 = r() * 6, forma = k => { x.beginPath(); for (let i = 0; i <= 72; i++) { const a = i / 72 * 6.283, q = k * (1 + .17 * Math.sin(a * 2 + f1) + .12 * Math.sin(a * 3 + f2) + .07 * Math.sin(a * 6 + f1 * 2) + .035 * Math.sin(a * 13 + f2)); x.lineTo(px + Math.cos(a) * rx * q, py + Math.sin(a) * ry * q) } x.closePath() };

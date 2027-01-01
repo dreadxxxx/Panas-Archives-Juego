@@ -41,7 +41,7 @@ const estilo = document.createElement('style'); estilo.textContent = `
 #palo s{left:50%;top:50%;width:calc(34*var(--u));height:calc(34*var(--u));margin:calc(-17*var(--u));background:#9affc02e;border:1px solid #9affc066}
 #tacto .lista{position:absolute;right:calc(44*var(--u) + env(safe-area-inset-right,0px));top:50%;translate:0 -50%;display:grid;gap:6px}
 #tacto .lista button{margin:0;min-height:44px;min-width:190px;padding:6px 14px;text-align:left;font:18px 'VT323',Consolas,monospace;color:#c9ffd9;background:#04140bf0;border:1px solid #2f9a56;border-image:none;clip-path:none;text-shadow:none}`;
-estilo.textContent += '\n#consejo{top:20vh!important;bottom:auto!important}'; // arriba: abajo están los minijuegos y los pulgares
+estilo.textContent += '\n#consejo{top:28vh!important;bottom:auto!important}'; // arriba: abajo están los minijuegos y los pulgares
 document.head.append(estilo);
 const palo = document.createElement('div'); palo.id = 'palo'; palo.className = 'quieto'; const pomo = document.createElement('s'); palo.append(pomo); capa.append(palo);
 
@@ -61,9 +61,9 @@ enX('A', '20vw', 132); enX('D', '80vw', 132); ['n1', 'n2', 'n3', 'n4'].forEach((
 /* ---------- los dedos ---------- */
 const deQuien = new Map(), RADIO = () => 40 * innerHeight / 360; let pal = null;
 const suelta_ = () => { for (const k of [...bajas]) sube_(k); deQuien.clear(); pal = null; for (const b of Object.values(B)) b.e.classList.remove('ya'); palo.className = 'quieto'; pomo.style.translate = ''; ponPalo() };
-const ponPalo = () => { palo.style.left = pal ? pal.x + 'px' : 'calc(74*var(--u) + env(safe-area-inset-left,0px))'; palo.style.top = pal ? pal.y + 'px' : 'calc(100% - 160*var(--u))' };
+const ponPalo = () => { palo.style.left = pal ? pal.x + 'px' : 'calc(74*var(--u) + env(safe-area-inset-left,0px))'; palo.style.top = pal ? pal.y + 'px' : 'calc(100% - 176*var(--u))' };
 const guarda_ = () => PASEO.yo && !ANTENA.mio;
-const hueco = (x, y) => { if (!guarda_()) return -1; const u = innerHeight / 360, X = (x - innerWidth / 2) / u + 320, Y = y / u; if (Y < 298 || Y > 342) return -1; const i = Math.floor((X - 58) / 42.4); return i >= 0 && i < 4 ? i : -1 }; // los cuatro de la mochila: tocar elige, otra vez lo usa, y mantener lo suelta
+const hueco = (x, y) => { if (!guarda_()) return -1; const u = innerHeight / 360, X = ((x - innerWidth / 2) / u + 320 + BANDA * .3) / 1.18, Y = 360 - (360 - y / u) / 1.18; /* deshace lo que agranda MOCHILA */ if (Y < 298 || Y > 342) return -1; const i = Math.floor((X - 58) / 42.4); return i >= 0 && i < 4 ? i : -1 }; // los cuatro de la mochila: tocar elige, otra vez lo usa, y mantener lo suelta
 function mueve(dx, dy) { const l = Math.hypot(dx, dy), R = RADIO(), f = l > R ? R / l : 1; pomo.style.translate = dx * f + 'px ' + dy * f + 'px'; const an = l > R * .24, c = dx / (l || 1), s = dy / (l || 1), pide = { w: an && s < -.38, s: an && s > .38, a: an && c < -.38, d: an && c > .38, shift: l > R * 1.12 };
  for (const k in pide) pide[k] ? baja_(k) : sube_(k); palo.classList.toggle('corre', pide.shift) }
 capa.addEventListener('pointerdown', e => {

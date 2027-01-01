@@ -16,7 +16,7 @@ html{scroll-padding-top:env(safe-area-inset-top,0px)}
 *{box-sizing:inherit}
 body{margin:0;background:var(--bg);color:var(--ink);font-family:var(--hud);letter-spacing:.04em}
 #stage{position:fixed;inset:0;background:#000}
-.ios,.ios body{overflow:hidden;overscroll-behavior:none;touch-action:manipulation;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-webkit-text-size-adjust:100%}.ios input,.ios textarea{-webkit-user-select:text;user-select:text}
+.ios,.ios body{overflow:hidden;overscroll-behavior:none;touch-action:manipulation;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-webkit-text-size-adjust:100%}*{-webkit-tap-highlight-color:transparent} /* sin esto, Android tiñe de azul todo el lienzo en cada toque */.ios input,.ios textarea{-webkit-user-select:text;user-select:text}
 #gira{display:none;position:fixed;inset:0;z-index:99;background:#050403;color:#d9c7a0;flex-direction:column;align-items:center;justify-content:center;gap:28px;text-align:center;font:22px/1.35 var(--hud,monospace);padding:24px}
 #gira i{width:58px;height:104px;border:4px solid #d9c7a0;border-radius:11px;animation:gira 2.4s ease-in-out infinite}
 @keyframes gira{0%,20%{transform:none}60%,100%{transform:rotate(-90deg)}}
@@ -132,6 +132,8 @@ input:focus-visible{outline:2px solid var(--amber);outline-offset:3px}
 #sis button:enabled:hover::before{background:currentColor;box-shadow:none}
 #sis button::after{inset:0}
 @media (max-width:900px){#sis button{gap:6px;padding:2px 6px;letter-spacing:0;white-space:nowrap}#sis button::before{width:17px;height:17px}}
+#sis.hueco{margin-bottom:49px}.movil #sis.hueco{margin-bottom:38px} /* el sitio de «Poner música»: sale debajo de «Poner audio» sin mover los demás botones */
+.movil #sis{width:138px;gap:5px;padding:2px;border-width:5px;bottom:54px;border-image-width:5px}.movil #sis button{min-height:33px;padding:1px 6px;gap:6px;font-size:15px;letter-spacing:0;white-space:nowrap}.movil #sis button::before{width:14px;height:14px}
 #sis button:enabled:hover{background-color:#0f2f1b;color:#d9ffe4;animation:none}
 #sis button.on:enabled,#sis #yeat.on{background:#a9e6b8;color:#04140a;text-shadow:none;animation:activo 1s steps(2) infinite}
 #sis button:disabled{filter:none;color:#74a082;border-style:dashed}
@@ -196,7 +198,11 @@ small{display:block;margin-top:8px;opacity:.7;font-size:1rem}
 .foto i.oculta{display:grid;place-items:center;font:4cqw/1 'Special Elite',monospace;font-style:normal;color:#d8c48a;filter:none}
 .foto b{position:absolute;left:0;right:0;bottom:6%;font:700 1.55cqw/1 'Caveat',cursive;text-align:center}
 #pers{left:2.6%;top:30%;width:12.6cqw;aspect-ratio:495/630;background-image:var(--folio);--r:-5deg}
-#mesa #secreta{left:12%;top:11.5%;width:7.2cqw;--r:4deg}
+#mesa #secreta{left:9.6%;top:11.5%;width:7.2cqw;--r:4deg}
+/* el multijugador, en su propia carpeta: arriba a la izquierda, lejos de las noches */
+#mesa #multi{left:18.2%;top:3.2%;width:11cqw;--r:-3deg;overflow:visible;cursor:pointer}
+#mesa #multi strong{left:3%;right:3%;top:22%;font-size:1.15cqw}
+#mesa #multi em{top:47%;font-size:1.15cqw;max-height:none}
 #mesa #secreta strong{top:32%;font-size:1.15cqw}
 #como{left:84.5%;top:8%;width:9.4cqw;aspect-ratio:1;background-image:var(--postit);--r:4deg}
 #mesa #pers,#mesa #como,#mesa #opciones{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:.7cqw;text-align:center;font-size:1.3cqw;line-height:1.25}
@@ -222,7 +228,7 @@ small{display:block;margin-top:8px;opacity:.7;font-size:1rem}
 .papel .video canvas{display:block;width:100%;height:auto;background:#0a0605;cursor:pointer}
 #mesa .papel #vplay{position:absolute;inset:0;margin:auto;width:max-content;height:max-content;padding:.6em 1.1em;color:#e9dfc8!important;-webkit-text-fill-color:#e9dfc8!important;background:#4a120c;border:1px solid #b98f6a;border-radius:.4em;rotate:0deg;mix-blend-mode:normal!important;opacity:1!important}#mesa .papel #vplay:hover{background:#7a1c12}
 #mesa .papel #vplay[hidden]{display:none}
-#niveles .velado{opacity:.6}#niveles .velado small{white-space:nowrap}#niveles .velado input{cursor:not-allowed}
+#niveles .velado{opacity:.6}#niveles .velado small{white-space:nowrap;font-size:.92em}#niveles .velado input{cursor:not-allowed}
 .papel:has(.modelo){width:62cqw}
 .papel .pegada i{display:block;aspect-ratio:1;background:#100b08 center/cover;filter:sepia(.55) contrast(1.15)}
 #mesa .papel button,.nota button{position:static;display:inline-block;margin:1.2cqw 1.2cqw 0 0;padding:.5cqw 1.6cqw;background:none;border:.25cqw double #8a1410;color:#8a1410;font:1.6cqw 'Special Elite',monospace;text-transform:uppercase;rotate:-2deg;cursor:pointer;translate:none;animation:none;filter:none;text-shadow:none}
@@ -326,6 +332,24 @@ small{display:block;margin-top:8px;opacity:.7;font-size:1rem}
 #libro .pegada{font-size:1.3em;width:9.5cqw}
 #mesa #libro button{font-size:1.1em}
 #carp-tapa strong{white-space:nowrap}
+/* en el móvil: hojas más grandes, que ocupan también los lados, y letra limpia que se lea */
+.movil .maquina,.movil .mano,.movil #libro .maquina,.movil #libro .mano{filter:none}
+.movil #mesa .carpeta:not(#secreta):not(#multi){width:14.2cqw;top:29%}
+.movil #mesa .carpeta b{font-size:1.9cqw}.movil #mesa .carpeta strong{font-size:2.5cqw}.movil #mesa .carpeta em{font-size:1.85cqw;line-height:1.1;max-height:3.4em;left:5%;right:5%;top:42%}
+.movil #mesa .carpeta .sello{font-size:1.75cqw;top:66%}.movil #mesa .carpeta:disabled .sello{font-size:1.75cqw;top:78%}.movil #mesa .carpeta .hojas{font-size:1.8cqw}.movil #mesa .carpeta .hojas.cifra{font-size:2.8cqw}
+.movil #mesa #multi{left:6.5%;top:1%;width:12.6cqw;height:15.6cqw;aspect-ratio:auto}.movil #mesa #multi strong{font-size:2cqw;left:3%;right:3%;top:17%;padding:.4cqw 0}.movil #mesa #multi em{top:43%;font-size:1.85cqw}
+.movil #mesa #secreta{left:20.4%;top:3%;width:9cqw}.movil #mesa #secreta strong{font-size:1.6cqw}
+.movil #mesa #pers{left:-10.5%;top:25%;width:16.6cqw}
+.movil #mesa #como{left:84%;top:1%;width:13.4cqw}
+.movil #mesa #mas{left:85%;top:26.5%;width:23cqw;height:7.6cqw;font-weight:400}
+.movil #mesa #opciones{left:84%;top:40.5%;width:25cqw;height:24.5cqw;aspect-ratio:auto;padding:1cqw 1.4cqw}.movil #opciones input[type=range]{max-width:20cqw}
+.movil #mesa #borrar{right:-9%;width:16cqw;height:4.2cqw;font-size:1.7cqw}
+.movil #mesa .foto{width:10.4cqw;top:65%}.movil #mesa .foto b{font-size:2.15cqw;bottom:5%;font-family:'Kalam','Segoe Print',cursive;font-size:1.75cqw}
+.movil .papel,.movil #papel{width:100cqw;font-size:2.4cqw;line-height:1.4;padding:2.4cqw 3.4cqw;max-height:96cqh}.movil .papel h3{font-size:3cqw}
+.movil #mesa #niveles label{font-size:2.2cqw;margin-bottom:.5cqw}.movil #mesa #niveles span{min-width:17cqw}.movil #mesa #niveles input[type=range]{width:30cqw}.movil #mesa #custom button{font-size:2cqw}
+.movil #libro{width:112cqw;height:54cqw}.movil #mesa #libro{font-size:2.4cqw}.movil #libro .pegada{width:11cqw}.movil #mesa #libro button{font-size:1em}
+.movil #map button{font-size:max(10px,3.35cqw);letter-spacing:-.02em}.movil #map p{font-size:max(9px,2.8cqw)}.movil #map .aviso{font-size:max(9px,2.6cqw)}
+.movil #sala{width:calc(100vw - 2*env(safe-area-inset-left,0px));height:100vh;height:100dvh;aspect-ratio:auto}
 /* tinta: el texto real queda invisible y encima va su dibujo en tinta */
 canvas.tinta{position:absolute;left:0;top:0;pointer-events:none;mix-blend-mode:multiply}
 .entintado,.entintado *:not(button):not(button *),#mesa button.doc.entintado *{color:transparent!important;-webkit-text-fill-color:transparent!important;text-shadow:none!important}
@@ -382,12 +406,11 @@ canvas.tinta{position:absolute;left:0;top:0;pointer-events:none;mix-blend-mode:m
 #nota-l button{flex:none;pointer-events:auto;font:clamp(11px,1.1vw,14px) 'Special Elite',monospace;color:#8a1a10;background:none;border:2px solid #8a1a10;border-image:none;clip-path:none;text-shadow:none;padding:5px 9px;cursor:pointer}
 #nota-l button::before,#nota-l button::after{display:none}
 @media (max-aspect-ratio:1/1){#nota-l{top:58px;width:94vw}}
-#mas{left:84.3%;top:28.5%;width:11.2cqw;aspect-ratio:495/630;background-image:var(--folio);--r:-3deg;--luz:1.7;font:700 1.2cqw 'Special Elite',monospace;color:#160c04}
+#adios{position:fixed;inset:0;z-index:90;display:grid;place-content:center;gap:14px;margin:0;padding:20px;background:#050302;color:#d8c9a0;border:0;border-image:none;clip-path:none;font:22px/1.3 'Special Elite',monospace;letter-spacing:0;text-transform:none;text-align:center;cursor:pointer}#adios small{font-size:15px;opacity:.7}#adios::before,#adios::after{display:none}
+#mesa #opciones{top:45.5%;height:25cqw;aspect-ratio:auto;padding:1cqw 1.1cqw}#calma-estado{white-space:nowrap}#opciones .fila{display:flex;flex-direction:row!important;align-items:center;justify-content:center;gap:.7cqw}#opciones .fila input[type=checkbox]{width:2.7cqw;height:2.7cqw;margin:0}
+#mas{left:83%;top:30%;width:13cqw;height:7.4cqw;background-image:var(--folio);--r:-3deg;--luz:1.7;font:700 1.2cqw 'Special Elite',monospace;color:#160c04}
 #mesa #mas{display:flex;flex-direction:column;align-items:center;justify-content:safe center;gap:.6cqw;text-align:center;padding:1cqw;overflow:hidden}
-#mas u{color:#7a0e08;font-size:1.3em}
-#mas label{display:flex;flex-direction:column;align-items:center;gap:.2cqw}
-#mas input[type=checkbox]{width:2.8cqw;height:2.8cqw}
-#mesa #mas button{font:1em 'Special Elite',monospace;color:#7c0e0a;background:none;border:.2cqw double #8a1410;padding:.3cqw .5cqw;cursor:pointer;line-height:1.15;animation:none}
+#mesa #mas button{font:1.15em 'Special Elite',monospace;color:#7c0e0a;background:none;border:.2cqw double #8a1410;padding:.3cqw .5cqw;cursor:pointer;line-height:1.15;animation:none}
 #mesa button#borrar:is(:hover,:focus-visible){transform-origin:100% 100%;translate:0;scale:1.05}.tres #mesa button#borrar{transform-origin:50% 50%}
 #mesa #borrar{left:auto;right:.5cqw;bottom:.35cqw;width:10.8cqw;height:3.3cqw;padding:.3cqw .9cqw;background-image:var(--apaisado);--r:-1.5deg;--luz:1.5;font:700 1cqw/1.05 'Special Elite',monospace;color:#7c0e0a} /* en su propio papel, lejos de lo demás, para no pulsarlo sin querer */
 .ajustes-pausa{display:flex;flex-direction:column;gap:6px;align-items:center;width:min(360px,80vw);margin:10px auto;padding:16px 22px;box-sizing:border-box;font:700 1.05rem 'Special Elite',monospace;color:#1c120a;background:radial-gradient(ellipse at 90% 8%,#6a3a1055,#0000 40%),radial-gradient(ellipse at 5% 95%,#4a200855,#0000 40%),#c9b88c;box-shadow:0 6px 16px #000c,inset 0 0 26px #5a3a1088;rotate:-.7deg;clip-path:polygon(0 2%,14% 0,38% 1.500%,66% 0,100% 2%,99% 34%,100% 70%,98.500% 100%,70% 98.500%,41% 100%,16% 98.500%,1% 100%,0 63%,1% 30%)} /* una hoja, como las de la mesa */
@@ -419,8 +442,13 @@ canvas.tinta{position:absolute;left:0;top:0;pointer-events:none;mix-blend-mode:m
 #red .nota{margin:auto;max-width:520px;text-align:center}
 #red select,#red input{font:inherit;background:#efe6c8;color:#160c04;border:1px solid #5a4020;padding:4px}
 #red input{text-transform:uppercase;text-align:center}
-#red button{margin:6px}
+#red button{margin:6px}#red .nota button{margin:6px auto}
 #red h4{margin:14px 0 4px}
+.movil #red{padding:8px}.movil #red .largo{display:none} /* en el móvil todo cabe sin bajar: las reglas enteras están en «Cómo se juega», dentro de la sala */
+.movil #red .nota{width:min(96%,720px);max-width:none;box-sizing:border-box;padding:14px 22px 12px;display:grid;grid-template-columns:1.15fr 1fr;gap:0 20px;align-items:start}
+.movil #red #red-poder{display:none}.movil #red .nota button{display:inline-block;width:auto;font-size:14px;padding:5px 9px;white-space:nowrap}.movil #red input,.movil #red select{padding:3px;font-size:16px}.movil #red #red-quien{width:118px}.movil #red .nota>div{font-size:15px}
+.movil #red .nota>h3,.movil #red .nota>#red-estado,.movil #red .nota>#ant-estado,.movil #red .nota>#red-salir{grid-column:1/-1;margin:2px 0}.movil #red .nota>#red-salir{justify-self:center}
+.movil #red h4{margin:2px 0}.movil #red p{margin:4px 0;line-height:1.3}.movil #red button{margin:3px}.movil #red p:empty{display:none}
 /* sala de espera: letreros de fósforo sobre la escena, como el mapa y la mochila */
 #sala{position:fixed;inset:0;margin:auto;width:min(100vw,177.78vh);aspect-ratio:16/9;z-index:4;container-type:size;color:#a9e6b8;font-family:var(--hud);font-size:1.75cqw;line-height:1.1;letter-spacing:.02em;pointer-events:none}
 #sala button{pointer-events:auto;font:inherit;text-transform:none;letter-spacing:inherit;color:#a9e6b8;background:#06140be8;border:1px solid #3f7a52;border-image:none;padding:.5cqw 1.2cqw;cursor:pointer}
@@ -472,10 +500,16 @@ canvas.tinta{position:absolute;left:0;top:0;pointer-events:none;mix-blend-mode:m
 <div id="noches"></div><div id="fotos"></div><div id="pistas"></div>
 <button class="doc" id="pers"><u>TURNO ESPECIAL</u><span>Noche<br>personalizada</span><small>elige quién viene y con cuántas ganas</small></button>
 <button class="doc carpeta" id="secreta" aria-label="Noche secreta" hidden><strong>SECRETA</strong></button>
+<button class="doc carpeta" id="multi" aria-label="Multijugador"><strong>MULTIJUGADOR</strong><em>con amigos o contra el ordenador</em></button>
 <button class="doc" id="como"><u>¡LEE ESTO!</u><span>Cómo jugar</span><small>— el anterior guardia</small></button>
-<div class="doc" id="opciones"><u>AJUSTES</u><label>Volumen<input id="vol" type="range" min="0" max="100" value="80"></label><label>Menos destellos<span class="interruptor"><i id="calma-no">NO</i><input id="calma" type="checkbox"><i id="calma-si">SÍ</i></span><b id="calma-estado"></b></label></div>
-<div class="doc" id="mas"><u>MÁS</u><label>Calidad baja<input id="baja" type="checkbox"></label><button id="multi">Multijugador</button><button id="cerrar" hidden onclick="APP.salir()">Salir del juego</button></div>
-<script>if(window.APP) document.getElementById('cerrar').hidden=false // solo en el programa propio (tools/juego)</script>
+<div class="doc" id="opciones"><u>AJUSTES</u><label>Volumen<input id="vol" type="range" min="0" max="100" value="80"></label><label>Menos destellos<span class="interruptor"><i id="calma-no">NO</i><input id="calma" type="checkbox"><i id="calma-si">SÍ</i></span><b id="calma-estado"></b></label><label class="fila">Calidad baja<input id="baja" type="checkbox"></label></div>
+<div class="doc" id="mas"><button id="cerrar" onclick="salirDelJuego()">Salir del juego</button></div>
+<script>
+function salirDelJuego(){ // en la app y en el programa propio se cierra solo; un navegador a veces no deja, y entonces se dice
+ if(window.APP) return APP.salir();
+ window.close();setTimeout(()=>{if(window.closed||document.getElementById('adios')) return;const d=document.createElement('button');d.id='adios';d.innerHTML='Turno terminado. Ya puedes cerrar esta ventana.<small>Tu progreso está guardado. Pulsa aquí para volver al menú.</small>';d.onclick=()=>d.remove();document.body.append(d);d.focus()},250);
+}
+</script>
 <button class="doc" id="borrar">Borrar progreso</button>
 <canvas id="vapor" width="200" height="270"></canvas>
 <div id="carp" hidden><div id="libro"><div class="lado" id="carp-fondo"><div id="carp-der"></div></div><div class="lado" id="tapa"><div id="carp-tapa"></div><div id="carp-izq"></div></div></div></div>
@@ -500,7 +534,7 @@ canvas.tinta{position:absolute;left:0;top:0;pointer-events:none;mix-blend-mode:m
 <li><b>Nikolas</b> viene por la derecha y <b>Monika</b> por la izquierda. Alumbra los pasillos y, si ves a alguien, cierra la puerta hasta que se vaya. Con ella cerrada, alumbra la rejilla para ver si sigue ahí.</li>
 <li><b>Claudenso</b> duerme en la cámara 4. Solo lo frenas mirándolo, y con las cámaras bajadas va el doble de rápido. Si ya no está, viene corriendo: escucha por qué lado y cierra esa puerta. Si hay una puerta rota, siempre va a por ella.</li>
 <li><b>Ethan</b> (desde la noche 4, a las 12:30) llena todo de humo. Mientras lo miras en la cámara 8 no puede salir. Si sale, búscalo y mantén pulsado «Poner música» donde esté. No dejes que el humo llegue al 100%.</li>
-<li><b>Lenningo</b> (desde la noche 3, a la 1 AM) rompe las puertas. Llámalo con «Poner audio» desde una cámara vecina a la suya. Cruza el pasillo en 8 segundos, sin ruido y sin que lo note el sensor: si lo ves, aún puedes llamarlo desde la cámara de esa puerta.</li>
+<li><b>Lenningo</b> (desde la noche 3, a la 1 AM) rompe las puertas. Llámalo con «Poner audio» desde una cámara vecina a la suya, pero ve cambiando: no va dos veces seguidas a la misma, salvo que sea su única salida hacia atrás (desde la 6, la 7, la 9 y la 10). Cruza el pasillo en 8 segundos, sin ruido y sin que lo note el sensor: si lo ves, aún puedes llamarlo desde la cámara de esa puerta, aunque la repitas.</li>
 </ul>
 <button id="guia-sig">Siguiente hoja</button>
 </section>
@@ -525,16 +559,16 @@ canvas.tinta{position:absolute;left:0;top:0;pointer-events:none;mix-blend-mode:m
 <h3>Multijugador</h3>
 <div id="ant-inicio">
 <h4>En antena</h4>
-<p>Guardias a pie contra los Panas, por todo el edificio.</p><p><b>Guardias:</b> poned el fusible y la gasolina en la emisora, apagadla a partir de las 2 y abrid la salida en la oficina, con la consola y las dos palancas. O quemad todas las cintas.</p><p><b>Panas:</b> cazadlos y encerradlos antes de que escapen, o aguantad hasta las seis.</p>
+<p>Guardias a pie contra los Panas, por todo el edificio.</p><p class="largo"><b>Guardias:</b> poned el fusible y la gasolina en la emisora, apagadla a partir de las 2 y abrid la salida en la oficina, con la consola y las dos palancas. O quemad todas las cintas.</p><p class="largo"><b>Panas:</b> cazadlos y encerradlos antes de que escapen, o aguantad hasta las seis.</p>
 <p><input id="ant-nombre" maxlength="12" placeholder="TU NOMBRE" size="12" aria-label="Tu nombre"> <button id="ant-crear">Crear sala</button></p>
-<p><input id="ant-cod" maxlength="4" placeholder="CÓDIGO" size="6" aria-label="Código de la sala"> <button id="ant-unir">Unirme</button> <button id="ant-solo">Practicar con el ordenador</button></p>
+<p><input id="ant-cod" maxlength="4" placeholder="CÓDIGO" size="6" aria-label="Código de la sala"> <button id="ant-unir">Unirme</button> <button id="ant-solo">Practicar<span class="largo"> con el ordenador</span></button></p>
 </div>
 <div hidden><select id="ant-bg"><option>0<option>1<option>2<option>3</select><select id="ant-bp"><option>0<option>1<option>2<option>3</select></div>
 <p id="ant-estado" aria-live="polite"></p>
 <div id="red-inicio">
 <h4>Desde la oficina</h4>
 <p>Uno vigila desde la oficina. Los demás son los Panas y tienen que llegar hasta él.</p>
-<button id="red-crear">Soy el guardia: crear sala</button>
+<button id="red-crear"><span class="largo">Soy el guardia: </span>crear sala</button>
 <p>Soy un Pana: <select id="red-quien"><option value="2">Nikolas</option><option value="4">Monika</option><option value="1">Claudenso</option><option value="0">Ethan</option><option value="3">Lenningo</option></select>
 <input id="red-cod" maxlength="4" placeholder="CÓDIGO" size="6"> <button id="red-unir">Unirme</button></p>
 <p id="red-poder"></p>
@@ -680,7 +714,7 @@ function camarasAbajo(){
 function atrancar(l){ // una puerta rota se puede atrancar una vez, y cuesta energía
  if(S.e<=15) return dice('No queda energía para atrancarla.');
  S.atrancado[l]=true;S.rota[l]=false;S.e-=12*caro();S.sacudida=calma?0:.35;
- for(const a of S.panas) if(a.roto===l){a.roto=null;irA(a,a.casa);a.reloj=CADA.springtrap*3}
+ for(const a of S.panas) if(a.roto===l){a.roto=a.oido=null;irA(a,a.casa);a.reloj=CADA.springtrap*3}
  const pan=l==='I'?-.8:.8;for(const [i,v] of [.9,.7,1].entries()) tocar('portazo',v,pan,i*.28,.5);
  dice('Puerta atrancada: vuelve a funcionar.');ui();
 }
@@ -730,7 +764,7 @@ const MECANICA={ // lo que hace cada uno, para la ficha de su foto
  humo:'Duerme en el Estudio. Cuando se despierta, aparece en otra cámara y el humo empieza a llenar la oficina: en 20 segundos te asfixia. Mientras lo miras en su cámara no puede empezar. Si lo echas con la música, pasa 15 segundos en el Estudio luciendo su aura antes de volver a las andadas.',
  foxy:'Duerme en el Cuarto de piezas y se va levantando si no lo miras; con las cámaras bajadas va el doble de rápido. A la tercera echa a correr: 5 segundos por una de las cámaras de las puertas y 3 más por el pasillo.',
  chica:'Sale del Cementerio y avanza sala a sala hacia la puerta derecha. Tarda 3 segundos en recorrer el pasillo y, si a los 6 siguientes la puerta sigue abierta, puede entrar.',
- springtrap:'Sale de Los Archivos y puede venir por los dos lados. Con las cámaras bajadas se mueve el doble de rápido. Cruza el pasillo en 8 segundos, sin ruido y sin que lo note el sensor. Si llega, no te mata: rompe la puerta y deja paso a los demás. Pero si se ha ido la energía, entra a por ti.',
+ springtrap:'Sale de Los Archivos y puede venir por los dos lados. El audio lo atrae a una cámara vecina, pero no a la misma dos veces seguidas, salvo que sea su única salida hacia atrás (desde la 6, la 7, la 9 y la 10). En el pasillo también puedes repetir la de la puerta. Con las cámaras bajadas se mueve el doble de rápido. Cruza el pasillo en 8 segundos, sin ruido y sin que lo note el sensor. Si llega, no te mata: rompe la puerta y deja paso a los demás. Pero si se ha ido la energía, entra a por ti.',
  bonnie:'Sale del Cementerio y avanza sala a sala hacia la puerta izquierda. Tarda 3 segundos en recorrer el pasillo y, si a los 5 siguientes la puerta sigue abierta, puede entrar.',
  nikelu:'Sale de Los Archivos y avanza sala a sala por un lado o por el otro, sin volver atrás. No ataca mientras viene Lenningo o hay humo de Ethan, ni ellos mientras ataca. Si encuentra una puerta cerrada, corre a la otra y vuelve, de 2 a 5 golpes. Si encuentra una abierta, entra. Después vuelve agotado a Los Archivos y descansa 5 segundos por cada golpe.'};
 /* ===== HISTORIA: pistas y los dos finales =====
@@ -808,9 +842,9 @@ function despedida(f){ // te vas: se oye la llave
  const k=Math.min(1,(f.t-8)/1.2);
  R('rgba(0,0,0,'+k+')',0,0,640,360);
  if(!f.llave&&audio){f.llave=true;tocar('rele',.9);setTimeout(()=>tocar('portazo',.5,0,0,.7),500)}
- g.globalAlpha=Math.min(1,Math.max(0,f.t-9.4));
+ if(f.t<9.4) return;
  GT('Dejaste la radio encendida.',320,165,30,'#d7ece0','center');GT('El jueves, a las doce, vuelve el programa.',320,205,20,'#9a968a','center');
- g.globalAlpha=1;
+ R('rgba(0,0,0,'+Math.max(0,10.4-f.t)+')',0,0,640,360); // las letras salen del negro: GT pone su propia transparencia
 }
 /* ===== TRUCOS DE MESA, BATERÍA Y RETOS ===== */
 const TRUCOS={ // un uso por noche contra cada uno: solo cuando ya viene por el pasillo de la oficina
@@ -867,9 +901,17 @@ function estadoTrucos(){ if(S?.red) return {}; // contra jugadores no hay trucos
  if(!S) return {};
  const u=id=>objetivo(TRUCOS[id].tipo)?(S.usado[id]?2:1):0;
  const cerca=id=>{const a=objetivo(TRUCOS[id].tipo);return !!a&&!S.usado[id]&&!a.dentro&&!!TRUCOS[id].cerca(a)};
- return {gorra:u('gorra')===1,lista:u('lista'),pila:!S.usado.pila,cerca:{gorra:cerca('gorra'),lista:cerca('lista')}};
+ const avisa=id=>cerca(id)&&!!S.sabe?.[id]; // no brillan ni vibran hasta que sabes que está ahí
+ return {gorra:u('gorra')===1,lista:u('lista'),pila:!S.usado.pila,cerca:{gorra:avisa('gorra'),lista:avisa('lista')}};
+}
+function descubre(){ // lo sabes si lo has alumbrado en el pasillo o si ha golpeado la puerta cerrada (eso lo apunta panico); si se va, se olvida
+ S.sabe=S.sabe||{};
+ for(const id of ['gorra','lista']){const a=objetivo(TRUCOS[id].tipo);
+  if(!a||a.dentro||!TRUCOS[id].cerca(a)) S.sabe[id]=false;
+  else if(S['l'+a.ruta[a.i]]) S.sabe[id]=true;}
 }
 function trucosUI(dt){
+ if(S&&!S.fin&&!S.pausa&&!S.red) descubre();
  if(S&&!S.fin&&!S.pausa&&!S.red){const c=estadoTrucos().cerca||{};for(const id in c){if(c[id]&&!S['oido'+id]) for(const ms of [0,110,220]) setTimeout(()=>audio&&soplo(.03,2600,1900,.22,id==='gorra'?.3:-.2),ms);S['oido'+id]=c[id]}}
  const ver=!!S&&!S.fin&&(S.e>0||!S.red)&&$('conf').hidden;
  $('pila').hidden=!ver||S.cam;
@@ -1008,8 +1050,8 @@ function soltarCarpeta(){ // se cierra y vuelve a su sitio
  Los objetos sueltos solo se EMPUJAN: el ratón es un dedo que los toca, pesan, rozan la madera y se quedan donde los dejas.
  La taza no se mueve; la cuchara remueve y el café reacciona. Unidades del render: mesa de 16 x 9, origen en el centro. */
 const SUELTAS=[ // [imagen, x, y, lado del recorte, largo, ángulo, grosor, peso]
- ['s_tintero',7,2.9,1.5,0,0,.52,9],
- ...[[5.3,3.6,2.3,-.5],[-7.6,2,2.1,.9],[6.2,-1.2,1.7,1.9]].map(([x,y,l,a],i)=>['s_pluma'+i,x+Math.cos(a)*l/2,y+Math.sin(a)*l/2,l+1,l,a,.2,1.3]),
+ ['s_tintero',7,2.9,1.5,0,0,.54,9],
+ ...[[5.3,3.6,2.3,-.5],[-7.6,2,2.1,.9],[6.2,-1.2,1.7,1.9]].map(([x,y,l,a],i)=>['s_pluma'+i,x+Math.cos(a)*l/2,y+Math.sin(a)*l/2,l+1,l,a,.26,1.3]),
  ...[[-5.6,4,.12,2.2],[5.6,-4,2.95,2.4],[-7.3,-.4,1.75,1.9]].map(([x,y,a,l],i)=>['s_boli'+i,x,y,l+.9,l,a,.1,3.2]),
  ...[[-3.1,2.4],[3.4,1.7],[-4.2,-1.4],[2.2,-3.6],[4.9,.3],[-2,3.9]].map(([x,y],i)=>['s_clip'+i,x,y,.7,.3,(i*1.3)%3,.08,1]),
  ['s_taza',-6.75,-2.85,2.8,0,0,0,0],['s_cuchara',-6.75,-2.85,2.8,0,0,0,0]];
@@ -1033,12 +1075,16 @@ function montarCosas(){
  $('mesa').addEventListener('pointerleave',()=>{dedo=previo=null});
  prepararCafe();
 }
-function empujar(c,fx,fy,fuerzaMax){ // un toque del dedo en (fx,fy): desplaza y hace girar según dónde dé
+function empujar(c,fx,fy,fuerzaMax,mx,my){ // un toque del dedo en (fx,fy), que se mueve hacia (mx,my): desplaza y hace girar según dónde dé
  const cx=c.x+c.dx, cy=c.y+c.dy, ang=c.ang+c.giro, ux=Math.cos(ang), uy=Math.sin(ang), mitad=c.largo/2;
  const t=Math.max(-mitad,Math.min(mitad,(fx-cx)*ux+(fy-cy)*uy)), qx=cx+ux*t, qy=cy+uy*t;
  let nx=qx-fx, ny=qy-fy; const d=Math.hypot(nx,ny), hueco=c.grosor+.09-d;
  if(hueco<=0||d<1e-4) return 0;
  nx/=d;ny/=d;
+ if(nx*mx+ny*my<=0){ // el dedo ya lo ha pasado: nunca lo empuja hacia atrás, que lo devolvía a donde estaba. En el móvil, como el dedo está encima, se lo lleva
+  if(!MOVIL) return 0;
+  nx=mx;ny=my;
+ }
  const paso=Math.min(hueco,fuerzaMax);                       // lo pesado no salta: el dedo resbala por encima
  const rx=qx-cx, ry=qy-cy, brazo=rx*ny-ry*nx, inercia=c.largo*c.largo/12+c.grosor*c.grosor/2+.02;
  const k=paso/(inercia+brazo*brazo);
@@ -1058,9 +1104,9 @@ let topes=[], topesDe='', mirarTopes=0;
 const HOLGURA=.05;
 function leerTopes(){
  const l=window.ESCRITORIO?[...ESCRITORIO.HOJAS.values()].filter(h=>h.s).map(({s})=>[s.x,-s.y,s.w/2,s.h/2,-s.r*Math.PI/180]):[];
- const clave=l.map(o=>o.map(v=>v.toFixed(2)).join()).join(';'); if(clave===topesDe) return;
- topesDe=clave;topes=l.map(([x,y,w,h,a])=>({x,y,w,h,c:Math.cos(a),s:Math.sin(a),R:Math.hypot(w,h)}));topes.push({x:-6.75,y:-2.85,redondo:1.12,R:1.12});
- for(const c of cosas) if(c.peso&&choque(c)) acomodar(c); // al aparecer una hoja nueva, lo que pilla debajo se aparta
+ const clave=l.map(o=>o.map(v=>v.toFixed(2)).join()).join(';');
+ if(clave!==topesDe){topesDe=clave;topes=l.map(([x,y,w,h,a])=>({x,y,w,h,c:Math.cos(a),s:Math.sin(a),R:Math.hypot(w,h)}));topes.push({x:-6.75,y:-2.85,redondo:1.12,R:1.12})}
+ for(const c of cosas) if(c.peso&&choque(c)) acomodar(c); // al aparecer una hoja nueva, lo que pilla debajo se aparta; y si algo acabara encima de una, también
 }
 function choque(c,x=c.x+c.dx,y=c.y+c.dy,ang=c.ang+c.giro){ // el punto que más se mete en un tope, y hacia dónde sale
  const largo=Math.max(c.largo,c.img.startsWith('s_clip')?.42:0), r=c.grosor+HOLGURA, n=Math.ceil(largo/.1), ux=Math.cos(ang), uy=Math.sin(ang); let peor=null;
@@ -1104,7 +1150,7 @@ function moverCosas(dt){
  previo=m&&[...m];
  let movido=0;
  if((mirarTopes-=dt)<=0){mirarTopes=.3;leerTopes()}
- const tramos=m?Math.max(1,Math.ceil(Math.hypot(m[0]-antes[0],m[1]-antes[1])/.08)):0; // el recorrido entero, para no atravesar nada
+ const va=m?Math.hypot(m[0]-antes[0],m[1]-antes[1]):0, tramos=Math.ceil(va/.08), mx=va?(m[0]-antes[0])/va:0, my=va?(m[1]-antes[1])/va:0; // el recorrido entero, para no atravesar nada; un dedo quieto no empuja
  for(const c of cosas){
   if(!c.peso) continue;
   let sitio=[c.dx,c.dy,c.giro];const de=[c.dx,c.dy,c.giro];
@@ -1113,11 +1159,12 @@ function moverCosas(dt){
   const freno=Math.pow(.55,paso);c.vx*=freno;c.vy*=freno;c.vg*=freno;
   for(let i=1;i<=tramos;i++){
    const fx=antes[0]+(m[0]-antes[0])*i/tramos, fy=antes[1]+(m[1]-antes[1])*i/tramos;
-   const empuje=empujar(c,fx,fy,.16/c.peso)/c.peso; if(!empuje) continue;
+   const empuje=empujar(c,fx,fy,.16/Math.sqrt(c.peso),mx,my)/c.peso; if(!empuje) continue;
    sujetar(c);if(contener(c,sitio)) movido+=empuje;
+   if((c.dx-sitio[0])*mx+(c.dy-sitio[1])*my<0){[c.dx,c.dy,c.giro]=sitio;c.vx=c.vy=c.vg=0} // al rodear una carpeta tampoco retrocede
    sitio=[c.dx,c.dy,c.giro];
   }
-  sujetar(c);contener(c,sitio);
+  sujetar(c);if((c.dx!==sitio[0]||c.dy!==sitio[1]||c.giro!==sitio[2])&&choque(c)){[c.dx,c.dy,c.giro]=sitio;c.vx=c.vy=c.vg=0} // la inercia se acaba al topar: no rebota
   { // suena según lo que ha rodado o resbalado, cada cosa a su manera y desde donde está
    const que=c.img.replace(/^s_|\d$/g,''), r=Math.hypot(c.dx-de[0],c.dy-de[1])+Math.abs(c.giro-de[2])*c.largo*.3, M=window.SONIDO?.MESA[que]; c.calla=Math.max(0,(c.calla||0)-dt);
    if(M&&r>.0015){c.rueda=(c.rueda||0)+r;if(c.rueda>M[2]&&c.calla<=0&&audio){c.rueda=0;c.calla=.045;SONIDO.mesa(que,.45+r/paso*9,Math.max(-.6,Math.min(.6,(c.x+c.dx)/11)))}}else if(M&&!r) c.rueda=M[2]*.7;
@@ -1143,16 +1190,17 @@ function prepararCafe(){
   ang:-2.1,x:.18,y:.1,vx:0,vy:0,remolino:0,tintineo:0};
  pintarCafe();
 }
-const TOPE_CUCHARA=2.1; // hasta dónde gira el mango: más allá, la punta se saldría de la pantalla por la izquierda
+/* la cuchara da la vuelta entera: es lo único de la mesa que puede asomar fuera de la pantalla */
 function empujarMango(m,antes,tramos){ // el dedo empuja el mango por fuera de la taza; devuelve si lo ha tocado
- const L=LIQ;let toca=false;
+ const L=LIQ, vx=tramos?(m[0]-antes[0])/tramos:0, vy=tramos?(m[1]-antes[1])/tramos:0;let toca=false;
  for(let i=1;i<=tramos;i++){
   const [ax,ay,bx,by]=L.mango, fx=antes[0]+(m[0]-antes[0])*i/tramos, fy=antes[1]+(m[1]-antes[1])*i/tramos;
   const ux=bx-ax, uy=by-ay, t=Math.max(0,Math.min(1,((fx-ax)*ux+(fy-ay)*uy)/(ux*ux+uy*uy))), nx=ax+ux*t-fx, ny=ay+uy*t-fy, d=Math.hypot(nx,ny), hueco=(t>.85?.22:.15)-d; // la punta es más ancha
-  if(hueco<=0) continue;
-  toca=true;
-  const rx=ax+ux*t-CAFE.x, ry=ay+uy*t-CAFE.y, lado=Math.sign(rx*ny-ry*nx), viejo=L.ang;
-  L.ang=Math.max(-TOPE_CUCHARA,Math.min(TOPE_CUCHARA,L.ang+lado*Math.min(hueco,.09)/Math.max(.5,Math.hypot(rx,ry))));
+  if(hueco<=0){L.lleva=0;continue}
+  const rx=ax+ux*t-CAFE.x, ry=ay+uy*t-CAFE.y, radio=Math.max(.5,Math.hypot(rx,ry)), giro=(rx*vy-ry*vx)/radio, lado=Math.sign(giro), viejo=L.ang; // giro: cuánto avanza el dedo alrededor de la taza
+  if(!lado||Math.sign(rx*ny-ry*nx)!==lado&&L.lleva!==lado) continue; // el dedo ya lo ha pasado: no lo devuelve
+  toca=true;L.lleva=lado; // mientras no lo suelte, lo lleva consigo
+  L.ang+=lado*Math.max(Math.abs(giro),Math.sign(rx*ny-ry*nx)===lado?Math.min(hueco,.09):0)/radio;
   const c=Math.cos(L.ang-viejo), s=Math.sin(L.ang-viejo), gira=(x,y)=>[CAFE.x+(x-CAFE.x)*c-(y-CAFE.y)*s,CAFE.y+(x-CAFE.x)*s+(y-CAFE.y)*c];
   L.mango=[...gira(ax,ay),...gira(bx,by)];
  }
@@ -1174,7 +1222,7 @@ function remover(m,dt,paso,antes,tramos){
  L.vx=(nx-L.x)/paso;L.vy=(ny-L.y)/paso;L.x=nx;L.y=ny;
  const rapidez=Math.hypot(L.vx,L.vy);
  L.remolino+=(L.x*L.vy-L.y*L.vx)*.9;L.remolino=Math.max(-.16,Math.min(.16,L.remolino))*Math.pow(.985,paso);
- if(dentro&&Math.hypot(L.x,L.y)>.12){const a=Math.max(-TOPE_CUCHARA,Math.min(TOPE_CUCHARA,Math.atan2(L.y,L.x)));L.ang+=(a-L.ang)*Math.min(1,.3*paso)}
+ if(dentro&&Math.hypot(L.x,L.y)>.12){const a=Math.atan2(L.y,L.x)-L.ang;L.ang+=Math.atan2(Math.sin(a),Math.cos(a))*Math.min(1,.3*paso)} // por el lado más corto
  L.tintineo+=rapidez; // golpecitos contra la loza
  if(Math.hypot(L.x,L.y)>.56&&L.tintineo>.7){L.tintineo=0;if(audio) SONIDO.mesa('taza',.5+rapidez*4,-.5)}
  cuchara.e.style.translate=azul(L.x*CAFE.r*.6)+'cqw '+azul(-L.y*CAFE.r*.6)+'cqw';
@@ -1242,6 +1290,7 @@ const FIBRA=(()=>{ // poros y fibras del papel donde la tinta no agarra
  return c;
 })();
 function entintar(hoja){
+ if(MOVIL) return; // en una pantalla pequeña, la tinta con manchas no se lee: allí va la letra limpia
  if(!hoja.offsetWidth) return;
  hoja.querySelector(':scope>canvas.tinta')?.remove();hoja.classList.remove('entintado');
  // medir con la hoja plana (sin giros ni aumentos)
@@ -1361,10 +1410,10 @@ function encajar(el,base){ // reduce la letra hasta que todo cabe
 function encajarTodo(){
  if($('ov').hidden) return;
  entintarTodo();
- encajar($('pers'),1.5);encajar($('como'),1.3);encajar($('opciones'),1.25);encajar($('mas'),1.2);
+ if(MOVIL){encajar($('pers'),2.2);encajar($('como'),2);encajar($('opciones'),2);encajar($('mas'),2);encajar($('multi').querySelector('strong'),2)}else{encajar($('pers'),1.5);encajar($('como'),1.3);encajar($('opciones'),1.25);encajar($('mas'),1.2)}
  encajar($('ov').querySelector('.titulo'),1.5);
- for(const c of $('noches').children) encajar(c.querySelector('strong'),1.8);
- if(!$('carp').hidden){encajar($('carp-izq'),1.3);encajar($('carp-der'),1.45)}
+ for(const c of $('noches').children) encajar(c.querySelector('strong'),MOVIL?2.5:1.8);
+ if(!$('carp').hidden){encajar($('carp-izq'),MOVIL?2.5:1.3);encajar($('carp-der'),MOVIL?2.5:1.45)}
 }
 /* ---- humo del café ---- */
 function vapor(ts){
@@ -1389,7 +1438,7 @@ function ficha(p){
 }
 /* el susto de cada uno, en su ficha: no empieza hasta darle al play */
 let VIDEO=null;
-function pararSusto(){VIDEO=null;SUSTO.calla();const c=$('vsusto');if(c){const x=c.getContext('2d');x.fillStyle='#0a0605';x.fillRect(0,0,640,360);$('vplay').hidden=false}}
+function pararSusto(solo){VIDEO=null;if(solo!==1) SUSTO.calla(); /* si ha llegado al final, el último golpe se apaga solo, como en la noche */const c=$('vsusto');if(c){const x=c.getContext('2d');x.fillStyle='#0a0605';x.fillRect(0,0,640,360);$('vplay').hidden=false}}
 function verSusto(p){
  pararSusto();$('vsusto').onclick=pararSusto;
  $('vplay').onclick=()=>{$('vplay').hidden=true;VIDEO={f:SUSTO.ensaya(p)}};
@@ -1397,7 +1446,7 @@ function verSusto(p){
 function pasarSusto(dt){ // se dibuja como en la noche y se copia al papel
  const d=$('vsusto'); if($('doc').hidden||!d) return pararSusto();
  const f=VIDEO.f, c=$('c'), e=c.height/360; SUSTO.pinta(f); d.getContext('2d').drawImage(c,(c.width-640*e)/2,0,640*e,c.height,0,0,640,360);
- if((f.t-=dt)<=0) pararSusto();
+ if((f.t-=dt)<=0) pararSusto(1);
 }
 /* el modelo de la ficha: gira solo, y se puede girar arrastrándolo */
 const MAQUETA={yaw:.3,t:0,arrastra:null,suelta:9};
@@ -1418,7 +1467,7 @@ function ordenarMesa(){ // carpetas y fotos según tu avance
  const giros=[-4,2.5,-1.5,3,-2.5];
  $('noches').replaceChildren(...[1,2,3,4,5].map(n=>{
   const b=document.createElement('button'), cerrada=n>libre, h=hasta(n);
-  b.className='doc carpeta';b.disabled=cerrada;b.style.left=(17.2+(n-1)*12.6)+'%';b.style.setProperty('--r',giros[n-1]+'deg');
+  b.className='doc carpeta';b.disabled=cerrada;b.style.left=MOVIL?(7.2+(n-1)*15)+'%':(17.2+(n-1)*12.6)+'%';b.style.setProperty('--r',giros[n-1]+'deg');
   b.setAttribute('aria-label','Noche '+n+(cerrada?' (bloqueada)':''));
   b.innerHTML=`<b>N.º ${n}</b><strong>NOCHE ${n}</strong>`+(cerrada?`<span class="cordel"></span><span class="cordel v"></span><img class="candado" src="${ARTE.lock}" alt=""><span class="sello">CLASIFICADO</span>`
    :`<em>${LORE[n].asunto}</em>${h>=6?`<span class="hojas cifra">${CLAVE[n-1]}</span>`:`<span class="hojas">${[2,4,6].map(x=>h>=x?'●':'○').join('')}</span>`}`+( /* con los tres puntos llenos, la cifra de esa noche: juntas, abren la secreta */h>=6?'<span class="sello">SUPERADA</span>':''));
@@ -1427,7 +1476,7 @@ function ordenarMesa(){ // carpetas y fotos según tu avance
  $('fotos').replaceChildren(...(suelto?[NIKELU,...PANAS]:PANAS).map(p=>{
   const k=PANAS.indexOf(p); // Nikelu, a la izquierda de Ethan: -1
   const b=document.createElement('button'), si=conocido(p), url=si?retrato(p.nombre):'';
-  b.className='doc foto';b.style.left=(suelto?29.7+k*10.4:24.5+k*10.4)+'%';b.style.setProperty('--r',([5,-6,3,-3,6][k]??-5)+'deg');
+  b.className='doc foto';b.style.left=(MOVIL?(suelto?26+k*11.4:20+k*11.4):suelto?29.7+k*10.4:24.5+k*10.4)+'%';b.style.setProperty('--r',([5,-6,3,-3,6][k]??-5)+'deg');
   b.setAttribute('aria-label',si?'Foto de '+p.nombre:'Foto sin revelar');
   b.innerHTML=(si?`<i style="background-image:url(${url})"></i>`:'<i class="oculta">?</i>')+`<b>${si?p.nombre:'¿¿??'}</b>`;
   b.onclick=()=>ficha(p);return b;
@@ -1478,7 +1527,7 @@ const activo=a=>S.noche>5||S.noche>=a.desde;
 const enJuego=a=>activo(a)&&(S.noche<6||a.ia>0); // en la personalizada, con IA 0 no juega
 /* en su primera noche, Lenningo y Ethan duermen hasta una hora fija; al despertarse sale una pista de cómo lidiar con ellos, sin decir quién es */
 const NOVATO={
- 3:{tipo:'springtrap',t:HORA,titulo:'Algo se ha despertado',texto:'No viene a por ti mientras haya luz, pero no hay puerta que lo aguante, y detrás de él entrarán otros. Va detrás de los ruidos: haz que suene algo en una cámara cercana a donde esté.'},
+ 3:{tipo:'springtrap',t:HORA,titulo:'Algo se ha despertado',texto:'No viene a por ti mientras haya luz, pero no hay puerta que lo aguante, y detrás de él entrarán otros. Va detrás de los ruidos: haz que suene algo en una cámara cercana a donde esté. Pero no pica dos veces seguidas en la misma, salvo que no tenga otra por la que retroceder: ve cambiando.'},
  4:{tipo:'humo',t:HORA/2,titulo:'El aire huele raro',texto:'Si la oficina se llena de humo, no te quedes quieto: en 20 segundos no podrás respirar. Busca en las cámaras de dónde sale y no dejes de ponerle música hasta que el aire se aclare.'}};
 const aunNo=a=>{const n=NOVATO[S.noche];return !!n&&a.tipo===n.tipo&&S.t<n.t};
 const NOTA_DURA=15; // segundos que se queda la pista
@@ -1495,12 +1544,13 @@ const CADA={humo:22,bonnie:5,chica:6,foxy:15,springtrap:10,nikelu:5};
 const FNAF1={bonnie:[0,3,0,3,6],chica:[0,1,5,5.5,8.5]}; // niveles de Bonnie y Chica en las noches 1 a 5 (la 4 y la 5, algo más fuertes)
 const SUBE={bonnie:[2,3,4],chica:[3,4],foxy:[3,4],humo:[3,4],springtrap:[2,3,4,5],nikelu:[3,4]}; // horas en que gana +1
 // fuerza de cada uno, ajustada con partidas simuladas para que las muertes se repartan
-const AJUSTE={bonnie:.8,chica:.5};
+const AJUSTE={bonnie:.8,chica:.5}, MAS=1; // MAS: lo que se suma a todos en las noches 2 a 5
 const nivel=(a,h)=>{
  if(S.noche===SECRETA) return h>=3?10:a.tipo==='nikelu'||a.tipo==='springtrap'?[5,10,15][h]:0; // hasta las 3, solo Nikelu y Lenningo; desde las 3, todos a 10
  if(S.noche>5&&!a.ia) return 0;
  let base=S.noche<=5&&FNAF1[a.tipo]?FNAF1[a.tipo][S.noche-1]*AJUSTE[a.tipo]:a.ia;
  if(a.tipo==='chica'&&S.noche===2) base=Math.max(base,1.6); // que Nikolas se deje ver la noche 2
+ if(S.noche>1&&S.noche<=5) base+=MAS; // la noche 1, la personalizada y la secreta se quedan como están
  return Math.min(20,base+SUBE[a.tipo].filter(x=>h>=x).length+(S.reto==='infinito'?h/3|0:0));
 };
 const tirada=n=>Math.random()*20<n;
@@ -1750,6 +1800,7 @@ function mSpring(a,dt,h){ // se guía con audio, y, si llega, rompe la puerta
  irA(a,d);pasos((SALAS[d][1]-50)/45,LEJOS[d]<=2?.8:.35,'springtrap');
 }
 const MENTE={humo:mHumo,bonnie:mLado,chica:mLado,foxy:mFoxy,springtrap:mSpring,nikelu:mNikelu};
+const atrasDe=pos=>{const v=(VECINOS[pos]||[]).filter(x=>LEJOS[x]>LEJOS[pos]);return v.length===1?v[0]:null}; // la cámara a la que puede retroceder, si solo hay una (desde la 6, la 7, la 9 y la 10)
 const lenningo=()=>S&&S.panas.find(a=>a.tipo==='springtrap'&&activo(a)&&a.ia>0&&!aunNo(a));
 function ponerAudio(){
  const a=lenningo();
@@ -1757,7 +1808,9 @@ function ponerAudio(){
  S.espera=6; // segundos hasta poder ponerlo otra vez
  [880,660,990].forEach((f,i)=>setTimeout(()=>audio&&son('triangle',f,f*1.02,.18,.14),i*200));
  const pos=sala(a), boca={I:11,D:12}[pos], junto=boca?S.sel===boca||VECINOS[boca].includes(S.sel):(VECINOS[S.sel]||[]).includes(pos); // desde el pasillo oye la cámara de su puerta y las de al lado
- if(junto){a.llega=0;irA(a,S.sel);a.reloj=CADA.springtrap*1.6;dice('Lenningo va hacia el ruido.')} else dice('Lenningo no lo ha oído: tiene que ser una cámara vecina a la suya.'); // en una vecina, siempre acude
+ const repite=junto&&!boca&&a.oido===S.sel&&atrasDe(pos)!==S.sel; // no pica dos veces seguidas en la misma cámara, salvo que sea su única salida hacia atrás; desde el pasillo también se puede repetir, que ahí solo se le llama desde la de la puerta
+ if(repite) dice('Lenningo ya conoce ese ruido: no vuelve a la misma cámara dos veces seguidas. Prueba en otra vecina.');
+ else if(junto){a.oido=S.sel;a.llega=0;irA(a,S.sel);a.reloj=CADA.springtrap*1.6;dice('Lenningo va hacia el ruido.')} else dice('Lenningo no lo ha oído: tiene que ser una cámara vecina a la suya.');
 }
 /* ---- el escáner: durante un rato, el mapa señala dónde está cada uno; luego tiene que recargarse ---- */
 const ESCANER=15, RECARGA=60; // segundos que dura y que tarda en poder usarse otra vez
@@ -1873,14 +1926,27 @@ function rarezaOficina(){
   const [tx,ty]=O3D.proyecta(0,1.17,-3.02);GT(r.texto,tx,ty,26,'#8a0a0a','center');
  } // la «sombra» es alguien al fondo de un pasillo: la coloca estado()
 }
+let APARECE=null;
+/* la cara de uno en una cámara, con el modelo de verdad (los dibujos viejos tenían la boca en el pecho). y: de arriba abajo; alto: los metros que caben; viv: cuánto se ve */
+function aparece(nombre,x,y,alto,viv,{ladeo=0,giro=0,t=0,tinte='#8fd6a4',fuerza=.45}={}){
+ const k=TODOS.findIndex(p=>p.nombre===nombre), m=IMG[k];
+ if(!O3D||!window.MODELOS?.[nombre]){ // Monika es un dibujo, y su cara está bien puesta
+  if(!lista(m)) return;const [cx,cy]=RASGOS[nombre].cara,h=360*1.75/alto,w=h*m.width/m.height;
+  g.save();g.globalAlpha=viv;g.translate(x,y);g.rotate(ladeo);modelo(fauces(m,nombre,.35,t),k,-cx*w,-cy*h,w,h,{color:'#b4e6c2',giro});g.restore();return}
+ const L=O3D.lienzo;O3D.primerPlano(nombre,{alto,ladeo,giro,t:1+t,luz:.8,humo:false});
+ const c=APARECE||(APARECE=document.createElement('canvas')), q=c.getContext('2d');if(c.height!==360||c.width!==Math.round(360*L.width/L.height)){c.height=360;c.width=Math.round(360*L.width/L.height)}
+ q.globalCompositeOperation='source-over';q.clearRect(0,0,c.width,c.height);q.drawImage(L,0,0,c.width,c.height);
+ q.globalCompositeOperation='source-atop';q.globalAlpha=fuerza;q.fillStyle=tinte;q.globalCompositeOperation='multiply';q.fillRect(0,0,c.width,c.height);q.globalAlpha=1;
+ q.globalCompositeOperation='destination-in';q.drawImage(L,0,0,c.width,c.height);
+ g.globalAlpha=viv;g.drawImage(c,0,0,c.width,360,x-c.width/2,y-180,c.width,360);g.globalAlpha=1;
+}
+const medioCam=()=>MOVIL?320+DESVIO.x*(320+BANDA):320; // el centro de lo que se ve de la cámara
 function rarezaCamara(){
  const r=S.raro; if(!r) return;
  if(r.tipo==='cara'){
-  const i=TODOS.findIndex(p=>p.nombre===r.quien.nombre), m=IMG[i]; if(!lista(m)) return;
-  const [cx,cy]=RASGOS[r.quien.nombre].cara, s=3.6, alto=170*s, ancho=alto*m.width/m.height;
-  g.globalAlpha=.6;pana(r.quien,320+(.5-cx)*ancho,170+(1-cy)*alto,s,.9,{sinSombra:true,boca:.3});g.globalAlpha=1;
+  aparece(r.quien.nombre,medioCam(),175,.85,.6,{giro:Math.sin(S.t*9)*.06,t:S.t%3,fuerza:.8});
   rasgar(0,0,640,360,14,30);
- }else if(r.tipo==='mensaje') GT(r.texto,320,110+Math.random()*3,46,'#d7ece0','center',true);
+ }else if(r.tipo==='mensaje') GT(r.texto,medioCam(),110+(calma?0:Math.random()*3),46,'#d7ece0','center',true);
 }
 /* ---- sustos falsos en las cámaras: asustan, pero no hacen nada ---- */
 const esperaFalso=()=>130+Math.random()*140; // segundos mirando cámaras entre uno y otro
@@ -1888,21 +1954,16 @@ function falsos(dt){
  if(S.falso){if((S.falso.t+=dt)>=.95||!S.cam) S.falso=null;return}
  if(!S.cam||S.fin||S.pausa||S.e<=0||(S.proxFalso-=dt)>0) return;
  S.proxFalso=esperaFalso();
- S.falso={t:0,a:azar(S.panas),lado:Math.random()<.5?-1:1};
+ S.falso={t:0,a:azar(S.panas.filter(a=>!parado(a))),lado:Math.random()<.5?-1:1};
  grito(TODOS.findIndex(p=>p.nombre===S.falso.a.nombre),true);
 }
 function falsoCamara(){
  const f=S.falso; if(!f) return;
- const k=TODOS.findIndex(p=>p.nombre===f.a.nombre), m=IMG[k]; if(!lista(m)) return;
- const c=m, W=c.width, H=c.height, [fx,fy]=RASGOS[f.a.nombre].cara;
+
  const entra=suave(0,.16,f.t), sale=suave(.8,.95,f.t), tiembla=calma?3:12;
  R('rgba(0,0,0,'+(.55*entra*(1-sale))+')',0,0,640,360);
- const z=(.6+entra*.85+f.t*.3)*900/H;
- g.save();g.globalAlpha=1-sale;
- g.translate(320+(1-entra)*f.lado*300+(Math.random()-.5)*tiembla,165+(Math.random()-.5)*tiembla);
- g.rotate(f.lado*.12*(1-entra)+Math.sin(f.t*40)*.04);g.scale(z,z);g.translate(-fx*W,-fy*H);
- modelo(fauces(c,f.a.nombre,suave(.05,.25,f.t),f.t*2),k,0,0,W,H,{giro:f.lado*.4*(1-entra)+Math.sin(f.t*14)*.12,color:'#ffd6c4'});
- g.restore();
+ const px=medioCam()+(1-entra)*f.lado*300+(Math.random()-.5)*tiembla, py=170+(Math.random()-.5)*tiembla;
+ aparece(f.a.nombre,px,py,1.1-entra*.4-f.t*.1,1-sale,{ladeo:f.lado*.12*(1-entra)+Math.sin(f.t*40)*.04,giro:f.lado*.4*(1-entra)+Math.sin(f.t*14)*.12,t:f.t,tinte:'#ffd6c4'});
  rasgar(0,0,640,360,f.t<.2||sale>0?20:6,45);grano(calma?.1:.2);
 }
 /* ---- consejo después de morir ---- */
@@ -1911,7 +1972,7 @@ const CONSEJOS={
  bonnie:'Viene por la izquierda. Alumbra su pasillo con la linterna a menudo y, si ves a alguien, cierra la puerta hasta que se vaya.',
  chica:'Viene por la derecha. Alumbra su pasillo con la linterna a menudo y, si ves a alguien, cierra la puerta hasta que se vaya.',
  foxy:'Mira su cámara, la del Cuarto de piezas: es lo único que lo frena. Cuando desaparezca, escucha por qué lado corre y cierra esa puerta.',
- springtrap:'Si llega a una puerta la destroza. Antes de eso, pon audio en una cámara vecina a la suya para alejarlo.',
+ springtrap:'Si llega a una puerta la destroza. Antes de eso, pon audio en una cámara vecina a la suya para alejarlo, y ve cambiando: no va dos veces seguidas a la misma, salvo que no tenga otra por la que retroceder.',
  nikelu:'Cierra la puerta por la que viene corriendo y prepárate: saldrá disparado hacia la otra, y puede volver. Golpea de 2 a 5 veces y luego descansa en Los Archivos: cuantos más golpes, más tiempo te deja.'};
 const MUERTE={nombre:'',t:0};
 function consejo(a,sinLuz){
@@ -1920,13 +1981,19 @@ function consejo(a,sinLuz){
  $('av-x').textContent=sinLuz?'Te quedaste sin energía: las puertas se abren y ya nada lo para. Cierra solo cuando haga falta y no dejes las cámaras subidas.':CONSEJOS[a.tipo];
  $('aviso').hidden=false;
 }
+/* en el aviso de la muerte, cada uno te mira fijo con su cara de siempre, la de cuando está quieto. alto: los metros que se ven; y: cuánto baja la cara para que la cabeza entera, con su pelo, quede centrada a la altura del texto */
+const MIRON={Ethan:{alto:.62,y:-.15},Claudenso:{alto:.66,y:-.1},Nikolas:{alto:.62,y:-.1},Lenningo:{alto:.95,y:-.07},Nikelu:{alto:.62,y:-.15}};
 function pintaMuerte(dt){ // apenas se le ve: una luz muy baja que a ratos falla
  const Q=MUERTE, x=$('av-c').getContext('2d'); Q.t+=dt;
- const luz=({Nikolas:.36,Nikelu:.8,Ethan:.65}[Q.nombre]||.5)*Math.min(1,Q.t/1.8)*(calma?1:.86+.14*Math.sin(Q.t*7)*Math.sin(Q.t*2.3)), op={anim:'espera',t:Q.t,yaw:-.32+Math.sin(Q.t*.5)*.06,clave:'muerte'};
+ const luz=({Nikolas:.36,Nikelu:.8,Ethan:.65}[Q.nombre]||.5)*Math.min(1,Q.t/1.8)*(calma?1:.86+.14*Math.sin(Q.t*7)*Math.sin(Q.t*2.3)), q=MIRON[Q.nombre];
  x.clearRect(0,0,720,720);
  if(!O3D){const m=IMG[TODOS.findIndex(p=>p.nombre===Q.nombre)];if(lista(m)) x.drawImage(m,0,0,m.width,Math.min(m.height,m.width),0,0,720,720)}
- else if(MODELOS[Q.nombre]) x.drawImage(O3D.foto(Q.nombre,{...op,cuadro:'cara'}),0,0);
- else x.drawImage(O3D.foto(Q.nombre,{...op,clave:'muerte-plano'}),70,20,340,340,0,0,720,720); // el que aún es un dibujo
+ else if(MODELOS[Q.nombre]){
+  // el cuerpo respira y se mece; la cabeza deshace ese giro, y por eso no se aparta de ti
+  const b=POSES[Q.nombre].espera(Q.t), L=O3D.lienzo, s=(v,f=0)=>Math.sin(Q.t*v+f), aire=s(1.5), L1=[.07+aire*.025,s(.62)*.13,s(.47,1)*.065], T1=[.04+aire*.06,s(.62,-.5)*.1,-s(.47,.6)*.035], C1=[-.03,-s(.62,-.8)*.05,0], hombro=(n,l)=>{const a=b[n]||[0,0,0];return [a[0]+s(.8,l)*.05,a[1],a[2]+l*(aire*.05+s(.47,2)*.03)]};
+  O3D.primerPlano(Q.nombre,{alto:q.alto,y:q.y,t:Q.t,anim:'espera',ojos:1,humo:false,pose:{...b,oculta:null,lado:0,lumbar:L1,torax:T1,cuello:C1,craneo:[0,1,2].map(k=>-(L1[k]+T1[k]+C1[k])+(k===2?s(.31)*.03:k?0:.03)),brazoI:hombro('brazoI',-1),brazoD:hombro('brazoD',1)}});
+  x.drawImage(L,(L.width-L.height)/2,0,L.height,L.height,0,0,720,720)
+ }else{const k=TODOS.findIndex(p=>p.nombre===Q.nombre), m=IMG[k], [cx,cy]=RASGOS[Q.nombre].cara;if(lista(m)){const h=720*1.75/1.05,w=h*m.width/m.height;x.save();x.translate(360,720);x.transform(1,0,Math.sin(Q.t*.62)*.014,1+Math.sin(Q.t*1.5)*.005,0,0);x.drawImage(m,-cx*w,-320-cy*h,w,h);x.restore()}} // la que aún es un dibujo
  x.globalCompositeOperation='source-atop';x.fillStyle=`rgba(0,0,0,${1-luz})`;x.fillRect(0,0,720,720);x.globalCompositeOperation='source-over';
 }
 const ANUNCIOS=[ // segundo, qué pasa: solo ruidos, nadie se mueve hasta las 2 AM
@@ -2154,10 +2221,20 @@ function pana(a,x,y,s,luz=1,pose={}){ // x,y = centro de los pies
  g.restore();g.filter='none';
 }
 /* qué hace cada uno en su sala: espera, se pasea por el suelo de verdad y vuelve. Metros, con x=0 en el centro y z hacia la cámara */
+/* en el móvil el mapa tapa media cámara: la imagen se corre hacia el lado libre, esté donde esté el mapa, y vuelve al centro al plegarlo */
+const DESVIO={x:0,ya:false,meta:0,mide:0,t:0};
+function desvia(){
+ const ya=performance.now(), m=$('map');
+ if(ya>DESVIO.mide){DESVIO.mide=ya+300;DESVIO.meta=0;
+  if(!S.cine&&!m.hidden&&!m.classList.contains('plegado')){
+   const c=$('c').getBoundingClientRect(), a=m.getBoundingClientRect(), b=$('pliega').getBoundingClientRect(), ancho=640+BANDA*2, u=v=>(v-c.left)/c.width*ancho-BANDA, i=u(Math.min(a.left,b.width?b.left:a.left)), d=u(Math.max(a.right,b.width?b.right:a.right)), izq=i+BANDA, der=640+BANDA-d;
+   DESVIO.meta=((izq>=der?(i-BANDA)/2:(d+640+BANDA)/2)-320)/(320+BANDA)}}
+ const dt=(ya-DESVIO.t)/1000;DESVIO.t=ya;DESVIO.x=dt>.4?DESVIO.meta:DESVIO.x+(DESVIO.meta-DESVIO.x)*Math.min(1,dt*7);
+}
 const CAMA={bonnie:[1.5,1.2,-.3],chica:[-1.5,1.2,.4],humo:[-1.35,1.2,.4],springtrap:[1.45,1.2,-.4]}; // dónde se sienta a dormir cada uno: x, z y hacia dónde mira (Claudenso, en zorro)
 const CARRIL=[[-.75,.7,-.3,.35,0,.15],[.95,1.6,1.25,1.85,2.15,1.42]]; // a solas, por dónde pasea cada uno: x en los pasillos, z en las salas
 /* cuando coinciden varios, cada uno pasea dentro de su propio hueco: así nunca se atraviesan */
-const cuadro=(z,a)=>(a.nombre==='Lenningo'?2.95:3.32)-.56*z; // hasta dónde puede irse de lado, a cada distancia, sin que la cámara le corte el cuerpo (Lenningo, agachado, ocupa mucho más)
+const cuadro=(z,a)=>((a.nombre==='Lenningo'?2.95:3.32)-.56*z)*(MOVIL?.58:1); // hasta dónde puede irse de lado, a cada distancia, sin que la cámara le corte el cuerpo (Lenningo, agachado, ocupa mucho más)
 const APARTE=1.15; // metros entre el centro de uno y el de otro
 let REPARTO={clave:'',mapa:new Map()};
 const quietoEn=a=>a.cansado>0||a.ocupado>0||a.aura>0||!!CAMA[a.tipo]&&(parado(a)||S.noche===SECRETA&&sala(a)===a.casa&&S.t-3*HORA<2.2);
@@ -2207,6 +2284,7 @@ function posar(a,id,hueco){
  if((id*3+k*2)%5===2&&solo&&!hueco) return {nombre:a.nombre,x:k%2?.5:-.5,z:3.7,yaw:k%2?-.2:.2,anim:'puerta',fase:k};                         // pegado al objetivo
  const fila=CARRIL[1][k], hw=hueco?.w;
  const A=hueco?[hueco.x-(pasillo?0:hw),hueco.z-(pasillo?hw:0)]:pasillo?[CARRIL[0][k],-2.6-r(1)*1.4]:[-2.1+r(1)*1.5,fila], B=hueco?[hueco.x+(pasillo?0:hw),hueco.z+(pasillo?hw:0)]:pasillo?[CARRIL[0][k],1.6+r(2)*1.6]:[.6+r(2)*1.5,fila+.25];
+ if(MOVIL&&!pasillo) for(const q of [A,B]){const l=cuadro(q[1],a);q[0]=Math.max(-l,Math.min(l,q[0]))} // sin meterse debajo del mapa
  const dx=B[0]-A[0], dz=B[1]-A[1], largo=Math.hypot(dx,dz), v=[.8,1.15,1.05,.85,.95,1][k], anda=largo/v, q1=5+r(3)*4, q2=4+r(4)*4, giraEn=.55;
  let f=(S.t+r(5)*40)%(q1+anda+q2+anda), yaw, x, z, anim='espera';
  const mira=(px,pz)=>Math.atan2(-px,7-pz), va=largo?Math.atan2(dx,dz):mira(...A), viene=largo?Math.atan2(-dx,-dz):va, s=u=>{u=Math.max(0,Math.min(1,u));return u*u*(3-2*u)};
@@ -2253,11 +2331,12 @@ function camara(){
  }
  if(S.cine) enSala.push(...CINE.reparto(id));
  if(O3D&&(viva||enSala.length)){
+  if(MOVIL){desvia();DESVIO.ya=true}
   miradas=viva?O3D.salaViva(enSala,id,S.t,LUZ[id],g):O3D.sala3d(enSala,id,S.t,LUZ[id],g,giro*1.05);
   for(const z of enSala) if(z.dice){const [zx,zy]=(viva?O3D.enPantalla2:O3D.enPantalla)(z.x+.5,1.5,z.z);GT(z.dice,zx+giro,zy,17,'#d7ece0','left')}
   for(const z of enSala) if(z.zzz){const [zx,zy]=(viva?O3D.enPantalla2:O3D.enPantalla)(z.x,1,z.z);for(let i=0;i<3;i++){const k=(S.t*.5+i/3)%1;g.globalAlpha=1-k;GT('z',zx+giro+i*5+k*22,zy-k*60,14+k*16,'#d7ece0','center')}g.globalAlpha=1}
  }
- humoEnCamara(id);
+ DESVIO.ya=false;humoEnCamara(id);
  if(!miradas.verde){R('#1c3a2a22',0,0,640,360); // en el móvil ya sale verde de la tarjeta gráfica (assets/imagen.js, cctv)
  g.save(); // circuito cerrado: casi sin color, verdoso, con líneas y fecha
  g.globalCompositeOperation='saturation';g.globalAlpha=.85;R('#000',0,0,640,360);
@@ -2293,7 +2372,7 @@ function camara(){
 const O3D=(()=>{
 const lienzo=document.createElement('canvas'), ASP_=16/9; lienzo.width=1280; lienzo.height=720;
 const gl=lienzo.getContext('webgl2',{antialias:!MOVIL,powerPreference:MOVIL?'high-performance':'default'}), asp=()=>lienzo.width/lienzo.height;
-if(gl&&MOVIL){const f=gl.uniform1f,v=new WeakMap();gl.uniform1f=(l,x)=>{if(!l||v.get(l)===x) return;v.set(l,x);f.call(gl,l,x)}} // no repetir lo que ya está puesto: eran mil llamadas por fotograma
+if(gl){const f=gl.uniform1f,v=new WeakMap();gl.uniform1f=(l,x)=>{if(!l||v.get(l)===x) return;v.set(l,x);f.call(gl,l,x)}} // no repetir lo que ya está puesto: eran mil llamadas por fotograma
 if(!gl) return null;
 const VS=`#version 300 es
 precision highp float; precision highp sampler2D;
@@ -2495,13 +2574,13 @@ function malla(v,i){
  const b=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,b);gl.bufferData(gl.ARRAY_BUFFER,new Float32Array(v),gl.STATIC_DRAW);
  for(const [n,c,o] of [['p',3,0],['n',3,12],['uv',2,24]]){const l=A(n);gl.enableVertexAttribArray(l);gl.vertexAttribPointer(l,c,gl.FLOAT,false,32,o)}
  const e=gl.createBuffer();gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,e);gl.bufferData(gl.ELEMENT_ARRAY_BUFFER,new Uint16Array(i),gl.STATIC_DRAW);
- gl.bindVertexArray(null);if(!MOVIL) return {va,n:i.length};
+ gl.bindVertexArray(null);
  const a=[1e9,1e9,1e9], z=[-1e9,-1e9,-1e9];for(let q=0;q<v.length;q+=8) for(let c=0;c<3;c++){const w=v[q+c];if(w<a[c]) a[c]=w;if(w>z[c]) z[c]=w} // su esfera: para no dibujar lo que no se ve
  return {va,n:i.length,c:a.map((w,q)=>(w+z[q])/2),r:Math.hypot(...a.map((w,q)=>z[q]-w))/2};
 }
-/* en el móvil solo se dibuja lo que cabe en la pantalla (o en el hueco de la puerta por la que se ve otra sala). VISTA: los seis planos de la última cámara puesta */
+/* solo se dibuja lo que cabe en la pantalla (o en el hueco de la puerta por la que se ve otra sala). VISTA: los seis planos de la última cámara puesta */
 let VISTA=null, HUECO=null, enPlano=false;
-if(MOVIL){const f=gl.uniformMatrix4fv;gl.uniformMatrix4fv=(l,t,m)=>{
+{const f=gl.uniformMatrix4fv;gl.uniformMatrix4fv=(l,t,m)=>{
  if(l===u.VP){const [a,b,c,d]=HUECO||[-1,1,-1,1], F=i=>[m[i],m[4+i],m[8+i],m[12+i]], X=F(0),Y=F(1),Z=F(2),W=F(3), P=(p,s,q)=>{const v=p.map((n,i)=>n*s+W[i]*q),k=Math.hypot(v[0],v[1],v[2])||1;return v.map(n=>n/k)};
   VISTA=[P(X,1,-a),P(X,-1,b),P(Y,1,-c),P(Y,-1,d),P(Z,1,1),P(Z,-1,1)];HUECO=null}
  else if(l===u.plano) enPlano=m.some((n,i)=>n!==(i%5?0:1));
@@ -2584,7 +2663,7 @@ const DE_QUE=new Map([ // [brillo, pulido, metal, 0], relieve
  [TX.metal,[[1,50,.8,0],.0022]],[TX.oxido,[[.4,18,.45,0],.006]],[TX.goma,[[.25,26,0,0],.001]],[TX.hoja,[[.04,6,0,0],.0008]],[TX.carton,[[.05,6,0,0],.004]],[FONDOPARED.t,[[.06,8,0,0],.014]]]);
 const LISO=[[.1,14,0,0],0];
 function pinta(m,tex,modelo,{tono=[1,1,1],emite=0,corte=0,solo=0,vidrio=false}={},gente=0,nor=null){
- if(MOVIL&&!m.piel&&!cabeMalla(m,modelo)) return;
+ if(!m.piel&&!cabeMalla(m,modelo)) return;
  const [mm,rel]=vidrio?[[.09,200,0,0],0]:DE_QUE.get(tex)||LISO;
  gl.uniform1f(u.piel,m.piel?(tex===PALETA?2:1):0);gl.uniform4fv(u.mat,mm);gl.uniform1f(u.relieve,rel);gl.uniform1f(u.modelado,tex===PALETA?1:0);
  const borde=gente===3&&!baja&&IMA; if(gente){gl.uniform1f(u.gente,gente);if(nor){gl.activeTexture(gl.TEXTURE6);gl.bindTexture(gl.TEXTURE_2D,nor);gl.activeTexture(gl.TEXTURE0)}if(borde){gl.uniform1f(u.cubre,1);gl.enable(gl.SAMPLE_ALPHA_TO_COVERAGE)}}
@@ -2834,6 +2913,7 @@ function resplandor(e){ // el rojo de SALIDA flotando en el polvo del fondo: rec
   if(MOVIL) continue;gl.uniform1f(u.nube,.16*parpa);pinta(caja(1,1,.0001,0),BOCANADA,M(B,T(0,.012,-8.6),RX(-1.5708),S3(1.5,4.4,1)),{tono:[.7,.06,.03]})}
  gl.uniform1f(u.nube,0);gl.depthMask(true);gl.disable(gl.BLEND);
 }
+const PUERTA_VE=1.5; // en el móvil no hay reflejos: cerrada y sin linterna, la compuerta quedaba negra
 function pasillo(l,e){
  const B=LADO[l];
  // pared con su hueco y marco
@@ -2862,7 +2942,7 @@ function pasillo(l,e){
  }else if(p>.01){
   const tiembla=e.golpea[l]>0?Math.sin(e.t*60)*.02*e.golpea[l]:0;
   const C=M(B,T(0,2.22*(1-p),-.11+tiembla)), [hx,hy]=[.3,.22], y0=1.43;
-  gl.uniform4f(u.rejilla,0,y0,hx,hy);prop('compuerta',C);gl.uniform4f(u.rejilla,0,0,0,0); // la persiana de acero
+  gl.uniform4f(u.rejilla,0,y0,hx,hy);if(MOVIL&&!e.plano) gl.uniform1f(u.amb,PUERTA_VE);prop('compuerta',C);if(MOVIL&&!e.plano) gl.uniform1f(u.amb,.35);gl.uniform4f(u.rejilla,0,0,0,0); // la persiana de acero
   const hierro={tono:[.5,.52,.4]};                                                    // marco y barrotes de la rejilla
   for(const s of [-1,1]){bloque(C,0,y0+s*(hy+.012),.03,hx*2+.09,.04,.04,TX.metal,hierro);bloque(C,s*(hx+.012),y0,.03,.04,hy*2,.04,TX.metal,hierro)}
   for(let i=-3;i<=3;i++) cil(C,i*.075,y0,.03,.0065,hy*2,TX.metal,hierro);
@@ -3050,7 +3130,7 @@ const SIENTE={correr:[.55,.1],agarrado:[1,.5],rastras:[1,.25],recibe:[.4,1],heri
 function cara(anim,t,miedo=0){const [m,d]=SIENTE[anim]||[0,0], M_=Math.max(m,miedo), jadea=.5+.5*Math.sin(t*(3+M_*5)), p=parpadeo(t)[0];return {parpados:[Math.max(p,-.2*M_+.55*d*(.8+.2*Math.sin(t*2.1))),0,0],cejas:[-.13*M_+.1*d,0,0],mandibula:[.035*jadea*(.4+M_)+.13*M_*(.7+.3*Math.sin(t*2.3))+.17*d,0,0]}}
 /* los guardias son cuatro personas, cada una con el equipo de las cuatro clases a su medida: se cargan cuando hacen falta */
 window.PERSONAS=['Guardia','Guardia2','Guardia3','Guardia4'];
-window.quienEs=(l,q)=>{if(q.cara!=null) return PERSONAS[q.cara]; /* la que ha elegido en la sala */ const s={Romeo:0,Noa:1,Chase:2,Alma:3}, libres=[0,1,2,3].filter(i=>!l.some(p=>p.bot&&s[p.nom]===i)); if(q.bot&&s[q.nom]!=null) return PERSONAS[s[q.nom]]; return PERSONAS[libres[Math.max(0,l.filter(p=>!(p.bot&&s[p.nom]!=null)).indexOf(q))%libres.length]]}; // cada guardia, una cara: los del ordenador, siempre la suya
+window.quienEs=(l,q)=>{if(q.cara!=null) return PERSONAS[q.cara]; /* la que ha elegido en la sala */ const s={Rufo:0,Noa:1,Chase:2,Alma:3}, libres=[0,1,2,3].filter(i=>!l.some(p=>p.bot&&s[p.nom]===i)); if(q.bot&&s[q.nom]!=null) return PERSONAS[s[q.nom]]; return PERSONAS[libres[Math.max(0,l.filter(p=>!(p.bot&&s[p.nom]!=null)).indexOf(q))%libres.length]]}; // cada guardia, una cara: los del ordenador, siempre la suya
 window.cargaGente=()=>window.GENTE_??=Promise.all(PERSONAS.map(p=>p.toLowerCase()).map(n=>new Promise(ok=>{const s=document.createElement('script');s.src='assets/modelos/'+n+'.js';s.onload=s.onerror=ok;document.head.append(s)})));
 /* la cara de quien la tiene de verdad: cada gesto va de 0 a 1 y A dice cuánto gira su hueso */
 function caraReal(A,anim,t,miedo=0){const [m,d]=SIENTE[anim]||[0,0], M_=Math.max(m,miedo), li=(x,a=0,b=1)=>Math.max(a,Math.min(b,x)), jadea=.5+.5*Math.sin(t*(2.2+M_*5)), p=parpadeo(t)[0]/1.05, lento=Math.sin(t*.43)*Math.sin(t*.171+1);
@@ -3456,7 +3536,7 @@ function pasa(quienes,id,t,color,ojo,tijera,entrada){ // una sala entera, sobre 
  R.muebles(true,baja,t);if(mundo) mundo.hojas(KIT,id,entrada,true);ojo?.objetos?.(id,KIT,true);for(const q of quienes) unoEnSala(q,t,{sombra:true});
  gl.disable(gl.POLYGON_OFFSET_FILL)} if(MOVIL&&tijera) HUECO=[tijera[0]/lienzo.width*2-1,(tijera[0]+tijera[2])/lienzo.width*2-1,tijera[1]/lienzo.height*2-1,(tijera[1]+tijera[3])/lienzo.height*2-1]; gl.bindFramebuffer(gl.FRAMEBUFFER,IMA?.destino||null);gl.uniform4fv(u.cuarto,[0,0,0,0]);if(mapa) usaMapa(mapa.t);
  // 2: lo que ve la cámara, que barre despacio de lado a lado
- VPSALA=ojo?ojo.VP||vpOjo(ojo):vpSala(Math.sin(t*.45)*.045);const donde=ojo?[ojo.x,ojo.y,ojo.z]:[0,2.25,7];
+ VPSALA=ojo?ojo.VP||vpOjo(ojo):vpSala(Math.sin(t*.45)*.045);if(!ojo&&DESVIO.ya) for(let i=0;i<16;i+=4) VPSALA[i]+=DESVIO.x*VPSALA[i+3]; /* en el móvil, el centro de la cámara va al hueco que deja el mapa */const donde=ojo?[ojo.x,ojo.y,ojo.z]:[0,2.25,7];
  gl.viewport(0,0,lienzo.width,lienzo.height);if(tijera){gl.enable(gl.SCISSOR_TEST);gl.scissor(...tijera)}gl.clear(gl.DEPTH_BUFFER_BIT);
  gl.uniformMatrix4fv(u.VP,false,VPSALA);gl.uniform3fv(u.ojo,donde);gl.uniformMatrix4fv(u.VPL,false,VPL);gl.uniform4fv(u.pantalla,[...eje,1]);gl.uniform1f(u.paso,1.5/lado);
  const torcha=ojo?.torcha||0, fDir=ojo?[-Math.sin(ojo.yaw)*Math.cos(ojo.alza),Math.sin(ojo.alza),-Math.cos(ojo.yaw)*Math.cos(ojo.alza)]:[0,1,0], conoT=[.86,.975];
@@ -3478,9 +3558,10 @@ function pasa(quienes,id,t,color,ojo,tijera,entrada){ // una sala entera, sobre 
   for(const v of mundo.vanos(id)) if(v.p!==entrada&&v.p.ang) v.p.rejilla?pinta(caja(.86,.88,.001,0),TX.blanco,M(mundo.marco3(KIT,v),T(0,.43,-.2))):pinta(caja(v.p.arco?1.5:1.1,2.3,.001,0),TX.blanco,M(mundo.marco3(KIT,v),T(0,1.15,-.25)));
   gl.colorMask(true,true,true,true);mundo.cercos(KIT,id,entrada);
  }
- conDetalle=true;R.cuarto(!!ojo,t,k);R.muebles(false,baja,t);ojo?.objetos?.(id,KIT,false);
- if(cuelga){pieza('sa_lampara',cuelga,{emite:.12*k});bola(cuelga,0,-R.cable,0,.05,.062,.05,TX.blanco,{tono:c,emite:5*k})}
- conDetalle=false;const miradas=[];for(const q of quienes) unoEnSala(q,t,{ojos:2,miradas});
+ const quieta=MOVIL&&ojo?.quieta&&IMA?.destino, hecha=quieta&&IMA.recupera(quieta); // la sala de espera no cambia: se dibuja una vez y después solo la gente
+ if(!hecha){conDetalle=true;R.cuarto(!!ojo,t,k);R.muebles(false,baja,t);ojo?.objetos?.(id,KIT,false)}
+ if(cuelga&&!hecha){pieza('sa_lampara',cuelga,{emite:.12*k});bola(cuelga,0,-R.cable,0,.05,.062,.05,TX.blanco,{tono:c,emite:5*k})}
+ conDetalle=false;if(quieta&&!hecha) IMA.guarda(quieta);const miradas=[];for(const q of quienes) unoEnSala(q,t,{ojos:2,miradas});
  ojoHumo=donde;humos();if(R.vapores) vapor(MOVIL?R.vapores.filter(v=>v.chispas):R.vapores,t,donde);if(R.bruma&&!MOVIL) brumas(R.bruma,t,donde);if(!entrada) ojo?.mano?.(KIT);
  gl.uniform4fv(u.niebla,[0,0,0,0]);
  gl.uniform1f(u.estudio,0);gl.uniform4fv(u.pantalla,[0,0,0,0]);gl.uniform4fv(u.sombra,new Float32Array(40));gl.bindVertexArray(null);
@@ -3514,15 +3595,15 @@ function foto(nombre,{anim='espera',t=0,k=1,yaw=0,cuadro='cuerpo',luz=[1,.95,.86
 }
 /* la cara de uno llenando la pantalla, sobre transparente: el susto (assets/susto.js). alto: los metros que caben de arriba abajo; x, y: adónde se va, en medias pantallas */
 // la cámara nunca está a menos de 40 cm (cierra el objetivo en vez de acercarse): más cerca se metía en la gorra, el pico y las mangas, y los cortaba
-function primerPlano(nombre,{x=0,y=0,alto=1,ladeo=0,giro=0,t=0,luz=1,humo,pose}={}){
- if(!hay3d(nombre)) return; const o=MODELOS[nombre], B=RY(giro), {huesos}=cargaPiel(nombre), c=esqueleto(huesos,nombre,B,'ataque',t,1,null,null,null,{pose})[huesos.findIndex(z=>z.n==='craneo')], oj=o.ojos.map(e=>punto3(c,...e)), C=[0,1,2].map(i=>oj.reduce((s,q)=>s+q[i],0)/oj.length);C[1]-=.035;
+function primerPlano(nombre,{x=0,y=0,alto=1,ladeo=0,giro=0,t=0,luz=1,humo,pose,anim='ataque',ojos=1.6}={}){
+ if(!hay3d(nombre)) return; const o=MODELOS[nombre], B=RY(giro), {huesos}=cargaPiel(nombre), c=esqueleto(huesos,nombre,B,anim,t,1,null,null,null,{pose})[huesos.findIndex(z=>z.n==='craneo')], oj=o.ojos.map(e=>punto3(c,...e)), C=[0,1,2].map(i=>oj.reduce((s,q)=>s+q[i],0)/oj.length);C[1]-=.035;
  const d=Math.max(alto/2/Math.tan(31*Math.PI/180),.4), f=2*d/alto, n=.03, lejos=20, X=C[0]-x*alto/2, Y=C[1]-y*alto/2, Z=C[2]+d, s=Math.sin(ladeo), k=Math.cos(ladeo);
  const proj=new Float32Array([f/asp(),0,0,0,0,f,0,0,0,0,(lejos+n)/(n-lejos),-1,0,0,2*lejos*n/(n-lejos),0]);
  gl.viewport(0,0,lienzo.width,lienzo.height);gl.clearColor(0,0,0,0);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);
  gl.uniformMatrix4fv(u.VP,false,M(proj,T(x*alto/2,y*alto/2,-d),RZ(ladeo),T(-C[0],-C[1],-C[2])));gl.uniform3fv(u.ojo,[X,Y,Z]);gl.uniform1f(u.hdr,0);gl.uniform1f(u.moja,0);gl.uniform1f(u.estudio,1);gl.uniform1f(u.torcha,0);gl.uniform4fv(u.sombra,new Float32Array(40));
  gl.uniform4fv(u.lz,new Float32Array([[-.35,-.45,.75],[.75,.5,-.45],[-.8,.25,-.4],[.1,.9,.35],[.5,-.1,.9]].flatMap(v=>[C[0]+v[0],C[1]+v[1],C[2]+v[2],1])));
  gl.uniform3fv(u.lc,new Float32Array([3.8,2.9,1.9, .9,1.2,1.7, 1.7,.32,.18, .45,.4,.36, .95,.74,.54].map(v=>v*luz)));
- ojoHumo=[X,Y,Z];figura(nombre,B,'ataque',t,1,{ojos:1.6,gesto:{pose}});if(!humo) HUMOS.length=0;humos();gl.uniform1f(u.estudio,0);gl.bindVertexArray(null);
+ ojoHumo=[X,Y,Z];figura(nombre,B,anim,t,1,{ojos,gesto:{pose}});if(!humo) HUMOS.length=0;humos();gl.uniform1f(u.estudio,0);gl.bindVertexArray(null);
 }
 /* un mueble u objeto solo, sobre transparente y con la luz de una bombilla: los iconos de la mochila (assets/mochila.js) */
 function icono(nombre,{yaw=.6,alza=.42,centro=[0,.1,0],alto=.3,lado=320,tono=[1,1,1]}={}){
@@ -3647,7 +3728,7 @@ function panico(dt){
   if(a&&!antes.includes(a.nombre)){ // alguien acaba de llegar, aunque ya hubiera otro
    S['aporrea'+l]=1.6;
    if(audio){const pan=l==='I'?-.9:.9, k=TODOS.findIndex(p=>p.nombre===a.nombre);
-    son('sawtooth',[72,96,130,58,180][k],38,1.1,.16,pan);son('sine',46,30,1.3,.5,pan);soplo(.5,1800,200,.25,pan);
+    son('sawtooth',[72,96,130,58,180,84][k],38,1.1,.16,pan);son('sine',46,30,1.3,.5,pan);soplo(.5,1800,200,.25,pan);
     if(k===2) for(let i=0;i<9;i++) setTimeout(()=>audio&&soplo(.04,3200,2000,.3,pan),i*55+Math.random()*30);   // huesos
     if(k===4) for(let i=0;i<5;i++) setTimeout(()=>{if(audio){soplo(.05,4600,3600,.45,pan);son('sine',620*1.12**i,600*1.12**i,.22,.07,pan)}},300+i*380); // cuenta hasta cinco
     if(k===3) son('sawtooth',1600,300,.6,.09,pan);}
@@ -3656,16 +3737,20 @@ function panico(dt){
    S['aporrea'+l]=2.6+Math.random()*3;
    const pan=l==='I'?-.85:.85;
    const llama=a.nombre==='Nikolas'?[0,260,1000,1260]:[0,260,480]; // él llama dos veces y dos
-   for(const [i,t] of llama.entries()) setTimeout(()=>{if(!S||S.fin||!S[l]) return;S.golpea[l]=1;S.golpe=Math.max(S.golpe||0,.45);if(!calma) S.sacudida=.16;tocar('portazo',.34+i*.08,pan,0,.45);portazoPolvo(l)},t);
+   for(const [i,t] of llama.entries()) setTimeout(()=>{if(!S||S.fin||!S[l]) return;S.golpea[l]=1;S.golpe=Math.max(S.golpe||0,.45);if(!calma) S.sacudida=.16;tocar('portazo',.34+i*.08,pan,0,.45);portazoPolvo(l);
+    for(const id of ['gorra','lista']) if(TRUCOS[id].tipo===a.tipo&&a.ruta[a.i]===l) (S.sabe=S.sabe||{})[id]=true},t); // ya sabes quién llama
   }
  }
 }
 function oficina(){
  monitorVivo();
  if(S.e<=0&&S.red) return apagon();
- const destino=punto||[320,180];
- MIRA.x+=((destino[0]-320)/320-MIRA.x)*.06; MIRA.y+=((destino[1]-180)/180-MIRA.y)*.06;
- linterna[0]+=(destino[0]-linterna[0])*.14;linterna[1]+=(destino[1]-linterna[1])*.14;
+ const destino=punto||[320,180], tope=v=>Math.max(-1,Math.min(1,v)); // el dedo o el ratón pueden estar en las bandas de los lados: la cabeza no gira más que en el borde de la escena
+ // en el móvil la vista gira menos y por tiempo, no por fotograma: así no da saltos y la linterna se queda donde está el dedo
+ const ya=performance.now()/1000, pasa=Math.min(.1,Math.max(0,ya-(oficina.t||ya)));oficina.t=ya;
+ const gira=MOVIL?.55:1, kv=MOVIL?1-Math.exp(-pasa*2.6):.06, kl=MOVIL?1-Math.exp(-pasa*16):.14;
+ MIRA.x+=(tope((destino[0]-320)/320)*gira-MIRA.x)*kv; MIRA.y+=(tope((destino[1]-180)/180)*gira-MIRA.y)*kv;
+ linterna[0]+=(destino[0]-linterna[0])*kl;linterna[1]+=(destino[1]-linterna[1])*kl;
  S.golpe=Math.max(0,(S.golpe||0)-.012);
  for(const l of ['I','D']){
   PALANCA[l]+=((+S[l])-PALANCA[l])*.3;
@@ -3676,12 +3761,12 @@ function oficina(){
   for(const l of ['I','D']){const [bx,by]=O3D.boca(l);S['l'+l]=S.foco&&Math.hypot(linterna[0]-bx,linterna[1]-by)<(S['l'+l]?62:51)+(MOVIL?14:0)}
   O3D.dibuja(estado());
   g.drawImage(O3D.lienzo,0,0,640,360);
-  g.font="7px 'Special Elite',monospace";g.textAlign='center';g.fillStyle='#b8ab8838';
+  g.font=(MOVIL?11:7)+"px 'Special Elite',monospace";g.textAlign='center';g.fillStyle=MOVIL?'#d8cba8b0':'#b8ab8838';
   if(S.e>0) for(const [t,x,y] of O3D.rotulos()) g.fillText(t,x,y);
   const [zs,zi,zd,zm,...zt]=O3D.zonas();ZONAS.splice(0,2,zi,zd);ZONAS[3]=zm;
   const hay=estadoTrucos();ZONAS.splice(4,ZONAS.length,...zt.filter(z=>hay[z[4]]===1||hay[z[4]]===true),zs);
-  g.font="8px 'Special Elite',monospace";g.textAlign='center';
-  for(const [x,y,w,h,k] of ZONAS.slice(4).filter(z=>TRUCOS[z[4]])) g.fillStyle=hay.cerca?.[k]||k==='pila'&&S.bat<=20?'#ffd27a':'#d8c9a066',g.fillText(TRUCOS[k].rotulo,x+w/2,y-2);
+  g.font=(MOVIL?11.5:8)+"px 'Special Elite',monospace";g.textAlign='center';
+  for(const [x,y,w,h,k] of ZONAS.slice(4).filter(z=>TRUCOS[z[4]])) g.fillStyle=hay.cerca?.[k]||k==='pila'&&S.bat<=20?'#ffd27a':MOVIL?'#e6d8b0d0':'#d8c9a066',g.fillText(TRUCOS[k].rotulo,x+w/2,y-2);
   if(!FONDO.office&&S.t>.3){const c=document.createElement('canvas');c.width=1280;c.height=720;c.getContext('2d').drawImage(O3D.lienzo,0,0,1280,720);c.complete=true;FONDO.office=c}
  }else{R('#000',0,0,640,360);GT('Este navegador no puede dibujar en 3D',320,180,18,'#ff5a48','center')}
  motas();rarezaOficina();
@@ -3690,7 +3775,7 @@ function oficina(){
 }
 /* ===== HUD DIGITAL ===== */
 function GT(s,x,y,t,c='#d7ece0',a='left',fuerte=false){ // texto con aberración cromática
- g.font=t+'px '+HUD;g.textAlign=a;
+ if(MOVIL&&t<20) t*=1.22;g.font=t+'px '+HUD;g.textAlign=a;
  const d=fuerte?1.5+Math.random()*3:(Math.random()<.03?3:.8);
  g.globalAlpha=.75;g.fillStyle='#ff2a3a';g.fillText(s,x-d,y);g.fillStyle='#22e0ff';g.fillText(s,x+d,y);
  g.globalAlpha=1;g.fillStyle=c;g.fillText(s,x+(fuerte&&Math.random()<.3?(Math.random()-.5)*5:0),y);
@@ -3974,7 +4059,7 @@ function uiSis(){
  E.hidden=!!S.red;E.disabled=S.escaner>0||S.recarga>0;E.classList.toggle('on',S.escaner>0);if(E.textContent!==txt) E.textContent=txt;
  E.style.setProperty('--p',(S.escaner>0?S.escaner/ESCANER:S.recarga>0?1-S.recarga/RECARGA:0)*100+'%'); // se vacía al escanear y se llena al recargar
  $('audio').style.setProperty('--p',(S.espera>0?100-S.espera/6*100:0)+'%');
- $('audio').hidden=!l; $('yeat').hidden=!S.humo&&!S.apretando; // no desaparece hasta que lo sueltes
+ $('audio').hidden=!l; $('yeat').hidden=!S.humo&&!S.apretando;$('sis').classList.toggle('hueco',$('yeat').hidden&&S.panas.some(a=>a.tipo==='humo')); // no desaparece hasta que lo sueltes
  $('audio').disabled=S.espera>0||!!(l&&l.roto);
  $('audio').textContent=l&&l.roto?'Ya está en la puerta':S.espera>0?'Cargando...':'Poner audio';
  {const e=S.panas.find(a=>a.tipo==='humo'), si=!S.humo||S.red||e&&sala(e)===S.sel;$('yeat').textContent=S.apretando?si?'Sonando...':'Aquí no está':'Poner música'} // si no es su cámara, la música no hace nada: que se sepa
@@ -4225,7 +4310,7 @@ $('aviso').onclick=()=>{if(MUERTE.t>.7) $('aviso').hidden=true}; // un clic en c
 {const guarda=(k,v)=>{try{localStorage.setItem(k,v)}catch{}}, lee=k=>{try{return localStorage.getItem(k)}catch{return null}};
  $('vol').value=lee('panas-volumen')??80;
  $('calma').checked=(lee('panas-calma')??(matchMedia('(prefers-reduced-motion:reduce)').matches?'1':'0'))==='1';
- const aplicar=()=>{calma=$('calma').checked;$('calma-si').classList.toggle('activa',calma);$('calma-no').classList.toggle('activa',!calma);$('calma-estado').textContent=calma?'ACTIVADO: sin destellos':'DESACTIVADO: con destellos';$('calma-estado').classList.toggle('si',!calma);document.body.classList.toggle('calma',calma);volumen=$('vol').value/100;if(mezcla) mandoVol.gain.value=volumen};
+ const aplicar=()=>{calma=$('calma').checked;$('calma-si').classList.toggle('activa',calma);$('calma-no').classList.toggle('activa',!calma);$('calma-estado').textContent=calma?'sin destellos':'con destellos';$('calma-estado').classList.toggle('si',!calma);document.body.classList.toggle('calma',calma);volumen=$('vol').value/100;if(mezcla) mandoVol.gain.value=volumen};
  $('vol').oninput=()=>{guarda('panas-volumen',$('vol').value);aplicar()};
  $('calma').onchange=()=>{setTimeout(entintarTodo,30);guarda('panas-calma',$('calma').checked?'1':'0');aplicar()};
  aplicar();}

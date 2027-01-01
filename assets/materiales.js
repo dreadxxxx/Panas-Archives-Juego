@@ -13,7 +13,13 @@ const mancha = (x, px, py, r, color, W, H) => { // se repite por los bordes para
 const grano = (x, W, H, r, fuerza) => { const d = x.getImageData(0, 0, W, H), p = d.data; for (let i = 0; i < p.length; i += 4) { const v = (r() - .5) * fuerza; p[i] += v; p[i + 1] += v; p[i + 2] += v } x.putImageData(d, 0, 0) };
 const grieta = (x, r, px, py, largo, ancho) => { let a = r() * 6.28; x.lineCap = 'round'; for (let i = 0; i < largo; i++) { const nx = px + Math.cos(a) * 9, ny = py + Math.sin(a) * 9; x.lineWidth = ancho * (1 - i / largo) + .4; x.beginPath(); x.moveTo(px, py); x.lineTo(nx, ny); x.stroke(); px = nx; py = ny; a += (r() - .5) * 1.1; if (r() < .06) grieta(x, r, px, py, largo - i >> 1, ancho * .6) } };
 
-function hormigon(semilla = 41, base = '#77746b', W = 1024, H = 1024) {
+const ANTES = new Map(); // los que ya ha pintado el otro hilo
+function hormigon(semilla = 41, base = '#77746b') { const k = semilla + base, b = ANTES.get(k); if (!b) return hormigonea(semilla, base); ANTES.delete(k); return b }
+/* cada hormigón cuesta más de una décima de segundo: los que van a hacer falta se pintan antes en otro hilo, con el mismo código, y no se nota */
+function adelanta(l) {
+ return new Promise(fin => { let h; const url = URL.createObjectURL(new Blob(['const lienzo=(w,h)=>new OffscreenCanvas(w,h),azar=' + azar + ',mancha=' + mancha + ',grano=' + grano + ',grieta=' + grieta + ';' + hormigonea + ';onmessage=({data})=>{for(const [s,b] of data){const c=hormigonea(s,b).transferToImageBitmap();postMessage([s+b,c],[c])}postMessage(0)}'], { type: 'text/javascript' })), ya = () => { clearTimeout(tope); h?.terminate(); URL.revokeObjectURL(url); fin() }, tope = setTimeout(ya, 40000);
+  try { h = new Worker(url); h.onmessage = ({ data }) => data ? ANTES.set(...data) : ya(); h.onerror = ya; h.postMessage(l) } catch { ya() } }) } // si no puede, se pintan al llegar, como siempre
+function hormigonea(semilla = 41, base = '#77746b', W = 1024, H = 1024) {
  const c = lienzo(W, H), x = c.getContext('2d', { willReadFrequently: true }), r = azar(semilla);
  x.fillStyle = base; x.fillRect(0, 0, W, H);
  for (let i = 0; i < 260; i++) mancha(x, r() * W, r() * H, 30 + r() * r() * 190, ['#4a473f55', '#938f8250', '#5b544755', '#2e2b2640'][i % 4], W, H);
@@ -78,7 +84,7 @@ for (const [f, v] of Object.entries({ 0: [.18, 18, 0, .5], 1: [0, 1, 0, .2], 2: 
  26: [.35, 30, 0, .6], 27: [.55, 34, .35, 1], 28: [.03, 4, 0, .5], 29: [.5, 34, .2, 1], 30: [1.35, 70, .9, .75], 31: [.6, 50, 0, .7] })) FILAS[f] = v;
 
 const HECHAS = {}, guarda = (n, f) => (...a) => HECHAS[n + a] ??= f(...a); // cada plancha tarda en pintarse: la que ya está hecha se vuelve a usar
-return { hormigon, madera: guarda('madera', madera), acero: guarda('acero', acero), desgaste, FILAS };
+return { hormigon, adelanta, madera: guarda('madera', madera), acero: guarda('acero', acero), desgaste, FILAS };
 })();
 
 /* las pinceladas de los cuadros: decenas de miles por lienzo. Van en otro hilo; mientras se ve el boceto, y al acabar se cambia por el óleo */

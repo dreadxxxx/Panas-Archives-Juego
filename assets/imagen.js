@@ -112,6 +112,7 @@ precision highp float; in vec3 c; in vec2 q; flat in float giro; out vec4 o; voi
   T = { w, h, nivel, justo, tx: [], fb: [], rb: [], antes: null }; const fb = (c, d) => { const f = gl.createFramebuffer(); T.fb.push(f); gl.bindFramebuffer(gl.FRAMEBUFFER, f); c(); d?.(); if (gl.checkFramebufferStatus(gl.FRAMEBUFFER) !== gl.FRAMEBUFFER_COMPLETE) throw Error('framebuffer incompleto'); return f };
   const pon = (x, donde = gl.COLOR_ATTACHMENT0) => { T.tx.push(x); gl.framebufferTexture2D(gl.FRAMEBUFFER, donde, gl.TEXTURE_2D, x, 0); return x }, rb = (fmt, w, h, m, donde) => { const x = gl.createRenderbuffer(); T.rb.push(x); gl.bindRenderbuffer(gl.RENDERBUFFER, x); m ? gl.renderbufferStorageMultisample(gl.RENDERBUFFER, m, fmt, w, h) : gl.renderbufferStorage(gl.RENDERBUFFER, fmt, w, h); gl.framebufferRenderbuffer(gl.FRAMEBUFFER, donde, gl.RENDERBUFFER, x) };
   T.limpio = fb(() => { T.color = pon(tex(U.color, gl.RGBA, gl.HALF_FLOAT, MOVIL && !nivel && ligero ? gl.R11F_G11F_B10F : gl.RGBA16F /* la mitad de memoria que mover */, w, h, gl.LINEAR, nivel ? 7 : 1)); T.hondo = pon(tex(U.hondo, 0, 0, gl.DEPTH_COMPONENT24, w, h, gl.NEAREST), gl.DEPTH_ATTACHMENT) });
+  T.otra = () => fb(() => pon(tex(U.medio, gl.RGBA, gl.HALF_FLOAT, MOVIL && ligero ? gl.R11F_G11F_B10F : gl.RGBA16F, w, h, gl.NEAREST)), () => pon(tex(U.medio, 0, 0, gl.DEPTH_COMPONENT24, w, h, gl.NEAREST), gl.DEPTH_ATTACHMENT));
   const m = nivel ? Math.min(justo ? 2 : 4, gl.getParameter(gl.MAX_SAMPLES)) : 0; T.escena = m ? fb(() => rb(gl.RGBA16F, w, h, m, gl.COLOR_ATTACHMENT0), () => rb(gl.DEPTH_COMPONENT24, w, h, m, gl.DEPTH_ATTACHMENT)) : T.limpio;
   if (nivel) { T.w2 = w >> (justo ? 2 : 1); T.h2 = h >> (justo ? 2 : 1); T.aire = fb(() => { T.medio = pon(tex(U.medio, 0, 0, gl.RGBA16F, T.w2, T.h2, gl.LINEAR)) }); T.espejo = fb(() => { T.reflejo = pon(tex(U.espejo, 0, 0, gl.RGBA16F, T.w2, T.h2, gl.LINEAR, 5)) }, () => rb(gl.DEPTH_COMPONENT24, T.w2, T.h2, 0, gl.DEPTH_ATTACHMENT)) }
   gl.bindFramebuffer(gl.FRAMEBUFFER, null); return T;
@@ -122,6 +123,10 @@ precision highp float; in vec3 c; in vec2 q; flat in float giro; out vec4 o; voi
  return {
   U, destino: null, get T() { return T },
   inicio(nivel, justo = false) { montar(lienzo.width, lienzo.height, nivel, justo); this.destino = T.escena; ata(U.color, malla0); /* en calidad baja se dibuja en esa misma textura: si sigue puesta, no sale nada */ gl.bindFramebuffer(gl.FRAMEBUFFER, T.escena); gl.viewport(0, 0, T.w, T.h); gl.clearColor(0, 0, 0, 1); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT) },
+  /* lo que no se mueve, guardado con su profundidad: `clave` dice si sigue valiendo. Solo en calidad baja, sin suavizado */
+  copia(de, a) { gl.bindFramebuffer(gl.READ_FRAMEBUFFER, de); gl.bindFramebuffer(gl.DRAW_FRAMEBUFFER, a); gl.blitFramebuffer(0, 0, T.w, T.h, 0, 0, T.w, T.h, gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT, gl.NEAREST); gl.bindFramebuffer(gl.FRAMEBUFFER, this.destino) },
+  guarda(clave) { if (T.nivel) return; if (!T.quieta) T.quieta = T.otra(); this.copia(this.destino, T.quieta); T.clave = clave },
+  recupera(clave) { if (T.nivel || !T.quieta || T.clave !== clave) return false; this.copia(T.quieta, this.destino); return true },
   /* el mundo del revés, para los charcos: `pinta` dibuja la escena con la cámara reflejada */
   reflejar(pinta) { if (!T.nivel) return; ata(U.espejo, malla0); gl.disable(gl.SCISSOR_TEST); gl.bindFramebuffer(gl.FRAMEBUFFER, T.espejo); gl.viewport(0, 0, T.w2, T.h2); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT); pinta(); ata(U.espejo, T.reflejo); gl.activeTexture(gl.TEXTURE0 + U.espejo); gl.generateMipmap(gl.TEXTURE_2D); gl.activeTexture(gl.TEXTURE0); gl.bindFramebuffer(gl.FRAMEBUFFER, this.destino); gl.viewport(0, 0, T.w, T.h) },
   particulas(e, cuantas) {

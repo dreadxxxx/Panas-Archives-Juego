@@ -76,15 +76,16 @@ function pinta(e) {
   p.roto = Math.max(0, p.roto - .2); letra(x, i + 1, a + 6, Y0 + 17, 20, mano ? CLARO : '#6fbf85');
  });
  x.fillStyle = '#04140bdd'; x.fillRect(0, 0, W, 20); const son = e.huecos.filter(Boolean).length, lleno = F.lleno > 0;
- const s = e.huecos[e.sel]; letra(x, (t % 1 < .6 ? '► ' : '  ') + (s ? OBJETOS[s].nombre.toUpperCase() : 'VACÍO'), 7, 16, 20, CLARO); if (s) letra(x, (OBJETOS[s].usa ? (MOVIL ? OBJETOS[s].usa.replace(/^Q /, '') : OBJETOS[s].usa) + ' · ' : '') + (MOVIL ? 'MANTÉN: SOLTAR' : 'G SOLTAR'), X0 + 2 * PASO + 22, 16, 18, VE, 'center');
- letra(x, (lleno ? 'LLENO ' : 'CARGA ') + son + '/4', W - 7, 16, 18, lleno ? ROJO : VE, 'right');
+ const s = e.huecos[e.sel]; letra(x, (t % 1 < .6 ? '► ' : '  ') + (s ? OBJETOS[s].nombre.toUpperCase() : 'VACÍO'), 7, 17, MOVIL ? 25 : 20, CLARO); if (s) letra(x, (OBJETOS[s].usa ? (MOVIL ? OBJETOS[s].usa.replace(/^Q /, '') : OBJETOS[s].usa) + ' · ' : '') + (MOVIL ? 'MANTÉN: SOLTAR' : 'G SOLTAR'), MOVIL ? W - 7 : X0 + 2 * PASO + 22, 17 - !MOVIL, MOVIL ? 23 : 18, VE, lleno || !MOVIL ? 'center' : 'right');
+ if (lleno || !MOVIL) letra(x, (lleno ? 'LLENO ' : 'CARGA ') + son + '/4', W - 7, 16, 18, lleno ? ROJO : VE, 'right');
 }
+const agranda = g => { if (MOVIL) { g.translate(-BANDA * .3, 360); g.scale(1.18, 1.18); g.translate(0, -360) } }; // en el móvil, más grande; `hueco`, en tactil.js, cuenta con ello
 function dibuja(g, e) { // e: {huecos, sel, pila, recarga, dt, t, esconde}
  if (!F) { F = nueva(); F.pozos.forEach((p, i) => p.tipo = e.huecos[i]) } if (!marco) marco = PLANO.aparato(AN, AL); F.lleno = Math.max(0, F.lleno - e.dt);
  F.pozos.forEach((p, i) => { if (p.tipo !== e.huecos[i]) { p.antes = p.tipo; p.tipo = e.huecos[i]; p.roto = 1; F.golpe = Math.max(F.golpe, .35); F.pintado = -1 } }); if (F.sel !== e.sel) { F.sel = e.sel; F.pintado = -1 }
  if (e.esconde > .98) return; // escondido no se mira la mochila
  if (F.pintado < 0 || e.t < F.pintado || e.t - F.pintado > (baja ? .14 : .08)) { F.pintado = e.t; F.golpe = Math.max(0, F.golpe - .16); if (!calma && Math.random() < .03) F.golpe = Math.max(F.golpe, .4); pinta(e); PLANO.fallos(fin.getContext('2d'), base, e.t, F.golpe) }
- const px = 10, py = 341 - AL + e.esconde * 85; g.save(); g.drawImage(marco.caja, px - 20, py - 20, AN + 40, AL + 40); g.globalAlpha = calma ? 1 : .93 + .07 * Math.sin(e.t * 40) * Math.random(); g.drawImage(fin, px, py, AN, AL); g.globalAlpha = 1; g.drawImage(marco.cristal, px - 20, py - 20, AN + 40, AL + 40); g.restore();
+ const px = 10, py = 341 - AL + e.esconde * 85; g.save(); agranda(g); g.drawImage(marco.caja, px - 20, py - 20, AN + 40, AL + 40); g.globalAlpha = calma ? 1 : .93 + .07 * Math.sin(e.t * 40) * Math.random(); g.drawImage(fin, px, py, AN, AL); g.globalAlpha = 1; g.drawImage(marco.cristal, px - 20, py - 20, AN + 40, AL + 40); g.restore();
 }
 
 /* ---------- salud, aguante y monedas: una pantallita encima de la otra ---------- */
@@ -93,11 +94,11 @@ function estado(g, e) { // e: {vida, aire, azucar, monedas, sinAire, t, esconde}
  const al = EH / PX * AN / ANCHO; if (!eMarco) eMarco = PLANO.aparato(AN, al, 3.5); if (e.vida < eAntes - .01) eGolpe = 1; eAntes = e.vida; if (e.esconde > .98) return;
  if (e.t < eT || e.t - eT > (baja ? .14 : .08)) {
   eT = e.t; eGolpe = Math.max(0, eGolpe - .16); const x = eBase.getContext('2d'), parp = calma || e.t % .6 < .4; vidrio(x, W, EH);
-  const barra = (txt, a, v, c, n = 10) => { letra(x, txt, a, 27, 20, c === VE ? '#7fd098' : c); const b = a + txt.length * 8.6 + 8, llenos = Math.ceil(v * n - .02); for (let i = 0; i < n; i++) { const on = i < llenos && (c !== '#ff5a48' || parp); x.shadowColor = c; x.shadowBlur = on && !baja ? 5 : 0; x.fillStyle = on ? c : '#0a2415'; x.fillRect(b + i * 14, 11, 11, 18) } x.shadowBlur = 0 };
+  const barra = (txt, a, v, c, n = 10) => { letra(x, txt, a, 27, MOVIL ? 25 : 20, c === VE ? MOVIL ? '#a9e6b8' : '#7fd098' : c); const b = a + txt.length * (MOVIL ? 10.6 : 8.6) + 8, llenos = Math.ceil(v * n - .02); for (let i = 0; i < n; i++) { const on = i < llenos && (c !== '#ff5a48' || parp); x.shadowColor = c; x.shadowBlur = on && !baja ? 5 : 0; x.fillStyle = on ? c : '#0a2415'; x.fillRect(b + i * 14, 11, 11, 18) } x.shadowBlur = 0 };
   barra('SALUD', 12, e.vida, e.vida < .3 ? '#ff5a48' : VE); barra('AGUANTE', 224, e.aire, e.sinAire ? '#ff5a48' : e.azucar > 0 ? '#59c7d6' : VE); // en azul, con el azúcar dentro no se gasta
   x.fillStyle = '#ffd27a'; x.shadowColor = '#ffb52e'; x.shadowBlur = baja ? 0 : 5; x.beginPath(); x.arc(486, 20, 8, 0, 7); x.fill(); x.shadowBlur = 0; x.fillStyle = '#2a1c04'; x.fillRect(484.5, 14, 3, 12); letra(x, 'x' + e.monedas, 502, 27, 22, '#ffd27a'); PLANO.fallos(eFin.getContext('2d'), eBase, e.t, eGolpe);
  }
- const px = 10, py = 341 - AL - al - 11 + e.esconde * 105; g.save(); g.drawImage(eMarco.caja, px - 20, py - 20, AN + 40, al + 40); g.drawImage(eFin, px, py, AN, al); g.drawImage(eMarco.cristal, px - 20, py - 20, AN + 40, al + 40); g.restore();
+ const px = 10, py = 341 - AL - al - 11 + e.esconde * 105; g.save(); agranda(g); g.drawImage(eMarco.caja, px - 20, py - 20, AN + 40, al + 40); g.drawImage(eFin, px, py, AN, al); g.drawImage(eMarco.cristal, px - 20, py - 20, AN + 40, al + 40); g.restore();
 }
 
 return { OBJETOS, dibuja, estado, aviso, golpe, foto, reinicia: () => { F = null; for (const k in visto) delete visto[k] } };

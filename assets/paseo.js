@@ -195,7 +195,7 @@ function delante() {
  const P = MUNDO.dato(yo.id); if (P?.ducto) { const o = cosaCerca(); if (o) return { o, haz: () => coger(o) }; const v = tapaDentro(P); return v && { txt: v.p.meta ? 'Cerrar la rejilla' : 'Abrir la rejilla', haz: () => abreReja(v) } }
  const l = [], o = cosaCerca(), f = cofreCerca(), q = esconditeCerca(), v = puertaCerca(), r = rejaCerca(), m = maquinaCerca(), G = conGenerador(), de = (x, z) => mirando(x, z, Math.hypot(x - yo.x, z - yo.z));
  if (q) l.push({ d: de(q.x, q.z), txt: 'Esconderse', haz: () => esconderse(q) }); if (v) l.push({ d: de(v.m.x, v.m.z), txt: v.p.meta ? 'Cerrar' : 'Abrir', haz: () => abrir(v) });
- if (r) l.push({ d: r.mira, txt: { abrir: 'Abrir la rejilla', cerrar: 'Cerrar la rejilla', entrar: 'Entrar a gatas' }[r.que], haz: () => r.que === 'entrar' ? gatear(r.v) : abreReja(r.v) });
+ if (r) l.push({ d: r.mira, txt: { abrir: 'Abrir la rejilla', cerrar: 'Cerrar la rejilla', entrar: 'Entrar a ventilación' }[r.que], haz: () => r.que === 'entrar' ? gatear(r.v) : abreReja(r.v) });
  if (m && !yo.compra) l.push({ d: de(m.x, m.z) * (yo.monedas ? 1 : .7), /* sin monedas no tapa la lata que acaba de caer */ txt: yo.monedas ? 'Echar una moneda' : 'Máquina: hace falta una moneda', haz: () => comprar(m) });
  if (G) l.push(G); if (f && !(o?.cofre === f.c)) l.push({ d: f.d + .02, txt: (f.c.meta ? 'Cerrar ' : 'Abrir ') + (f.c.cajon ? 'el cajón' : f.c.que === 'armarito' ? 'el botiquín' : 'la caja'), haz: () => destapar(f.c) }); if (o) l.push({ d: o.mira + .06, o, haz: () => coger(o) });
  if (RD()) l.push(...RD().cerca(yo, de)); return l.sort((a, b) => b.d - a.d)[0] || null;
