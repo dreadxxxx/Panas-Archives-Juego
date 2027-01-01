@@ -85,7 +85,7 @@ function sala(K, o) {
    pinta(caja(an, .02, largo, 0), SUELO, T(0, -.01, z0 + largo / 2));
    if (id === 9 || id === 10 || dentro && (id > 10 || MUNDO.huecos(id, 'n').length)) pinta(MUNDO.muro(K, -an / 2, an / 2, ALTO, id > 10 ? [[0, .53, 2.26]] : MUNDO.huecos(id, 'n')), FONDO, T(0, 0, z0)); else pinta(caja(an, ALTO, .02, 0), FONDO, T(0, ALTO / 2, z0 - .01)); // por dentro, el hueco que da a la oficina
    if (dentro) K.taller.lados(LADO, borde, z0, id); else for (const s of [-1, 1]) for (let i = 0; i < tramos; i++) pinta(caja(7.4, ALTO, .02, 0), LADO, M(T(s * (borde + .01), ALTO / 2, z0 + S + i * 7.4), RY(-s * PI / 2)));
-   if (HOJAS) pinta(HOJAS, DETALLES.folios(), YO, { corte: .4 });
+   if (HOJAS) pinta(HOJAS, DETALLES.folios(), YO, { corte: .4, tono: [.62, .58, .5] });
    o.cuarto?.(plano, dentro, t, k);
    if (dentro) cierre(LADO, an, largo, z0, id);
   }

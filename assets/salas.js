@@ -199,7 +199,7 @@ function clase(K) {
    pinta(caja(ANCHO, .02, FONDO, 0), suelo, T(0, -.01, Z0 + FONDO / 2));
    pinta(caja(ANCHO, ALTO, .02, 0), paredFondo, T(0, ALTO / 2, Z0 - .01));
    if (!dentro) for (const s of [-1, 1]) pinta(caja(7.4, ALTO, .02, 0), paredLado, M(T(s * 4.41, ALTO / 2, Z0 + 3.7), RY(-s * Math.PI / 2)));
-   pinta(HOJAS, DETALLES.folios(), YO, { corte: .4 });
+   pinta(HOJAS, DETALLES.folios(), YO, { corte: .4, tono: [.62, .58, .5] });
    plano(PIZARRA, 0, 1.95, Z0 + .045, 3.42, 1.33);
    plano(LISTA, -2.72, 1.62, Z0 + .012, .74, .99, .025); plano(HORARIO, 3.25, 1.62, Z0 + .012, .86, .645, -.04);
    plano(ESFERA, -3.5, 2.28, Z0 + .068, .34, .34, 0, { corte: .5 });

@@ -343,7 +343,12 @@ function suelo(K, P, tipo) {
   else if (tipo === 'baldosas') baldosas(x, W, H, r, e);
   else if (tipo === 'tablas') {
    const g = .15 * e; for (let i = 0; i * g < W; i++) { let y = -r() * 400; while (y < H) { const l = 260 + r() * 330, v = r() * 26; x.fillStyle = `rgb(${66 + v},${43 + v * .7},${27 + v * .5})`; x.fillRect(i * g, y, g, l); for (let k = 0; k < 9; k++) { x.strokeStyle = r() < .6 ? '#1c0f0844' : '#a0744a22'; x.lineWidth = .6 + r() * 1.4; const px = i * g + r() * g; x.beginPath(); x.moveTo(px, y); x.bezierCurveTo(px + (r() - .5) * 8, y + l * .3, px + (r() - .5) * 8, y + l * .7, px, y + l); x.stroke() } x.fillStyle = '#0a0604'; x.fillRect(i * g, y + l - 2, g, 3.5); for (const k of [.2, .8]) { x.beginPath(); x.arc(i * g + g * k, y + l - 14, 2.2, 0, 7); x.fill() } y += l } x.fillStyle = '#080503'; x.fillRect(i * g - 1.6, 0, 3.2, H) }
-   P.ejes.forEach((E2, i) => { for (let k = 0; k < 3; k++) { const [ax, az] = pt(i, i ? -.7 : .1, 0), [bx, bz] = pt(i, i < P.ejes.length - 1 ? E2.L + .7 : E2.L - .1, 0); x.strokeStyle = ['#2a0f0cee', '#5a1d16ee', '#6a2a20aa'][k]; x.lineWidth = [1.3, 1.2, .9][k] * e; x.beginPath(); x.moveTo(ax, az); x.lineTo(bx, bz); x.stroke() } }); // la alfombra
+   P.ejes.forEach((E2, i) => { for (let k = 0; k < 3; k++) { const [ax, az] = pt(i, i ? -.7 : .1, 0), [bx, bz] = pt(i, i < P.ejes.length - 1 ? E2.L + .7 : E2.L - .1, 0); x.strokeStyle = ['#1c0a08f4', '#40150ff0', '#4a1c14aa'][k]; x.lineWidth = [1.3, 1.2, .9][k] * e; x.beginPath(); x.moveTo(ax, az); x.lineTo(bx, bz); x.stroke() }
+     // el dibujo: dos cenefas de hilo dorado, rombos en medio, y el centro pelado de tanto pasar
+     const de = i ? -.7 : .1, hasta = i < P.ejes.length - 1 ? E2.L + .7 : E2.L - .1, raya = (a, b, c, d) => { x.beginPath(); x.moveTo(...pt(i, a, b)); x.lineTo(...pt(i, c, d)); x.stroke() };
+     for (const s of [-1, 1]) for (const [d, g, c] of [[.545, .022, '#7a5a2c88'], [.47, .009, '#8a683488'], [.505, .03, '#140706aa']]) { x.strokeStyle = c; x.lineWidth = g * e; raya(de, d * s, hasta, d * s) }
+     x.lineWidth = .014 * e; for (let s = de; s < hasta - .1; s += .42) { const m = Math.min(hasta, s + .42), c = (s + m) / 2; x.strokeStyle = r() < .2 ? '#6a4a2422' : '#7a562c66'; raya(s, 0, c, .36); raya(c, .36, m, 0); raya(m, 0, c, -.36); raya(c, -.36, s, 0) }
+     for (let k = 0; k < (hasta - de) * 26; k++) { const [px, py] = pt(i, de + r() * (hasta - de), (r() + r() - 1) * .42), g = (.05 + r() * .16) * e, d = x.createRadialGradient(px, py, 0, px, py, g); d.addColorStop(0, r() < .55 ? '#6a50401c' : '#0a040338'); d.addColorStop(1, '#0000'); x.fillStyle = d; x.fillRect(px - g, py - g, g * 2, g * 2) } }); // la alfombra
    for (let i = 0; i < W * H / 900; i++) { x.fillStyle = r() < .5 ? '#00000038' : '#c08a6a14'; x.fillRect(r() * W, r() * H, 2 + r() * 2, 2) }
   } else {
    const base = tipo === 'tierra' ? '#6e5a42' : '#8a877c'; for (let a = 0; a < W; a += 900) for (let b = 0; b < H; b += 900) x.drawImage(horma(263 + (tipo === 'tierra'), base), a, b, 900, 900);
@@ -539,11 +544,11 @@ function hacer(P) { return K => {
    for (const { m, huecos } of PUNTAS) { const M0 = M(T(m.x, 0, m.z), RY(m.a)); pinta(muro(K, -A, A, ALTO, huecos, -A, REP), PARED, M0); if (P.zona) pinta(caja(2 * A, .12, .1, 1.2), TX.pared, M(M0, T(0, ALTO - .06, .05)), { tono: [.5, .5, .48] }) }
    if (P.ducto) for (const e of P.ejes) for (let d = .6; d < e.L; d += 1.2) for (const y of [.004, ALTO - .004]) pinta(caja(2 * A, .008, .035, 0), TX.metal, M(T(e.x + e.f[0] * d, y, e.z + e.f[1] * d), RY(e.h)), { tono: [.5, .5, .5] });
    for (const [tex, w, h, m, op] of CALCAS) if (!op?.cerca || K.detalle && !K.baja && (!K.ojo || Math.hypot(m[12] - K.ojo.x, m[14] - K.ojo.z) < 5)) K.calca(caja(w, h, .0004, 0), tex, m, op);
-   for (const [h, m] of HOJAS) pinta(h, DETALLES.folios(), m, { corte: .4 });
+   for (const [h, m] of HOJAS) pinta(h, DETALLES.folios(), m, { corte: .4, tono: [.62, .58, .5] });
    for (const f of FOCOS) { if (f.roto) continue; const w = f.malo ? falla(t, f.n) : 1; if (P.tema === 'tunel') { pinta(caja(.16, .22, .16, 0), TX.metal, M(f.m, T(0, -.02, 0)), HIERRO); pinta(caja(.1, .13, .17, 0), TX.blanco, M(f.m, T(0, -.03, 0)), { tono: [1, .62, .28], emite: 3 * des }) } else pinta(caja(.05, .04, .98, 0), TX.blanco, M(f.m, T(0, -.045, 0)), { tono: [.85, 1, .95], emite: .01 + 3.4 * w * des }) }
    if (K.detalle) { ROCES?.(); SUYO?.cuarto() } // en los reflejos de los charcos no se distinguen
    for (const { que, o, m } of COSAS) {
-    if (que === 'cartel') pinta(caja(.55, .72, .012, 0), C.cartel(K, o.t, o.p), M(m, RZ(.05)));
+    if (que === 'cartel') pinta(caja(.55, .72, .012, 0), C.cartel(K, o.t, o.p), M(m, RZ(.05)), { tono: [.62, .58, .5] });
     else if (que === 'boquete') pinta(caja(1.4, 1.22, .004, 0), HUECO, M(m, T(0, 0, .002)), { corte: .5 });
     else if (que === 'tablon') pinta(caja(1.34, .84, .002, .5), TX.carton, M(m, T(0, 0, .0232)), { tono: [.95, .72, .5] });
     else if (que === 'cuadro') { if (o.retrato != null) cuelga(K, o.retrato, m, t); DETALLES.cuadros.pinta(K, o, m) }

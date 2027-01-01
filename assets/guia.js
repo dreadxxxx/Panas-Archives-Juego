@@ -88,5 +88,5 @@ function quitaMeta() { carta.classList.remove('ve'); clearTimeout(reloj_) }
 addEventListener('keydown', e => { if (e.key === 'Enter' && carta.classList.contains('ve')) quitaMeta() });
 if (MOVIL) { carta.style.pointerEvents = 'auto'; carta.style.zIndex = 8; carta.addEventListener('pointerdown', e => { e.preventDefault(); e.stopPropagation(); quitaMeta() }) }
 const quita = ya => { if (ya || performance.now() > hasta) tira.classList.remove('ve') };
-return { abre, consejo, quita, primera: () => { if (!lee('panas-guia', 0)) abre('Cómo se gana') } , meta, quitaMeta };
+return { primeraVez() { const n = !lee('panas-meta', 0) && !Object.keys(vistos).length; guarda('panas-meta', 1); return n }, abre, consejo, quita, primera: () => { if (!lee('panas-guia', 0)) abre('Cómo se gana') } , meta, quitaMeta };
 })();

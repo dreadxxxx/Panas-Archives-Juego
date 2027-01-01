@@ -2388,8 +2388,8 @@ in vec3 vP, vN, vO, vNo; centroid in vec3 vC; centroid in vec4 vM; centroid in v
 uniform sampler2D img; uniform vec3 tono, ojo, fDir; uniform float emite, corte;
 uniform vec4 lz[5]; uniform vec3 lc[5];
 uniform vec4 sombra[10]; uniform float torcha, solo, estudio;
-uniform sampler2D det; uniform vec4 mat, filas[32]; uniform float relieve, modelado;
-uniform highp sampler2DShadow sm; uniform mat4 VPL; uniform vec4 pantalla, niebla; uniform float paso; uniform sampler2D nmap, env, espejo; uniform float hdr, tiempo, clipY, moja, amb; uniform vec2 cono, tam; uniform float rendija; uniform float gente, cubre; uniform float velo; uniform vec4 filo, her[4]; // her: dónde está herido, en reposo, y de qué tamaño
+uniform sampler2D det; uniform vec4 mat, filas[32], sust[32], clase[32], tinta[32]; uniform float relieve, modelado;
+uniform highp sampler2DShadow sm; uniform mat4 VPL; uniform vec4 pantalla, niebla; uniform float paso; uniform sampler2D nmap, env, espejo; uniform float hdr, tiempo, clipY, moja, amb; uniform vec2 cono, tam; uniform float rendija; uniform float gente, cubre; uniform float velo; uniform vec4 filo, her[4]; uniform highp sampler2DShadow sm2; uniform mat4 VPT; uniform vec4 mano, reb; uniform vec3 manoD, rebC; // mano: desde dónde alumbra la linterna, y hacia dónde; reb: la luz que rebota donde da. her: dónde está herido, en reposo, y de qué tamaño
  uniform sampler2D mapaN; // gente: 1 piel, 2 tela, 3 pelo, 4 dientes, 5 lo que lleva encima; mapaN: normal y rugosidad
 // // la lámpara de las salas 3D: hacia dónde alumbra y el mapa de lo que tapa
 float hz(vec2 p){ vec3 q=fract(vec3(p.xyx)*.1031); q+=dot(q,q.yzx+33.33); return fract((q.x+q.y)*q.z); }
@@ -2423,8 +2423,26 @@ void main(){
  vec4 m=mat; float alto=dot(t.rgb,vec3(.33))*relieve;
  vec3 no=abs(normalize(vNo)); vec2 du=no.x>no.y&&no.x>no.z?vO.zy:no.y>no.z?vO.xz:vO.xy;
  vec3 d=texture(det,du*2.6).rgb;
- if(modelado>.5){ // muebles y personajes: su material sale de la fila de la paleta, el desgaste del grano
-  m=piel>1.5?max(vM,vec4(0.,1.,0.,0.)):filas[clamp(int(vUv.y*32.),0,31)];
+ bool cosa=modelado>.5&&piel<.5; vec4 kq=vec4(0.); float canto=0., oxi=0., des=0., rugo=0.;
+ if(cosa){ // una cosa: de qué está hecha lo dice su tabla (MATERIALES.sustancia), y el desgaste empieza por los cantos
+  int f=clamp(int(vUv.y*32.),0,31); m=sust[f]; kq=clase[f]; vec4 tn=tinta[f]; float som=clamp(vUv.x*1.5,0.,1.); if(tn.w>.5) albedo=tn.rgb*mix(.1,1.25,som)*pow(tono,vec3(1.6)); else if(gente<.5) albedo=mix(vec3(dot(albedo,vec3(.3,.59,.11))),albedo,.6)*vec3(1.03,1.,.95); /* pintura y madera viejas: el color se les ha ido */
+  vec3 ax=dFdx(vN), ay=dFdy(vN), qx=dFdx(vP), qy=dFdy(vP); float pp=dot(qx,qx)+dot(qy,qy), cur=(dot(ax,qx)+dot(ay,qy))/max(pp,1e-10), le=1.-smoothstep(.0015,.007,sqrt(pp)); // cuánto se dobla la superficie: un canto se dobla mucho
+  canto=smoothstep(35.,190.,cur)*le; vec3 d2=texture(det,du*.71+.37).rgb, d3=texture(det,du*7.3+.11).rgb; float man=d2.b*.62+d.b*.38, rona=texture(det,du*.19+.23).b, picos=(d3.b-.4)*.8+(d.r-.5)*1.2;
+  albedo*=mix(1.,clamp(.4+1.4*man,.35,1.3),m.w*.9); albedo*=mix(1.,.38,m.w*(1.-som)*.8); albedo=mix(albedo,albedo*vec3(.42,.36,.27),m.w*smoothstep(.36,.62,rona*.55+d2.b*.45)*.85); // la mugre, a manchas grandes y en los rincones
+  if(kq.x>1.5&&kq.x<3.5){ // chapa y hierro: salta la pintura en los cantos, y por ahí entra el óxido y chorrea
+   float ch=texture(det,vec2(du.x*4.1,du.y*.23)).b, base=canto*.42+(man-.42)*1.7+(rona-.4)*1.1+picos*.42+(ch-.42)*1.05+(.76-som)*.6;
+   des=kq.w*smoothstep(.3,.38,base+picos*.2); oxi=min(1.,kq.z)*smoothstep(.1,.42,base+(kq.z-.6)*.3-des*.1); albedo*=mix(1.,.5+1.15*ch,.6);
+   albedo=mix(albedo,vec3(.13,.125,.118)*(.6+.8*d.r),des); m.z=mix(m.z,.8,des); m.x=mix(m.x,.9,des); rugo-=des*.14;
+   vec3 ro=mix(vec3(.035,.013,.006),vec3(.17,.058,.016),clamp(d3.r*.9+(d.b-.5)*.9,0.,1.)); albedo=mix(albedo,ro,oxi*.9); m.z*=1.-oxi*.95; m.x*=1.-oxi*.95; rugo+=oxi*.42; }
+  else if(kq.x>3.5&&kq.x<5.5){ // madera: la veta sigue la tabla; en los cantos, el barniz se ha ido
+   vec2 ve=kq.x<4.5?vec2(du.x*.55,du.y*8.):vec2(du.x*8.,du.y*.55); float g1=texture(det,ve).b, g2=texture(det,ve*2.7+.4).b; albedo*=.55+.9*(g1*.6+g2*.4); albedo=mix(albedo,albedo*1.7+vec3(.012,.008,.004),canto*.55*smoothstep(.33,.52,man)); rugo+=(g1-.4)*.25; }
+  else if(kq.x<1.5){ albedo=mix(albedo,albedo*1.35+vec3(.008),canto*.5*smoothstep(.34,.5,man)); albedo*=1.+smoothstep(.6,.75,d.r)*.5; rugo+=(.4-man)*.3; } // plástico: mate, rozado en los cantos
+  else if(kq.x>5.5&&kq.x<6.5){ albedo*=.8+.4*d3.b; albedo=mix(albedo,albedo*1.5+.006,canto*.4); }
+  else if(kq.x>8.5&&kq.x<9.5) albedo*=.5+1.*(d3.b*.5+d.b*.5);
+  else if(kq.x>7.5&&kq.x<8.5) rugo+=smoothstep(.55,.75,man)*.4; // el vidrio, con sus huellas y su polvo
+  alto=(d.r*.0016+d3.b*.0007)*kq.y*2.2-des*.00025+oxi*d3.r*.0009;
+ } else if(modelado>.5){ // los personajes: su material sale de la fila de la paleta
+  m=max(vM,vec4(0.,1.,0.,0.)); if(gente>4.5){ m.x*=.4; m.y=min(m.y,8.); m.z*=.25; } // lo que llevan encima está usado y sucio: no brilla
   albedo*=mix(1.,.35+1.3*d.b,m.w);
   float ox=smoothstep(.35,.8,d.g)*smoothstep(.6,1.,m.w)*(.45+.55*smoothstep(.2,.7,m.z+.2));
   albedo=mix(albedo,vec3(.16,.045,.008)*(.6+d.b),ox); m.x*=1.-ox*.8; m.z*=1.-ox;
@@ -2440,11 +2458,11 @@ void main(){
   vec3 px=dFdx(vP), py=dFdy(vP); vec3 r1=cross(py,N), r2=cross(N,px); float dt_=dot(px,r1);
   vec3 g=sign(dt_)*(dFdx(alto)*r1+dFdy(alto)*r2); if(abs(dt_)>1e-12) N=normalize(abs(dt_)*N-g);
  }
- vec3 N0=N; float ru=pow(2./(m.y+2.),.25), hueco=1., moj=0.; int fila=int(vUv.y*32.); float carne=modelado>.5||piel>1.5?(fila==6||fila==24||fila==11?1.:fila==0?.35:fila==13||fila==22?.2:0.):0.; if(gente>.5&&gente<4.5) carne=gente<1.5?1.:0.; vec3 fina=gente>.5&&gente<2.5?texture(mapaN,vUv).rgb:vec3(.5,.5,gente<3.5?.62:.3); float brasa=gente>.5&&gente<2.5?clamp((.25-fina.z)*4.2,0.,1.):0.; if(brasa>0.) fina.z=.8;
+ vec3 N0=N; float ru=cosa?clamp(m.y+rugo,.08,1.):pow(2./(m.y+2.),.25), hueco=1., moj=0.; int fila=int(vUv.y*32.); float carne=modelado>.5||piel>1.5?(fila==6||fila==24||fila==11?1.:fila==0?.35:fila==13||fila==22?.2:0.):0.; if(gente>.5&&gente<4.5) carne=gente<1.5?1.:0.; vec3 fina=gente>.5&&gente<2.5?texture(mapaN,vUv).rgb:vec3(.5,.5,gente<3.5?.62:.3); float brasa=gente>.5&&gente<2.5?clamp((.25-fina.z)*4.2,0.,1.):0.; if(brasa>0.) fina.z=.8;
  { // mapa de normales, de rugosidad y de huecos, sobre el propio objeto
-  float es=modelado>.5||piel>.5?2.6:.8, fu=modelado>.5||piel>.5?(piel>.5?.12:.28):relieve>0.?clamp(relieve*75.,.12,1.):.0; if(gente>.5&&gente<4.5) fu=0.; vec2 w=du*es; vec4 nm=texture(nmap,w); vec2 n2=(nm.xy*2.-1.)*fu;
+  float es=cosa?(kq.x>5.5&&kq.x<6.5?7.:kq.x>8.5?3.2:5.):piel>.5?2.6:.8, fu=cosa?kq.y+oxi*.35:piel>.5?.12:relieve>0.?clamp(relieve*75.,.12,1.):.0; if(gente>.5&&gente<4.5) fu=0.; vec2 w=du*es; vec4 nm=texture(nmap,w); vec2 n2=(nm.xy*2.-1.)*fu;
   vec3 q1=dFdx(vP), q2=dFdy(vP); vec2 w1=dFdx(w), w2=dFdy(w); vec3 p2=cross(q2,N), p1=cross(N,q1), T=p2*w1.x+p1*w2.x, B=p2*w1.y+p1*w2.y; float iv=dot(T,T)+dot(B,B);
-  if(iv>1e-20&&fu>0.){ iv=1./sqrt(iv*.5); N=normalize(N+T*n2.x*iv+B*n2.y*iv); } ru=clamp(ru+(nm.z-.5)*.42*(fu>0.?1.:0.),.1,1.); hueco=mix(1.,nm.a,min(1.,fu*1.4)); }
+  if(iv>1e-20&&fu>0.){ iv=1./sqrt(iv*.5); N=normalize(N+T*n2.x*iv+B*n2.y*iv); } ru=clamp(ru+(nm.z-.5)*(cosa?.16:.42)*(fu>0.?1.:0.),.1,1.); hueco=mix(1.,nm.a,min(1.,fu*1.4)); }
  if(gente>.5&&gente<4.5){ // la gente trae su propio relieve y su propia rugosidad, pintados
   vec2 n2=fina.xy*2.-1.; vec3 q1=dFdx(vP), q2=dFdy(vP); vec2 w1=dFdx(vUv), w2=dFdy(vUv); vec3 p2=cross(q2,N), p1=cross(N,q1), T=p2*w1.x+p1*w2.x, B=p2*w1.y+p1*w2.y; float iv=max(dot(T,T),dot(B,B));
   if(gente<2.5&&iv>1e-22){ iv=1./sqrt(iv); N=normalize(N*sqrt(max(.05,1.-dot(n2,n2)))+T*n2.x*iv-B*n2.y*iv); } ru=mix(fina.z,.3,mojado); }
@@ -2467,18 +2485,27 @@ void main(){
   float cae=lz[i].w/(1.+dl*dl*.9)*(i==0?tapa:1.); luz+=lc[i]*cae*dif; brillo+=lc[i]*cae*esp;
   if(carne>0.){ vec3 ab=vec3(.55,.24,.12); luz+=lc[i]*cae*carne*(max((vec3(nl)+ab)/(1.+ab),0.)-dif)*vec3(.72,.4,.32); luz+=lc[i]*cae*carne*vec3(.26,.075,.045)*pow(max(dot(-L,V),0.),3.)*.6; } } // la luz entra en la piel y sale más roja
  luz*=1.-solo; brillo*=1.-solo;                                          // a los Panas solo los descubre la linterna
- vec3 F=ojo-vP; float dF=length(F); F/=dF; vec3 Fg=F; if(gente>.5){ vec3 de=normalize(vec3(-fDir.z,0.,fDir.x)+1e-5); Fg=normalize(ojo+(de*.24-vec3(0.,.2,0.))*min(1.,dF)-vP); } // a la gente la linterna la alumbra desde la mano, no desde los ojos
+ vec3 F=ojo-vP; float dF=length(F); F/=dF; vec3 Fg=F, eD=fDir; float tapT=1.;
+ if(mano.w>.5){ // la linterna va en la mano: lo que tiene delante hace sombra, más blanda cuanto más lejos cae
+  Fg=mano.xyz-vP; dF=length(Fg); Fg/=dF; eD=manoD; vec3 Ng=normalize(vN); Ng*=sign(dot(Ng,Fg)); vec4 q=VPT*vec4(vP+Ng*(.01+.006*dF)+Fg*.012,1.);
+  if(q.w>.05&&dot(-Fg,eD)>cono.x-.03){ vec3 s=q.xyz/q.w*.5+.5; if(s.x>.003&&s.x<.997&&s.y>.003&&s.y<.997&&s.z<1.){ float g=fract(52.9829189*fract(dot(gl_FragCoord.xy,vec2(.06711056,.00583715))))*6.283, le=0., w=1./q.w, v=0.;
+   for(int i=0;i<4;i++){ float a=g+float(i)*1.5708; le+=1.-texture(sm2,vec3(s.xy+vec2(cos(a),sin(a))*.007,s.z-.0012*w)); } float an=mix(.0009,.0062,le*.25*smoothstep(.6,5.,dF));
+   for(int i=0;i<12;i++){ float a=g+float(i)*2.39996, b=sqrt((float(i)+.5)/12.); v+=texture(sm2,vec3(s.xy+vec2(cos(a),sin(a))*b*an,s.z-.0005*w)); } tapT=v/12.; } } }
+ else if(gente>.5){ vec3 de=normalize(vec3(-fDir.z,0.,fDir.x)+1e-5); Fg=normalize(ojo+(de*.24-vec3(0.,.2,0.))*min(1.,dF)-vP); } // a la gente la linterna la alumbra desde la mano, no desde los ojos
                                // linterna
- float cd=dot(-F,fDir), co=smoothstep(cono.x,cono.y,cd);
+ float cd=dot(-Fg,eD), co=smoothstep(cono.x,cono.y,cd);
  float haz=co*(.72+.6*smoothstep(mix(cono.x,1.,.84),1.,cd))+.14*exp(-pow((cd-mix(cono.x,cono.y,.53))/((cono.y-cono.x)*.074),2.)); // centro caliente y anillo de la lente
- vec3 foco=vec3(1.,.93,.78)*haz*torcha*(estudio>.5?11.:5.5)/(1.+dF*dF*.085); if(estudio>.5) foco*=.5+.5*smoothstep(.2,2.4,dF); if(rendija>.5) foco*=.12+.88*smoothstep(.35,.9,dF);
+ vec3 foco=(mano.w>.5?vec3(1.22,1.02,.74)*1.3:vec3(1.,.93,.78))*haz*torcha*(estudio>.5?11.:5.5)/(1.+dF*dF*.085); if(estudio>.5) foco*=.5+.5*smoothstep(.2,2.4,dF); if(rendija>.5) foco*=.12+.88*smoothstep(.35,.9,dF);
+ if(mano.w>.5){ vec3 rT=normalize(cross(eD,vec3(0.,1.,0.))), uT=cross(rT,eD); vec2 le=vec2(dot(-Fg,rT),dot(-Fg,uT))/max(cd,.1); float an=length(le); foco*=tapT*(.74+.5*ruido(le*6.+3.7))*(1.-.2*smoothstep(.02,.0,abs(an-.2-.02*ruido(le*13.))))*(1.-.35*smoothstep(.1,.0,length(le-vec2(.17,-.11)))); } // el cristal de la linterna, sucio: manchas, un cerco y una mota
  if(gente>.5){ foco*=mix(.4,1.,smoothstep(.3,2.6,dF)); float nl=dot(N,Fg); vec3 ab=gente<1.5?vec3(.32,.13,.08):gente<3.5?vec3(.1):vec3(.04); luz+=foco*max((vec3(nl)+ab)/(1.+ab),0.); brillo+=foco*ggx(N,V,Fg,ru,f0)*.55; } // de cerca, el ojo se acostumbra: la piel no se quema
- else { luz+=foco*(max(dot(N,F),0.)*.9+.1); brillo+=foco*ggx(N,V,F,ru,f0)*.6; luz+=foco*carne*vec3(.16,.05,.03); }
+ else { luz+=foco*(max(dot(N,Fg),0.)*(mano.w>.5?1.:.9)+(mano.w>.5?0.:.1)); brillo+=foco*ggx(N,V,Fg,ru,f0)*.6; luz+=foco*carne*vec3(.16,.05,.03); }
+ if(rebC.r>0.){ vec3 L=reb.xyz-vP; float d2=dot(L,L); luz+=rebC*pow(dot(N,L)*inversesqrt(d2)*.5+.5,1.5)/(1.+d2*.42); } // la luz que rebota de donde da el foco
  vec3 R=reflect(-V,N); // lo que reflejan los metales: el techo oscuro y la lámpara de la mesa
  float nv=clamp(dot(N,V),0.,1.), fr=mix(f0,.72,m.z); fr+=(1.-fr)*pow(1.-nv,5.)*(1.-ru)*.8; vec3 entorno=entorno3(R,ru*5.5)*(1.-solo)*amb*hueco; luz=(luz+entorno3(N,5.6)*amb*.55*(1.-solo))*mix(1.,hueco,.7); // luz de entorno (HDRI)
  vec3 tinte=mix(vec3(1.),albedo*3.5,m.z);
  vec3 c=albedo*luz*(1.-m.z*.55)+(brillo+entorno*fr*1.7)*tinte; vec3 propia=albedo*emite+filo.rgb*(gente>.5?pow(1.-nv,3.)*(.35+.65*max(N.y*.5+.5,0.))*(.25+albedo*1.6):vec3(0.))+(filo.w<0.?vec3(.95,.11,.012):vec3(1.,.05,.55)*filo.w)*brasa*brasa*(.25+.75*ruido(vO.xy*14.+vec2(vO.z*9.,tiempo*.35)))*(hdr>.5?1.5:.9); float seve=1.;
  if(moj>0.||(moja>0.&&N0.y>.9&&vP.y<.03&&vP.y>-.05&&modelado<.5&&piel<.5&&m.x>.3)){ vec2 s=gl_FragCoord.xy/tam+N.xz*.02; float k=.04+.75*pow(1.-nv,4.); c+=textureLod(espejo,s,mix(3.2,.4,moj)).rgb*k*mix(.4,1.,moj); } // reflejo plano del suelo
+ if(kq.x>7.5&&kq.x<8.5){ float bo=pow(1.-nv,2.4); vec3 de=refract(-V,N,.7); c=albedo*(luz*.35*(.25+bo*1.6))+entorno3(de,3.)*albedo*3.*amb*(1.-solo)+(brillo+entorno*(.05+.5*pow(1.-nv,4.))); } // el vidrio deja pasar la luz: oscuro en medio, claro en el borde
  for(int i=0;i<10;i++){ vec4 s=sombra[i]; if(s.w>0.&&N.y>.9&&abs(vP.y-s.y)<.025) c*=mix(.22,1.,smoothstep(.25,1.,length(vP.xz-s.xz)/s.w)); }
  if(estudio<.5){ float ve=co*min(1.,torcha); // apagada, apuntar no despeja nada
  seve=exp(-max(0.,length(vP-ojo)-2.0)*.17*(1.-ve*.75));                                // la oscuridad se traga el fondo
@@ -2497,7 +2524,7 @@ const vec3 ENT=vec3(${ENTORNO_M});
 in vec3 vP, vN, vO, vNo; centroid in vec3 vC; centroid in vec4 vM; centroid in vec2 vUv; out vec4 o; uniform float piel, nube; uniform vec4 cuarto, rejilla;
 uniform sampler2D img; uniform vec3 tono, ojo, fDir; uniform float emite, corte;
 uniform vec4 lz[5]; uniform vec3 lc[5]; uniform float torcha, solo, estudio;
-uniform vec4 mat, filas[32]; uniform float relieve, modelado;
+uniform vec4 mat, filas[32], sust[32], tinta[32], sombra[10]; uniform float relieve, modelado;
 uniform vec4 pantalla, niebla; uniform float hdr, tiempo, clipY, amb; uniform vec2 cono; uniform float rendija, gente, cubre, velo; uniform vec4 filo, her[4]; uniform sampler2D mapaN;
 void main(){
  if(rejilla.z>0.&&abs(vO.x-rejilla.x)<rejilla.z&&abs(vO.y-rejilla.y)<rejilla.w) discard;
@@ -2513,11 +2540,11 @@ void main(){
  vec3 albedo=max(t.rgb*tono,vec3(0.)); albedo*=albedo*(.8+.2*albedo); vec3 F=ojo-vP; float dF=length(F); F/=dF;
  vec3 N=normalize(vN); if(dot(N,F)<0.) N=-N; vec4 m=mat; int fila=int(vUv.y*32.);
  bool persona=gente>.5&&gente<4.5;
- if(modelado>.5){ m=piel>1.5?max(vM,vec4(0.,1.,0.,0.)):filas[clamp(fila,0,31)]; }
+ bool cosa=modelado>.5&&piel<.5; if(cosa){ int f=clamp(fila,0,31); m=sust[f]; if(tinta[f].w>.5) albedo=tinta[f].rgb*mix(.1,1.25,clamp(vUv.x*1.5,0.,1.))*tono*tono; else if(gente<.5) albedo=mix(vec3(dot(albedo,vec3(.3,.59,.11))),albedo,.6)*vec3(1.03,1.,.95); } else if(modelado>.5) m=max(vM,vec4(0.,1.,0.,0.));
  if(persona) m=vec4(gente<1.5?.075:gente<2.5?.03:gente<3.5?.14:.35,20.,0.,0.);
  float mojado=0.; if(gente>.5&&her[0].w>0.) for(int i=0;i<4;i++){ vec4 H=her[i]; if(H.w<=0.) break; vec3 q=vO-H.xyz; float n=.5+.5*sin(vO.x*190.+sin(vO.y*140.)*2.), d=length(vec3(q.x,q.y>0.?q.y*1.15:q.y*.5,q.z)), s=smoothstep(H.w,H.w*.42,d+(n-.5)*H.w*.5);
   float a=q.x*.86+q.y*.5, b=q.y*.86-q.x*.5, r=step(abs(a),.058)*smoothstep(H.w*.62,H.w*.3,abs(b))*smoothstep(.0085,.0035,abs(mod(a+.02,.04)-.02)); albedo=mix(mix(albedo,vec3(.05,.0035,.003),s*.93),vec3(.19,.012,.009),r); mojado=max(mojado,max(s*.85,r)); }
- float ru=pow(2./(m.y+2.),.25), carne=persona?(gente<1.5?1.:0.):modelado>.5||piel>1.5?(fila==6||fila==24||fila==11?1.:fila==0?.35:0.):0., brasa=0.;
+ float ru=cosa?m.y:pow(2./(m.y+2.),.25), carne=persona?(gente<1.5?1.:0.):modelado>.5||piel>1.5?(fila==6||fila==24||fila==11?1.:fila==0?.35:0.):0., brasa=0.;
  if(gente>.5&&gente<2.5){ vec3 fina=texture(mapaN,vUv).rgb; brasa=clamp((.25-fina.z)*4.2,0.,1.); if(brasa>0.) fina.z=.8;
   vec2 n2=fina.xy*2.-1.; vec3 q1=dFdx(vP), q2=dFdy(vP); vec2 w1=dFdx(vUv), w2=dFdy(vUv); vec3 p2=cross(q2,N), p1=cross(N,q1), T=p2*w1.x+p1*w2.x, B=p2*w1.y+p1*w2.y; float iv=max(dot(T,T),dot(B,B));
   if(iv>1e-22){ iv=inversesqrt(iv); N=normalize(N*sqrt(max(.05,1.-dot(n2,n2)))+T*n2.x*iv-B*n2.y*iv); } ru=mix(fina.z,.3,mojado); } else if(persona) ru=mix(gente<3.5?.62:.3,.3,mojado);
@@ -2533,7 +2560,7 @@ void main(){
   if(gente>.5){ foco*=mix(.4,1.,smoothstep(.3,2.6,dF)); vec3 ab=gente<1.5?vec3(.32,.13,.08):gente<3.5?vec3(.1):vec3(.04); luz+=foco*max((vec3(dot(N,Fg))+ab)/(1.+ab),0.); brillo+=foco*es*.55; }
   else { luz+=foco*(nl*.9+.1); brillo+=foco*es*.6; luz+=foco*carne*vec3(.16,.05,.03); } }
  luz+=ENT*amb*(1.-solo)*.75;
- vec3 c=albedo*luz*(1.-m.z*.3)+brillo*mix(vec3(1.),albedo*3.5,m.z);
+ vec3 c=albedo*luz*(1.-m.z*.3)+brillo*mix(vec3(1.),albedo*3.5,m.z); if(vN.y>.9&&gente<.5) for(int i=0;i<4;i++){ vec4 s=sombra[i]; if(s.w>0.&&abs(vP.y-s.y)<.03) c*=mix(.35,1.,smoothstep(.2,1.,length(vP.xz-s.xz)/s.w)); } // en el móvil, una mancha bajo cada uno
  vec3 propia=albedo*emite; if(gente>.5){ float b=1.-nv; propia+=filo.rgb*(b*b*b*(.35+.65*max(N.y*.5+.5,0.)))*(.25+albedo*1.6)+(filo.w<0.?vec3(.95,.11,.012):vec3(1.,.05,.55)*filo.w)*brasa*brasa*(hdr>.5?.95:.57); }
  float seve=1.; if(estudio<.5){ float ve=co*min(1.,torcha); seve=exp(-max(0.,dF-2.)*.17*(1.-ve*.75)-max(0.,dF-3.2)*mix(2.,.06,ve)); }
  if(niebla.w>0.&&emite<.1) c=mix(c,niebla.rgb*(hdr>.5?1.5:1.),1.-exp(-dF*niebla.w*(.45+exp(-max(vP.y,0.)*1.1))*(hdr>.5?1.05:1.)));
@@ -2544,8 +2571,8 @@ void main(){
 const hacer=(t,s)=>{const h=gl.createShader(t);gl.shaderSource(h,s);gl.compileShader(h);if(!gl.getShaderParameter(h,gl.COMPILE_STATUS)) throw Error(gl.getShaderInfoLog(h));return h};
 const P=gl.createProgram();gl.attachShader(P,hacer(gl.VERTEX_SHADER,VS));gl.attachShader(P,hacer(gl.FRAGMENT_SHADER,MOVIL?FSM:FS));gl.linkProgram(P);gl.useProgram(P);
 const U=n=>gl.getUniformLocation(P,n), A=n=>gl.getAttribLocation(P,n);
-const u={VP:U('VP'),M:U('M'),tono:U('tono'),ojo:U('ojo'),fDir:U('fDir'),emite:U('emite'),corte:U('corte'),lz:U('lz[0]'),lc:U('lc[0]'),sombra:U('sombra[0]'),torcha:U('torcha'),solo:U('solo'),estudio:U('estudio'),det:U('det'),mat:U('mat'),filas:U('filas[0]'),relieve:U('relieve'),modelado:U('modelado'),hue:U('hue[0]'),plano:U('plano'),piel:U('piel'),cuarto:U('cuarto'),nube:U('nube'),rejilla:U('rejilla'),VPL:U('VPL'),pantalla:U('pantalla'),paso:U('paso'),niebla:U('niebla'),nmap:U('nmap'),env:U('env'),espejo:U('espejo'),hdr:U('hdr'),tiempo:U('tiempo'),clipY:U('clipY'),moja:U('moja'),amb:U('amb'),rendija:U('rendija'),cono:U('cono'),tam:U('tam'),gente:U('gente'),cubre:U('cubre'),filo:U('filo'),velo:U('velo'),her:U('her[0]'),mapaN:U('mapaN')};gl.uniform1i(u.mapaN,6);gl.uniform4f(u.filo,0,0,0,-1);gl.vertexAttrib4f(A('h2'),0,0,0,0);
-gl.uniform1i(U('sm'),2); // su propia unidad: un muestreador de sombras no puede compartirla
+const u={VP:U('VP'),M:U('M'),tono:U('tono'),ojo:U('ojo'),fDir:U('fDir'),emite:U('emite'),corte:U('corte'),lz:U('lz[0]'),lc:U('lc[0]'),sombra:U('sombra[0]'),torcha:U('torcha'),solo:U('solo'),estudio:U('estudio'),det:U('det'),mat:U('mat'),filas:U('filas[0]'),sust:U('sust[0]'),clase:U('clase[0]'),tinta:U('tinta[0]'),relieve:U('relieve'),modelado:U('modelado'),hue:U('hue[0]'),plano:U('plano'),piel:U('piel'),cuarto:U('cuarto'),nube:U('nube'),rejilla:U('rejilla'),VPT:U('VPT'),mano:U('mano'),manoD:U('manoD'),reb:U('reb'),rebC:U('rebC'),VPL:U('VPL'),pantalla:U('pantalla'),paso:U('paso'),niebla:U('niebla'),nmap:U('nmap'),env:U('env'),espejo:U('espejo'),hdr:U('hdr'),tiempo:U('tiempo'),clipY:U('clipY'),moja:U('moja'),amb:U('amb'),rendija:U('rendija'),cono:U('cono'),tam:U('tam'),gente:U('gente'),cubre:U('cubre'),filo:U('filo'),velo:U('velo'),her:U('her[0]'),mapaN:U('mapaN')};gl.uniform1i(u.mapaN,6);gl.uniform4f(u.filo,0,0,0,-1);gl.vertexAttrib4f(A('h2'),0,0,0,0);
+gl.uniform1i(U('sm'),2);gl.uniform1i(U('sm2'),9); // su propia unidad: un muestreador de sombras no puede compartirla
 gl.enable(gl.DEPTH_TEST);
 gl.uniform1i(u.nmap,3);gl.uniform1i(u.env,4);gl.uniform1i(u.espejo,5);gl.uniform1f(u.amb,1);gl.uniform2f(u.cono,.9806,.9981);gl.uniform2f(u.tam,1280,720);
 const NEGRA=gl.createTexture();gl.activeTexture(gl.TEXTURE5);gl.bindTexture(gl.TEXTURE_2D,NEGRA);gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,1,1,0,gl.RGBA,gl.UNSIGNED_BYTE,new Uint8Array(4));gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.NEAREST);
@@ -2659,9 +2686,9 @@ gl.activeTexture(gl.TEXTURE1);gl.bindTexture(gl.TEXTURE_2D,DET);gl.texParameteri
 gl.uniform1i(u.det,1);gl.uniform4fv(u.filas,new Float32Array(MATERIALES.FILAS.flat()));
 {const ani=gl.getExtension('EXT_texture_filter_anisotropic');if(ani) for(const x of [TX.madera,TX.pared,TX.suelo,TX.metal]){gl.bindTexture(gl.TEXTURE_2D,x);gl.texParameterf(gl.TEXTURE_2D,ani.TEXTURE_MAX_ANISOTROPY_EXT,8)}}
 const DE_QUE=new Map([ // [brillo, pulido, metal, 0], relieve
- [TX.madera,[[.55,44,0,0],.006]],[TX.pared,[[.07,8,0,0],.016]],[TX.techo,[[.05,8,0,0],.014]],[TX.suelo,[[.35,30,0,0],.007]],
- [TX.metal,[[1,50,.8,0],.0022]],[TX.oxido,[[.4,18,.45,0],.006]],[TX.goma,[[.25,26,0,0],.001]],[TX.hoja,[[.04,6,0,0],.0008]],[TX.carton,[[.05,6,0,0],.004]],[FONDOPARED.t,[[.06,8,0,0],.014]]]);
-const LISO=[[.1,14,0,0],0];
+ [TX.madera,[[.14,7,0,0],.006]],[TX.pared,[[.07,8,0,0],.016]],[TX.techo,[[.05,8,0,0],.014]],[TX.suelo,[[.12,7,0,0],.007]],
+ [TX.metal,[[.9,24,.7,0],.0022]],[TX.oxido,[[.1,4,.1,0],.006]],[TX.goma,[[.08,6,0,0],.001]],[TX.hoja,[[.04,6,0,0],.0008]],[TX.carton,[[.05,6,0,0],.004]],[FONDOPARED.t,[[.06,8,0,0],.014]]]);
+const LISO=[[.03,5,0,0],0];
 function pinta(m,tex,modelo,{tono=[1,1,1],emite=0,corte=0,solo=0,vidrio=false}={},gente=0,nor=null){
  if(!m.piel&&!cabeMalla(m,modelo)) return;
  const [mm,rel]=vidrio?[[.09,200,0,0],0]:DE_QUE.get(tex)||LISO;
@@ -2693,7 +2720,8 @@ function tubo(base,a,b,r,tex,op){ // cilindro de un punto a otro, con las puntas
 }
 /* muebles modelados (tools/modelar_oficina.py): se pintan enteros en el sitio que les toque */
 let conDetalle=false; // etiquetas y placas (assets/detalles.js): solo en lo que se ve, no en sombras ni reflejos
-const pieza=(nombre,base,op)=>{for(const z of cargaModelo(nombre)) pinta(z.malla,z.tex,base,op);if(conDetalle) DETALLES.modelo(nombre,base,pinta)}, prop=(nombre,base,op)=>pieza('of_'+nombre,base,op);
+let deQue=null;const hechoDe=nombre=>{const q=MATERIALES.sustancia(nombre);if(q===deQue) return;deQue=q;gl.uniform4fv(u.sust,q.a);gl.uniform4fv(u.clase,q.b);gl.uniform4fv(u.tinta,q.c)};hechoDe('');
+const pieza=(nombre,base,op)=>{hechoDe(nombre);for(const z of cargaModelo(nombre)) pinta(z.malla,z.tex,base,op);hechoDe('');if(conDetalle) DETALLES.modelo(nombre,base,pinta)}, prop=(nombre,base,op)=>pieza('of_'+nombre,base,op);
 const AIRE=textura(lz(512,128,x=>{x.fillStyle='#1a0402';x.fillRect(0,0,512,128);x.strokeStyle='#7a1c10';x.lineWidth=8;x.strokeRect(10,10,492,108);
  x.fillStyle='#ffd0b8';x.textAlign='center';x.textBaseline='middle';x.font="bold 76px 'Special Elite',monospace";x.fillText('ON AIR',256,68)}));
 /* los dos huecos: cada pared lateral tiene su propio sistema de medidas */
@@ -3444,6 +3472,7 @@ function mapaSombras(lado){
  else MAPA.nuevo(lado);
  MAPA.lado=lado;return MAPA;
 }
+const usaMano=t=>{gl.activeTexture(gl.TEXTURE9);gl.bindTexture(gl.TEXTURE_2D,t);gl.activeTexture(gl.TEXTURE0)};usaMano(NADA);const MAPAS_MANO={}, REB={p:[0,0,0],c:0,id:null};
 const usaMapa=t=>{gl.activeTexture(gl.TEXTURE2);gl.bindTexture(gl.TEXTURE_2D,t);gl.activeTexture(gl.TEXTURE0)};
 function hazSala(id){ // la pinta la primera vez
  if(HECHAS[id]) return HECHAS[id];
@@ -3529,12 +3558,24 @@ function pasa(quienes,id,t,color,ojo,tijera,entrada){ // una sala entera, sobre 
  const f=1/Math.tan((R.foco?.abre||75)*Math.PI/180), n=R.foco?.cerca||.3, l=R.foco?.lejos||11;
  const VPL=M(new Float32Array([f,0,0,0,0,f,0,0,0,0,(l+n)/(n-l),-1,0,0,2*l*n/(n-l),0]),new Float32Array([x[0],y[0],z[0],0,x[1],y[1],z[1],0,x[2],y[2],z[2],0,d(x),d(y),d(z),1]));
  const lado=baja?1024:2048, mapa=MOVIL?null:mapaSombras(lado);
+ // 0: lo que ve la linterna, desde la mano. Apunta adonde miras, así que el centro cae siempre en el mismo sitio
+ let MANO=null; gl.uniform4f(u.mano,0,0,0,0);gl.uniform3f(u.rebC,0,0,0);
+ if(ojo&&mundo&&!MOVIL&&ojo.torcha>.02&&!ojo.nocturna&&!ojo.adapta){
+  const cy=Math.cos(ojo.yaw), sy=Math.sin(ojo.yaw), ca=Math.cos(ojo.alza), sa=Math.sin(ojo.alza), F=[-sy*ca,sa,-cy*ca], lad=MUNDO.libre(ojo.x-cy*.42,ojo.z+sy*.42,id)?.4:.16, p=[ojo.x-cy*lad+F[0]*.1,ojo.y-.36+F[1]*.1,ojo.z+sy*lad+F[2]*.1], meta=[0,1,2].map(i=>[ojo.x,ojo.y,ojo.z][i]+F[i]*5), D=meta.map((v,i)=>v-p[i]), l_=Math.hypot(...D), e=D.map(v=>v/l_), zz=e.map(v=>-v), lx_=Math.hypot(zz[0],zz[2])||1, xx=[zz[2]/lx_,0,-zz[0]/lx_], yy=[zz[1]*xx[2]-zz[2]*xx[1],zz[2]*xx[0]-zz[0]*xx[2],zz[0]*xx[1]-zz[1]*xx[0]], q=v=>-(v[0]*p[0]+v[1]*p[1]+v[2]*p[2]), f_=1/Math.tan(.8), n_=.12, L_=16;
+  const VPT=M(new Float32Array([f_,0,0,0,0,f_,0,0,0,0,(L_+n_)/(n_-L_),-1,0,0,2*L_*n_/(n_-L_),0]),new Float32Array([xx[0],yy[0],zz[0],0,xx[1],yy[1],zz[1],0,xx[2],yy[2],zz[2],0,q(xx),q(yy),q(zz),1])), T_=baja?1024:1536, mm=MAPAS_MANO[T_]??=(()=>{const x=hacerMapa()(T_), fb=gl.createFramebuffer();gl.bindFramebuffer(gl.FRAMEBUFFER,fb);gl.framebufferTexture2D(gl.FRAMEBUFFER,gl.DEPTH_ATTACHMENT,gl.TEXTURE_2D,x,0);gl.drawBuffers([gl.NONE]);return {t:x,fb}})();
+  usaMapa(NADA);usaMano(NADA);gl.disable(gl.SCISSOR_TEST);gl.bindFramebuffer(gl.FRAMEBUFFER,mm.fb);gl.viewport(0,0,T_,T_);gl.clear(gl.DEPTH_BUFFER_BIT);gl.enable(gl.POLYGON_OFFSET_FILL);gl.polygonOffset(1.5,3);gl.uniform4fv(u.cuarto,[0,0,0,2]);gl.uniformMatrix4fv(u.VP,false,VPT);
+  R.muebles(true,baja,t);mundo.hojas(KIT,id,entrada,true);ojo.objetos?.(id,KIT,true);for(const w of quienes) if(!w.propio) unoEnSala(w,t,{sombra:true});
+  gl.disable(gl.POLYGON_OFFSET_FILL);MANO={p,e,VPT,t:mm.t};
+  if(!entrada){ // dónde da el centro del foco, para que desde allí rebote
+   let d=.4;while(d<7&&MUNDO.libre(ojo.x+F[0]*d,ojo.z+F[2]*d,id)) d+=.2;if(F[1]<-.02) d=Math.min(d,(ojo.y-MUNDO.piso(id,ojo.x,ojo.z)-.05)/-F[1]);if(F[1]>.02) d=Math.min(d,(3-ojo.y+MUNDO.piso(id,ojo.x,ojo.z))/F[1]);
+   const w=Math.max(.15,d-.5), a=[ojo.x+F[0]*w,ojo.y+F[1]*w,ojo.z+F[2]*w], c=ojo.torcha/(1+d*d*.05), k_=REB.id===id&&Math.hypot(...a.map((v,i)=>v-REB.p[i]))<4?.22:1;REB.id=id;REB.p=REB.p.map((v,i)=>v+(a[i]-v)*k_);REB.c+=(c-REB.c)*k_}
+  if(entrada) MANO.r=0;else MANO.r=REB.c}
  // 1: lo que ve la lámpara
  if(!MOVIL){ // en el móvil no hay sombras
  usaMapa(NADA);gl.bindFramebuffer(gl.FRAMEBUFFER,mapa.fb);gl.viewport(0,0,lado,lado);gl.clear(gl.DEPTH_BUFFER_BIT);gl.enable(gl.POLYGON_OFFSET_FILL);gl.polygonOffset(2,4);
  gl.uniform4fv(u.cuarto,[0,0,0,2]);gl.uniformMatrix4fv(u.VP,false,VPL);
- R.muebles(true,baja,t);if(mundo) mundo.hojas(KIT,id,entrada,true);ojo?.objetos?.(id,KIT,true);for(const q of quienes) unoEnSala(q,t,{sombra:true});
- gl.disable(gl.POLYGON_OFFSET_FILL)} if(MOVIL&&tijera) HUECO=[tijera[0]/lienzo.width*2-1,(tijera[0]+tijera[2])/lienzo.width*2-1,tijera[1]/lienzo.height*2-1,(tijera[1]+tijera[3])/lienzo.height*2-1]; gl.bindFramebuffer(gl.FRAMEBUFFER,IMA?.destino||null);gl.uniform4fv(u.cuarto,[0,0,0,0]);if(mapa) usaMapa(mapa.t);
+ if(!mundo||R.foco||k>.02){R.muebles(true,baja,t);if(mundo) mundo.hojas(KIT,id,entrada,true);ojo?.objetos?.(id,KIT,true);for(const q of quienes) unoEnSala(q,t,{sombra:true})} // con la lámpara apagada, su sombra sobra
+ gl.disable(gl.POLYGON_OFFSET_FILL)} if(MOVIL&&tijera) HUECO=[tijera[0]/lienzo.width*2-1,(tijera[0]+tijera[2])/lienzo.width*2-1,tijera[1]/lienzo.height*2-1,(tijera[1]+tijera[3])/lienzo.height*2-1]; gl.bindFramebuffer(gl.FRAMEBUFFER,IMA?.destino||null);gl.uniform4fv(u.cuarto,[0,0,0,0]);if(mapa) usaMapa(mapa.t);if(MANO){usaMano(MANO.t);gl.uniformMatrix4fv(u.VPT,false,MANO.VPT);gl.uniform4f(u.mano,...MANO.p,1);gl.uniform3fv(u.manoD,MANO.e);if(MANO.r){gl.uniform4f(u.reb,...REB.p,1);gl.uniform3f(u.rebC,...[1,.88,.68].map(v=>v*MANO.r*(baja?.5:.62)))}}
  // 2: lo que ve la cámara, que barre despacio de lado a lado
  VPSALA=ojo?ojo.VP||vpOjo(ojo):vpSala(Math.sin(t*.45)*.045);if(!ojo&&DESVIO.ya) for(let i=0;i<16;i+=4) VPSALA[i]+=DESVIO.x*VPSALA[i+3]; /* en el móvil, el centro de la cámara va al hueco que deja el mapa */const donde=ojo?[ojo.x,ojo.y,ojo.z]:[0,2.25,7];
  gl.viewport(0,0,lienzo.width,lienzo.height);if(tijera){gl.enable(gl.SCISSOR_TEST);gl.scissor(...tijera)}gl.clear(gl.DEPTH_BUFFER_BIT);
@@ -3545,7 +3586,7 @@ function pasa(quienes,id,t,color,ojo,tijera,entrada){ // una sala entera, sobre 
  gl.uniform4fv(u.sombra,new Float32Array(pisan.flat()));
  const HU=mundo&&ojo.humo?.(id)||0;gl.uniform4fv(u.niebla,mundo&&id!=='O'?[...(R.niebla||[0,0,0]).slice(0,3).map(v=>v*(des+(ojo.nocturna?.12:0))+.03*HU),(ojo.nocturna?.05:ojo.adapta?.03:ojo.clara?.042:ojo.bruma??.07)+HU*(ojo.nocturna?.14:.4)]:R.niebla||[0,0,0,0]); /* la oscuridad se traga lo que está lejos */
  const L=R.luces(luz,c,k,!!ojo,t), LZ=new Float32Array(L.flatMap(v=>v[0])), LC=new Float32Array(L.flatMap((v,i)=>v[1].map(q=>q*(IMA?ojo?i?(R.relleno??.4)*des:.8:i?.8:1:1))));
- if(mundo&&id!=='O'){LZ.set([ojo.x,ojo.y-.25,ojo.z,1],16);LC.set(ojo.nocturna?[.62,.5,.46]:ojo.adapta===2?[.05,.055,.066]:ojo.adapta?[.42,.46,.54]:ojo.clara?[.95,.96,1.02]:[.05,.052,.06],12);ojo.focos?.(id).slice(0,2).forEach((f,i)=>{LZ.set([f.x,f.y,f.z,1],8+i*4);LC.set(f.c,6+i*3)})} // lo poco que se intuye delante; los Panas ven algo más // andando por dentro, casi todo es sombra
+ if(mundo&&id!=='O'){LZ.set([ojo.x,ojo.y-.25,ojo.z,1],16);LC.set(ojo.nocturna?[.62,.5,.46]:ojo.adapta===2?[.05,.055,.066]:ojo.adapta?[.42,.46,.54]:ojo.clara?MOVIL||!MANO?[.95,.96,1.02]:[.44,.52,.68]:[.05,.052,.06],12);ojo.focos?.(id).slice(0,2).forEach((f,i)=>{LZ.set([f.x,f.y,f.z,1],8+i*4);LC.set(f.c,6+i*3)})} // lo poco que se intuye delante; los Panas ven algo más // andando por dentro, casi todo es sombra
  gl.uniform1f(u.amb,ojo?id==='O'?.45:ojo.nocturna?.2:ojo.adapta?.085:(ojo.clara?.16:.012)+des*.4:.8);gl.uniform4fv(u.lz,LZ);gl.uniform3fv(u.lc,LC);
  const moja=IMA?.destino&&!baja&&!justo&&!entrada&&(!tijera||tijera[2]===lienzo.width)?R.moja??.55:0;
  if(moja) IMA.reflejar(()=>{ // la sala vista desde debajo del suelo, para los charcos
@@ -3561,12 +3602,12 @@ function pasa(quienes,id,t,color,ojo,tijera,entrada){ // una sala entera, sobre 
  const quieta=MOVIL&&ojo?.quieta&&IMA?.destino, hecha=quieta&&IMA.recupera(quieta); // la sala de espera no cambia: se dibuja una vez y después solo la gente
  if(!hecha){conDetalle=true;R.cuarto(!!ojo,t,k);R.muebles(false,baja,t);ojo?.objetos?.(id,KIT,false)}
  if(cuelga&&!hecha){pieza('sa_lampara',cuelga,{emite:.12*k});bola(cuelga,0,-R.cable,0,.05,.062,.05,TX.blanco,{tono:c,emite:5*k})}
- conDetalle=false;if(quieta&&!hecha) IMA.guarda(quieta);const miradas=[];for(const q of quienes) unoEnSala(q,t,{ojos:2,miradas});
- ojoHumo=donde;humos();if(R.vapores) vapor(MOVIL?R.vapores.filter(v=>v.chispas):R.vapores,t,donde);if(R.bruma&&!MOVIL) brumas(R.bruma,t,donde);if(!entrada) ojo?.mano?.(KIT);
- gl.uniform4fv(u.niebla,[0,0,0,0]);
+ conDetalle=false;if(quieta&&!hecha) IMA.guarda(quieta);const miradas=[];for(const q of quienes){conDetalle=!!q.propio&&(!MOVIL||MEJOR);unoEnSala(q,t,{ojos:2,miradas})}conDetalle=false; // lo que llevas tú en la mano se ve de cerca: con su etiqueta
+ ojoHumo=donde;humos();if(R.vapores) vapor(MOVIL?R.vapores.filter(v=>v.chispas):R.vapores,t,donde);if(R.bruma&&!MOVIL) brumas(R.bruma,t,donde);if(!entrada){conDetalle=!MOVIL||MEJOR;gl.uniform4f(u.mano,0,0,0,0);gl.uniform3f(u.rebC,0,0,0);ojo?.mano?.(KIT);conDetalle=false}
+ gl.uniform4f(u.mano,0,0,0,0);gl.uniform3f(u.rebC,0,0,0);gl.uniform4fv(u.niebla,[0,0,0,0]);
  gl.uniform1f(u.estudio,0);gl.uniform4fv(u.pantalla,[0,0,0,0]);gl.uniform4fv(u.sombra,new Float32Array(40));gl.bindVertexArray(null);
  gl.disable(gl.SCISSOR_TEST);KIT.dentro=false;KIT.ojo=null;gl.uniform2f(u.cono,.9806,.9981);gl.uniform1f(u.torcha,0);gl.uniform1f(u.amb,1);gl.uniform1f(u.rendija,0);
- const cine={VP:VPSALA,ojo:donde,t,sitio:id,lz:LZ,lc:LC,VPL,eje:[...eje,1],fDir,cono:conoT,torcha,bruma:HU?[(R.aire?.[0]||.013)+.05*HU,2.4,1]:ojo?.aire||R.aire||[ojo?.013:.007,1.5,1],alto:R.alto||3.6,...(R.cine||{}),...(ojo?ojo.nocturna&&id!=='O'?{sat:.22,expo:1.15,sombras:[1.05,.86,.82],luces:[1.12,.95,.88]}:{}:{mueve:0,expo:MOVIL?1.12:1})};
+ const cine={VP:VPSALA,ojo:donde,t,sitio:id,lz:LZ,lc:LC,VPL,eje:[...eje,1],fDir,cono:conoT,torcha,mano:MANO,pelicula:mundo&&!ojo.nocturna?1:0,bruma:HU?[(R.aire?.[0]||.013)+.05*HU,2.4,1]:ojo?.aire||R.aire||[ojo?.013:.007,1.5,1],alto:R.alto||3.6,...(R.cine||{}),...(ojo?ojo.nocturna&&id!=='O'?{sat:.22,expo:1.15,sombras:[1.05,.86,.82],luces:[1.12,.95,.88]}:{}:{mueve:0,expo:MOVIL?1.12:1})};
  return {luz,cuelga,k,miradas,cine};
 }
 function escritorio(ojo,t){ // la mesa del menú (assets/escritorio.js): una sala más, vista recta desde arriba
@@ -3909,13 +3950,24 @@ function muestra(n){
  if(!MUESTRAS[n]){const x=RECETAS[n](audio.sampleRate),b=audio.createBuffer(1,x.length,audio.sampleRate);b.getChannelData(0).set(x);MUESTRAS[n]=b}
  return MUESTRAS[n];
 }
+/* cada sitio suena distinto. [cuánto dura, qué deprisa se apaga la cola, lo que se tarda en oírla, lo clara que es, las primeras paredes: segundo y fuerza] */
+const SITIOS_ECO={pasillo:null,sala:[1.2,5.2,.012,.7,[[.009,.4],[.016,-.3],[.024,.2]]],cuarto:[.6,9.5,.006,.8,[[.005,.45],[.009,.3],[.013,-.2]]],sorda:[.45,13,.007,.4,[[.007,.22],[.013,-.12]]],
+ ducto:[.8,7,.002,1.8,[[.0031,.8],[.0062,-.7],[.0093,.6],[.0127,-.5],[.0159,.42],[.0192,-.34],[.0227,.28]]],nave:[3,2.1,.03,.75,[[.021,.4],[.036,-.32],[.055,.26],[.083,.2],[.118,-.15]]],fuera:[.5,16,.16,.35,[[.19,.12]]]};
+let ecoEntra=null,ecoYa=null;const ECOS={};
+function sitioEco(n){ // se pasa de un sitio a otro sin cortes
+ if(!audio||!eco()||ecoYa===n) return;const t=audio.currentTime,viejo=ECOS[ecoYa];if(viejo){viejo.a.gain.setTargetAtTime(0,t,.18);clearTimeout(viejo.t);viejo.t=setTimeout(()=>{try{ecoEntra.disconnect(viejo.c)}catch{}},1500)}
+ const e=ECOS[n]??=(()=>{const q=SITIOS_ECO[n],a=audio.createGain();a.gain.value=0;if(!q){convol.connect(a);a.connect(salida());return {c:convol,a}}
+  const [d,cae,tarda,claro,golpes]=q,sr=audio.sampleRate,b=audio.createBuffer(2,sr*d,sr);for(let c=0;c<2;c++){const x=b.getChannelData(c);let y=0,z=0;for(let i=sr*tarda|0;i<x.length;i++){const t=i/sr,k=Math.min(.9,.5*claro*Math.exp(-t*2.6)+.035);y+=k*(Math.random()*2-1-y);z+=k*(y-z);x[i]=z*Math.exp(-t*cae)*Math.min(1,(t-tarda)*60)}
+   for(const [t,v] of golpes){const m=(t*(1+(c?.03:0)))*sr|0;for(let q=0;q<18&&m+q<x.length;q++)x[m+q]+=v*.34*Math.exp(-q/5)*(Math.random()*.5+.5)}}
+  const c=audio.createConvolver();c.buffer=b;c.connect(a);a.connect(salida());return {c,a}})();
+ clearTimeout(e.t);try{ecoEntra.connect(e.c)}catch{};e.a.gain.setTargetAtTime(1,t,.18);ecoYa=n}
 function eco(){ // reverberación de un pasillo de hormigón: primero las paredes, una a una, y luego la cola, cada vez más sorda
- if(convol) return convol;
+ if(ecoEntra) return ecoEntra;
  const sr=audio.sampleRate,b=audio.createBuffer(2,sr*2.3,sr);
  for(let c=0;c<2;c++){const x=b.getChannelData(c);let y=0,z=0;
   for(let i=sr*.018|0;i<x.length;i++){const t=i/sr,k=.5*Math.exp(-t*2.6)+.035;y+=k*(Math.random()*2-1-y);z+=k*(y-z);x[i]=z*Math.exp(-t*3.4)*Math.min(1,(t-.018)*22)*(1+1.4*Math.exp(-t*9))}
   for(const [t,v] of [[.011,.5],[.019,.42],[.027,-.34],[.038,.3],[.053,-.22],[.071,.17]]){const n=(t+(c?.0021:0)+Math.random()*.0012)*sr|0;for(let q=0;q<22;q++) x[n+q]+=v*.32*Math.exp(-q/6)*(Math.random()*.6+.4)}}
- convol=audio.createConvolver();convol.buffer=b;convol.connect(salida());return convol;
+ convol=audio.createConvolver();convol.buffer=b;ecoEntra=audio.createGain();sitioEco('pasillo');return ecoEntra;
 }
 function tocar(n,v=1,pan=0,espera=0,humedo=.3){
  if(!audio) return;
@@ -4430,6 +4482,7 @@ requestAnimationFrame(ciclo);
 <script src="assets/sala.js"></script>
 <script src="assets/multi.js"></script>
 <script src="assets/antena.js"></script>
+<script src="assets/camara.js"></script>
 <script src="assets/paseo.js"></script>
 <script src="assets/minijuegos.js"></script>
 <script src="assets/averias.js"></script>

@@ -45,7 +45,7 @@ for (const n of PANAS_) { const P = POSES[n], yo = f => (t, k) => { const p = f(
 /* ---------- el guardia ---------- */
 const GU = POSES.Guardia, patalea = (p, t, f, s) => { const a = sin(t * f), b = sin(t * f * .83 + 2); p.musloI = [-.3 - max(0, a) * .75 * s, 0, -.12]; p.espinillaI = [.35 + max(0, a) * .9 * s, 0, 0]; p.musloD = [-.3 - max(0, b) * .75 * s, 0, .12]; p.espinillaD = [.35 + max(0, b) * .9 * s, 0, 0]; return p };
 for (const N of [GU, POSES.Guardia2]) {
- N.agarrado = (t, k = 0) => { const T = k * 1.5, lucha = suave(T, .34, .46) * (1 - suave(T, 1.0, 1.12)), b = tiron(T), cae = pulso(T, 1.15, 7), p = patalea(echado(t), t, 9, .3 + lucha * .45);
+ N.agarrado = (t, k = 0) => { const T = k * 1.5, lucha = suave(T, .34, .46) * (1 - suave(T, 1.0, 1.12)), b = tiron(T), cae = pulso(T, 1.15, 7), p = patalea(echado(t), t, 9 + lucha * 2.5, .45 + lucha * 1.05);
   p.lumbar = [-.06 - pulso(T, .32) * .16 + b * .42 - cae * .12, sin(t * 8) * .07 * lucha, sin(t * 7) * .06 * lucha]; p.torax = [-.06 - pulso(T, .32) * .1 + b * .3 - cae * .1, sin(t * 9 + 1) * .08 * lucha, 0]; p.cuello = [-.1 - b * .16, 0, 0]; // se dobla por la cintura: las piernas se quedan en el suelo
   p.craneo = [-.2 - b * .22 + rebota(T, .32, 28, 9) * .3 + rebota(T, 1.15, 28, 8) * .4 + sin(t * 23) * .07 * b, sin(t * 11) * .2 * lucha, sin(t * 13) * .1 * b]; // la cabeza se le va hacia atrás, y al soltarlo da contra el suelo
   p.brazoI = [-1.5, 0, -.35]; p.antebrazoI = [-1.4, 0, .4]; p.brazoD = [-1.5, 0, .35]; p.antebrazoD = [-1.4, 0, -.4]; p.dedosI = p.dedosD = [.9, 0, 0]; return mez(p, N.rastras(t), suave(T, 1.12, 1.42)) };

@@ -49,7 +49,7 @@ float ruido(vec3 x){ vec3 i=floor(x),f=fract(x); f=f*f*(3.-2.*f); return mix(mix
 `;
  /* media resolución: rgb = luz que se queda en el aire, a = oclusión */
  const AIRE = COMUN + `
-uniform highp sampler2DShadow sm; uniform mat4 VPL; uniform vec4 lz[5]; uniform vec3 lc[5]; uniform vec4 eje; uniform vec4 bruma; uniform vec3 fDir; uniform vec2 cono; uniform float torcha, radio;
+uniform highp sampler2DShadow sm; uniform mat4 VPL; uniform vec4 lz[5]; uniform vec3 lc[5]; uniform vec4 eje; uniform vec4 bruma; uniform vec3 fDir; uniform vec2 cono; uniform float torcha, radio; uniform highp sampler2DShadow sm2; uniform mat4 VPT; uniform vec4 mano; uniform vec3 manoD;
 void main(){
  vec3 P=sitio(uv), V=P-ojo; float L=length(V); V/=L; float g=ign(gl_FragCoord.xy+fract(t*7.)*61.);
  // oclusión ambiental: cuánto tapan los rincones de alrededor
@@ -57,7 +57,8 @@ void main(){
  for(int i=0;i<9;i++){ float a=(float(i)+g)*2.39996, z=1.-(float(i)+.5)/9.*.92; vec3 d=vec3(cos(a)*sqrt(1.-z*z),sin(a)*sqrt(1.-z*z),z); vec3 u=normalize(abs(N.y)<.9?cross(N,vec3(0.,1.,0.)):cross(N,vec3(1.,0.,0.))), w=cross(N,u);
   vec3 q=P+N*.015*(1.+L*.3)+(u*d.x+w*d.y+N*d.z)*R*(.25+.75*fract(g+float(i)*.618)); vec4 c=VP*vec4(q,1.); if(c.w<.02) continue; vec2 s=c.xy/c.w*.5+.5; if(s.x<0.||s.x>1.||s.y<0.||s.y>1.) continue;
   float real=length(sitio(s)-ojo), mio=length(q-ojo); tapado+=step(real+.012+L*.002,mio)*smoothstep(R*2.2,R*.4,mio-real); }
- float ao=pow(clamp(1.-tapado/9.*1.25,0.,1.),1.35);
+ float roce=0.; for(int i=0;i<5;i++){ float a=(float(i)+g)*2.39996; vec3 u=normalize(abs(N.y)<.9?cross(N,vec3(0.,1.,0.)):cross(N,vec3(1.,0.,0.))), w=cross(N,u), q=P+N*(.012+L*.002)+(u*cos(a)+w*sin(a))*.055*(.4+.6*fract(g+float(i)*.618))+N*.02; vec4 c=VP*vec4(q,1.); if(c.w<.02) continue; vec2 s=c.xy/c.w*.5+.5; if(s.x<0.||s.x>1.||s.y<0.||s.y>1.) continue; float real=length(sitio(s)-ojo), mio=length(q-ojo); roce+=step(real+.006+L*.0015,mio)*smoothstep(.22,.03,mio-real); } // y lo que se toca de verdad: una sombra corta y prieta
+ float ao=pow(clamp(1.-tapado/9.*1.25,0.,1.),1.35)*(1.-.62*roce/5.*smoothstep(7.,2.,L));
  // luz volumétrica: se anda por el rayo sumando la niebla que está iluminada
  vec3 luz=vec3(0.); float tope=min(L,13.); const int PASOS=15; float dp=tope/float(PASOS);
  for(int i=0;i<PASOS;i++){ vec3 q=ojo+V*dp*(float(i)+g);
@@ -65,12 +66,17 @@ void main(){
   vec3 a=vec3(0.); for(int k=0;k<5;k++){ vec3 l=lz[k].xyz-q; float d2=dot(l,l), f=lz[k].w/(1.+d2*.9);
    if(k==0&&eje.w>.5){ f*=smoothstep(0.,.34,dot(-l/sqrt(d2),eje.xyz)); vec4 s=VPL*vec4(q,1.); if(s.w>0.){ vec3 c=s.xyz/s.w*.5+.5; if(c.x>.002&&c.x<.998&&c.y>.002&&c.y<.998&&c.z<1.) f*=texture(sm,vec3(c.xy,c.z-.0006)); } f*=1.7; }
    a+=lc[k]*f; }
-  if(torcha>0.){ float s=dp*(float(i)+g); a+=vec3(1.,.93,.78)*torcha*2.6*smoothstep(cono.x-.04,cono.y,dot(V,fDir))/(1.+s*s*.35); }
+  if(mano.w>.5&&torcha>0.){ vec3 l=q-mano.xyz; float s=length(l), f=smoothstep(cono.x-.04,cono.y,dot(l/s,manoD)); if(f>0.){ vec4 k=VPT*vec4(q,1.); if(k.w>.1){ vec3 c=k.xyz/k.w*.5+.5; if(c.x>.002&&c.x<.998&&c.y>.002&&c.y<.998&&c.z<1.) f*=texture(sm2,vec3(c.xy,c.z-.0008)); } a+=vec3(1.,.93,.78)*torcha*2.5*f*smoothstep(.15,2.2,s)/(1.+s*s*.3); } } // el haz sale de la mano, y los muebles lo cortan
+  else if(torcha>0.){ float s=dp*(float(i)+g); a+=vec3(1.,.93,.78)*torcha*2.6*smoothstep(cono.x-.04,cono.y,dot(V,fDir))/(1.+s*s*.35); }
   luz+=a*den*dp; }
  o=vec4(luz*bruma.z,ao); }`;
  /* a pantalla */
  const FINAL = COMUN + `
-uniform float nivel, mueve, expo, sat, resplandor; uniform vec3 sombras, luces; uniform float suma, cctv;
+uniform float nivel, mueve, expo, sat, resplandor; uniform vec3 sombras, luces; uniform float suma, cctv, pelicula; uniform sampler2D adap;
+vec3 agx(vec3 v){ // la curva de AgX: los tonos fuertes se aclaran sin quemarse de color
+ v=mat3(.842479062,.0423282423,.0423756950,.0784335955,.878468636,.0784336050,.0792237451,.0791661274,.879142974)*v; v=clamp((log2(max(v,1e-10))+12.47393)/16.5,0.,1.);
+ vec3 x2=v*v, x4=x2*x2; v=15.5*x4*x2-40.14*x4*v+31.96*x4-6.868*x2*v+.4298*x2+.1191*v-.00232;
+ v=mat3(1.19687901,-.0528968518,-.0529716355,-.0980208811,1.15190313,-.0980434501,-.0990297,-.0989611769,1.15107367)*v; float l=dot(v,vec3(.2126,.7152,.0722)); v=pow(max(v,0.),vec3(1.18)); v=l+(v-l)*1.12; return pow(max(v,0.),vec3(2.2)); }
 vec3 aces(vec3 x){ return clamp((x*(2.51*x+.03))/(x*(2.43*x+.59)+.14),0.,1.); }
 void main(){
  vec2 c=uv-.5; float r2=dot(c,c); vec3 col;
@@ -84,7 +90,7 @@ void main(){
   vec3 b=textureLod(color,uv,2.5).rgb*.35+textureLod(color,uv,4.).rgb*.35+textureLod(color,uv,5.6).rgb*.3; col+=max(b-.12,0.)*resplandor;
  } else col=textureLod(color,uv,0.).rgb;
  // etalonaje: sombras frías, luces cálidas, poco color y negros de verdad
- col=aces(col*expo); float l=dot(col,vec3(.299,.587,.114)); col=mix(vec3(l),col,sat); col*=mix(sombras,luces,smoothstep(.0,.55,l)); col=mix(col,col*col*(3.-2.*col),.28);
+ if(nivel>.5&&pelicula>.5) col*=texture(adap,vec2(.5)).r; col=pelicula>.5?agx(col*expo*1.5):aces(col*expo); float l=dot(col,vec3(.299,.587,.114)); col=mix(vec3(l),col,sat); col*=mix(sombras,luces,smoothstep(.0,.55,l)); col=mix(col,col*col*(3.-2.*col),.28);
  col=pow(max(col,0.),vec3(1./2.2)); col*=1.-r2*.55; col+=(fract(sin(dot(gl_FragCoord.xy+fract(t)*91.,vec2(12.9898,78.233)))*43758.5453)-.5)*suma;
  if(cctv>.5){ col=mix(col,vec3(.11,.227,.165),.133); col=mix(vec3(dot(col,vec3(.3,.59,.11))),col,.15)*vec3(.824,.957,.855); col=1.-(1.-col)*vec3(.969,.929,.953); } // el verde de las cámaras, en el móvil
  o=vec4(col,1.); }`;
@@ -101,7 +107,12 @@ void main(){ float s=float(gl_InstanceID)+1.; vec3 b=vec3(h(s),h(s+.37),h(s+.71)
 precision highp float; in vec3 c; in vec2 q; flat in float giro; out vec4 o; void main(){ vec2 p=q; if(giro!=0.){ float a=giro; p=mat2(cos(a),-sin(a),sin(a),cos(a))*q; p.y*=1.+1.4*abs(sin(giro*.7)); } float k=smoothstep(1.,.35,length(p)); o=vec4(c*k,0.); }`;
  const programa = (v, f, nombres) => { const h = (t, s) => { const q = gl.createShader(t); gl.shaderSource(q, s); gl.compileShader(q); if (!gl.getShaderParameter(q, gl.COMPILE_STATUS)) throw Error(gl.getShaderInfoLog(q)); return q }, p = gl.createProgram(); gl.attachShader(p, h(gl.VERTEX_SHADER, v)); gl.attachShader(p, h(gl.FRAGMENT_SHADER, f)); gl.linkProgram(p); if (!gl.getProgramParameter(p, gl.LINK_STATUS)) throw Error(gl.getProgramInfoLog(p)); const u = {}; for (const n of nombres) u[n] = gl.getUniformLocation(p, /^(lz|lc)$/.test(n) ? n + '[0]' : n); return { p, u } };
  const comunes = ['color', 'hondo', 'medio', 'INV', 'VPA', 'VP', 'ojo', 'px', 't'], luces5 = ['lz', 'lc', 'fDir', 'cono', 'torcha'];
- const aire = programa(VERT, AIRE, [...comunes, ...luces5, 'sm', 'VPL', 'eje', 'bruma', 'radio']), final = programa(VERT, FINAL, [...comunes, 'nivel', 'mueve', 'expo', 'sat', 'resplandor', 'sombras', 'luces', 'suma', 'cctv']), polvo = programa(PV, PF, ['VP', 'ojo', 'der', 'arr', ...luces5, 't', 'alto', 'ceniza']);
+ const aire = programa(VERT, AIRE, [...comunes, ...luces5, 'sm', 'VPL', 'eje', 'bruma', 'radio', 'sm2', 'VPT', 'mano', 'manoD']), final = programa(VERT, FINAL, [...comunes, 'nivel', 'mueve', 'expo', 'sat', 'resplandor', 'sombras', 'luces', 'suma', 'cctv', 'pelicula', 'adap']), polvo = programa(PV, PF, ['VP', 'ojo', 'der', 'arr', ...luces5, 't', 'alto', 'ceniza']);
+ /* la pupila: cuánta luz hay en el centro de lo que se mira, y se tarda un par de segundos en hacerse a ella. Poco: lo oscuro sigue oscuro */
+ const mide = programa(VERT, `#version 300 es
+precision highp float; in vec2 uv; out vec4 o; uniform sampler2D color; void main(){ float s=0., n=0.; for(int y=0;y<5;y++) for(int x=0;x<5;x++){ vec2 p=(vec2(x,y)+.5)/5., c=p-.5; float w=exp(-dot(c,c)*7.); s+=w*dot(min(textureLod(color,p,5.).rgb,vec3(3.)),vec3(.3,.6,.1)); n+=w; } o=vec4(clamp(pow(.085/(s/n+.012),.34),.72,1.42)); }`, ['color']);
+ let ADAP = null, tAdap = -1; const pupila = t => { const nueva = !ADAP; if (nueva) { const x = tex(10, 0, 0, gl.RGBA16F, 1, 1, gl.NEAREST), f = gl.createFramebuffer(); gl.bindFramebuffer(gl.FRAMEBUFFER, f); gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, x, 0); ADAP = { x, f } } const dt = t - tAdap, a = nueva || dt < 0 || dt > 1 ? 1 : 1 - Math.exp(-dt * 1.5); tAdap = t;
+  gl.bindFramebuffer(gl.FRAMEBUFFER, ADAP.f); gl.viewport(0, 0, 1, 1); gl.useProgram(mide.p); gl.uniform1i(mide.u.color, U.color); gl.enable(gl.BLEND); gl.blendColor(0, 0, 0, a); gl.blendFunc(gl.CONSTANT_ALPHA, gl.ONE_MINUS_CONSTANT_ALPHA); ata(10, malla0); gl.drawArrays(gl.TRIANGLES, 0, 3); gl.disable(gl.BLEND); ata(10, ADAP.x) };
  const vacio = gl.createVertexArray(), U = { color: 6, hondo: 7, medio: 8, espejo: 5 };
  const tex = (unidad, fmt, tipo, dentro, w, h, filtro, niveles) => { const x = gl.createTexture(); gl.activeTexture(gl.TEXTURE0 + unidad); gl.bindTexture(gl.TEXTURE_2D, x); gl.texStorage2D(gl.TEXTURE_2D, niveles || 1, dentro, w, h); for (const [k, v] of [[gl.TEXTURE_MIN_FILTER, niveles > 1 ? gl.LINEAR_MIPMAP_LINEAR : filtro], [gl.TEXTURE_MAG_FILTER, filtro], [gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE], [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE]]) gl.texParameteri(gl.TEXTURE_2D, k, v); gl.activeTexture(gl.TEXTURE0); return x };
  let T = null; const mips = (w, h) => Math.floor(Math.log2(Math.max(w, h))) + 1;
@@ -142,10 +153,11 @@ precision highp float; in vec3 c; in vec2 q; flat in float giro; out vec4 o; voi
    gl.disable(gl.DEPTH_TEST); gl.disable(gl.BLEND); gl.bindVertexArray(vacio); ata(U.color, T.color); ata(U.hondo, T.hondo); if (N) { gl.activeTexture(gl.TEXTURE0 + U.color); gl.generateMipmap(gl.TEXTURE_2D); gl.activeTexture(gl.TEXTURE0) }
    const INV = inversa(e.VP), a = T.antes, sigue = a && a.sitio === e.sitio && e.t - a.t < .2 && e.t >= a.t && Math.hypot(...a.ojo.map((v, i) => v - e.ojo[i])) < 1.5, comun = u => { gl.uniform1i(u.color, U.color); gl.uniform1i(u.hondo, U.hondo); gl.uniform1i(u.medio, U.medio); gl.uniformMatrix4fv(u.INV, false, INV); gl.uniformMatrix4fv(u.VP, false, e.VP); gl.uniformMatrix4fv(u.VPA, false, sigue ? a.VP : e.VP); gl.uniform3fv(u.ojo, e.ojo); gl.uniform1f(u.t, e.t % 1000) };
    if (N) {
-    const { p, u } = aire; ata(U.medio, malla0); gl.useProgram(p); comun(u); gl.uniform2f(u.px, 1 / T.w2, 1 / T.h2); this.luces(u, e); gl.uniform1i(u.sm, 2); gl.uniformMatrix4fv(u.VPL, false, e.VPL || e.VP); gl.uniform4fv(u.eje, e.eje || [0, -1, 0, 0]); gl.uniform4fv(u.bruma, [...(e.bruma || [.05, 1.2, 1]), 0]); gl.uniform1f(u.radio, e.radio || .5);
+    const { p, u } = aire; ata(U.medio, malla0); gl.useProgram(p); comun(u); gl.uniform2f(u.px, 1 / T.w2, 1 / T.h2); this.luces(u, e); gl.uniform1i(u.sm, 2); gl.uniform1i(u.sm2, 9); gl.uniform4fv(u.mano, e.mano ? [...e.mano.p, 1] : [0, 0, 0, 0]); if (e.mano) { gl.uniform3fv(u.manoD, e.mano.e); gl.uniformMatrix4fv(u.VPT, false, e.mano.VPT); } gl.uniformMatrix4fv(u.VPL, false, e.VPL || e.VP); gl.uniform4fv(u.eje, e.eje || [0, -1, 0, 0]); gl.uniform4fv(u.bruma, [...(e.bruma || [.05, 1.2, 1]), 0]); gl.uniform1f(u.radio, e.radio || .5);
     gl.bindFramebuffer(gl.FRAMEBUFFER, T.aire); gl.viewport(0, 0, T.w2, T.h2); gl.drawArrays(gl.TRIANGLES, 0, 3); ata(U.medio, T.medio);
    }
-   { const { p, u } = final; gl.useProgram(p); comun(u); gl.uniform2f(u.px, 1 / T.w, 1 / T.h); gl.uniform1f(u.nivel, N); gl.uniform1f(u.mueve, sigue ? e.mueve ?? .7 : 0); gl.uniform1f(u.expo, e.expo || .8); gl.uniform1f(u.sat, e.sat ?? .8); gl.uniform1f(u.resplandor, e.resplandor ?? .5); gl.uniform3fv(u.sombras, e.sombras || [.82, 1, 1.08]); gl.uniform3fv(u.luces, e.luces || [1.06, 1, .9]); gl.uniform1f(u.suma, MOVIL ? 0 : e.grano ?? .02); gl.uniform1f(u.cctv, e.cctv || 0);
+   if (N && e.pelicula) pupila(e.t);
+   { const { p, u } = final; gl.useProgram(p); gl.uniform1i(u.adap, 10); gl.uniform1f(u.pelicula, e.pelicula || 0); comun(u); gl.uniform2f(u.px, 1 / T.w, 1 / T.h); gl.uniform1f(u.nivel, N); gl.uniform1f(u.mueve, sigue ? e.mueve ?? .7 : 0); gl.uniform1f(u.expo, e.expo || .8); gl.uniform1f(u.sat, e.sat ?? .8); gl.uniform1f(u.resplandor, e.resplandor ?? .5); gl.uniform3fv(u.sombras, e.sombras || [.82, 1, 1.08]); gl.uniform3fv(u.luces, e.luces || [1.06, 1, .9]); gl.uniform1f(u.suma, MOVIL ? 0 : e.grano ?? .02); gl.uniform1f(u.cctv, e.cctv || 0);
      gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.viewport(0, 0, T.w, T.h); gl.drawArrays(gl.TRIANGLES, 0, 3) }
    T.antes = { VP: new Float32Array(e.VP), ojo: [...e.ojo], t: e.t, sitio: e.sitio }; this.destino = null; gl.enable(gl.DEPTH_TEST); gl.bindVertexArray(null); gl.useProgram(e.P);
   }
