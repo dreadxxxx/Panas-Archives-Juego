@@ -37,7 +37,7 @@ function postura(n, t, q) { // las garras del ataque, con la cara siempre de fre
 let suma = null, tapa = null;
 function cara(f, t) { // el borrón: la media de varios instantes
  const n = f.a.nombre, L = O3D.lienzo, N = baja ? 2 : t > CLAVA ? 1 : 8, W = L.width, H = L.height; suma = suma || document.createElement('canvas'); if (suma.width !== W || suma.height !== H) { suma.width = W; suma.height = H }
- const x = suma.getContext('2d'); x.globalCompositeOperation = 'source-over'; x.clearRect(0, 0, W, H); x.globalCompositeOperation = 'lighter'; x.globalAlpha = 1 / N;
+ const x = suma.getContext('2d'); x.setTransform(1, 0, 0, 1, 0, 0); x.globalCompositeOperation = 'source-over'; x.clearRect(0, 0, W, H); x.globalCompositeOperation = 'lighter'; x.globalAlpha = 1 / N;
  for (let i = 0; i < N; i++) { const s = t - i / N * .036, q = momento(n, s, f.m); O3D.primerPlano(n, { ...q, t: s + 1, luz: deEl(f), humo: t > .84, pose: postura(n, s, q) }); x.drawImage(L, 0, 0) }
  x.globalAlpha = 1; g.drawImage(suma, 0, 0, 640, 360);
 }
@@ -58,10 +58,11 @@ function dibujo(f, t) { // sin 3D: su ilustración, con los mismos golpes
  if (f.ojos) { const T = f.ojos, e = m.width / 344; f.ojos = null; g.save(); g.globalCompositeOperation = 'lighter'; for (const [a, b] of [[104.5, 157], [158.5, 154.5]]) { const X = a * e - r.cara[0] * m.width, Y = b * e - r.cara[1] * m.height, px = (T.a * X + T.c * Y + T.e) / 2 - BANDA, py = (T.b * X + T.d * Y + T.f) / 2, R_ = Math.max(1.6, Math.hypot(T.c, T.d) * 2.1 * e), d = g.createRadialGradient(px, py, 0, px, py, R_ * 2); d.addColorStop(0, '#9dffb0'); d.addColorStop(.35, 'rgba(40,190,80,.8)'); d.addColorStop(1, 'rgba(0,60,20,0)'); g.fillStyle = d; g.fillRect(px - R_ * 2, py - R_ * 2, R_ * 4, R_ * 4) } g.restore() } // a oscuras solo le brillan los ojos
 }
 const copia = c => { const k = Object.assign(document.createElement('canvas'), { width: 960, height: 540 }); k.getContext('2d').drawImage(c, 0, 0, 960, 540); return k };
+const plano = f => f.techo ? { x: 0, y: 1.32, z: .3, yaw: 0, alza: .9, f: .6 } : { x: -f.m, y: 1.32, z: .05, yaw: .83 * f.m, alza: -.04, f: .65, apunta: [-2.2 * f.m, .95, -2.8] };
 function empieza(f) { // lo que se estaba viendo, y la puerta por la que entra vista desde un paso atrás, sin la mesa en medio
  const l = ladoDe(f.a); f.techo = l === 'T'; f.apagon = sinCorriente(); f.luz = 1; f.m = l === 'D' ? -1 : 1; f.antes = copia($('c')); if (!O3D) return void (f.sala = lista(FONDO.office) ? copia(FONDO.office) : f.antes);
  const e = estado(); e.apagado = f.apagon; e.sacude = 0; e.panas = []; e.bateria = 100; e.encendida = !f.techo && !f.apagon;
-  e.plano = f.techo ? { x: 0, y: 1.32, z: .3, yaw: 0, alza: .9, f: .6 } : { x: -f.m, y: 1.32, z: .05, yaw: .83 * f.m, alza: -.04, f: .65, apunta: [-2.2 * f.m, .95, -2.8] }; /* la mesa queda fuera */ O3D.dibuja(e); O3D.dibuja(e); f.sala = copia(O3D.lienzo); // dos veces: la primera arrastra la vista anterior
+  e.plano = plano(f); /* la mesa queda fuera */ O3D.dibuja(e); O3D.dibuja(e); f.sala = copia(O3D.lienzo); // dos veces: la primera arrastra la vista anterior
 }
 function fondo(f, t) { // vuelve la cabeza de golpe, y luego la oficina a oscuras y dando tumbos
  const A = 320 + BANDA, v = lim(t / VUELVE), gira = u => 1 - (1 - lim(u / VUELVE)) ** 2, k = calma ? .2 : 1, z = 1.06 + .1 * lim(t / CLAVA), s = lim((CLAVA - t) / .3) * k; g.save(); g.translate(320 + sin(t * 71) * 9 * s, 180 + sin(t * 59 + 1) * 8 * s); g.rotate(sin(t * 43) * .02 * s); g.scale(z, z);
@@ -103,8 +104,15 @@ const FUERZA = .8; // el volumen del susto
 const dura = n => (GRABADO[n]?.duration || LARGO) / (n === 'Monika' && GRABADO[n] ? AGUDO : 1);
 function suena(n) {
  const a = GRABADO[n]; if (a) { a.pause(); a.currentTime = 0; a.volume = Math.min(1, volumen * FUERZA * (n === 'corte' ? .55 : 1)); a.play().catch(() => {}); return }
- if (!audio) return; const s = audio.createBufferSource(), v = audio.createGain(); s.buffer = chillido(n); v.gain.value = n === 'corte' ? .9 : .55; s.connect(v).connect(salida()); s.start();
+ if (!audio) return; const s = audio.createBufferSource(), v = audio.createGain(); s.buffer = chillido(n); v.gain.value = n === 'corte' ? .9 : .55; s.connect(v).connect(salida()); s.start(); suena.s = s;
 }
 
-return { DURA, CORTA, dura, ladoDe, pinta, suena, chillido, bocaMonika };
+function ensaya(p) { // para la ficha: el mismo susto, fuera de la noche
+ const f = { a: { nombre: p.nombre, tipo: p.tipo, va: /^(Claudenso|Nikolas)$/.test(p.nombre) ? 'D' : 'I' }, t: DURA, dura: DURA, apagon: false, luz: 1 }, l = ladoDe(f.a); f.techo = l === 'T'; f.m = l === 'D' ? -1 : 1;
+ if (O3D) { const d = { I: 0, D: 0 }, e = { t: 9, calor: 0, aire: false, trucos: null, golpe: 0, apagado: false, hora: 2, noche: 1, energia: 60, uso: 1, peligro: 0, panas: [], golpea: d, p: d, cerrada: {}, rota: {}, palanca: d, cambios: [], luz: {}, bateria: 100, encendida: !f.techo, sensor: false, bateriaSensor: 100, sacude: 0, mira: [0, 0], foco: [320, 180], oscuro: false, movimiento: false, plano: { x: 0, y: 1.32, z: .1, yaw: 0, alza: 0, f: .65 } }; O3D.dibuja(e); O3D.dibuja(e); f.antes = copia(O3D.lienzo); e.plano = plano(f); O3D.dibuja(e); O3D.dibuja(e); f.sala = copia(O3D.lienzo) }
+ else f.sala = f.antes = copia(lista(FONDO.office) ? FONDO.office : $('c'));
+ return f;
+}
+const calla = () => { for (const k in GRABADO) GRABADO[k].pause(); suena.s?.stop(); suena.s = null };
+return { ensaya, calla, DURA, CORTA, dura, ladoDe, pinta, suena, chillido, bocaMonika };
 })();

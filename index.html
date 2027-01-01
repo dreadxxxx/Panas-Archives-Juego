@@ -5,6 +5,9 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Panas Archives</title>
 <link rel="icon" href="assets/icono.png">
+<link rel="apple-touch-icon" href="assets/icono.png">
+<meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="apple-mobile-web-app-title" content="Panas Archives">
+<script src="assets/ios.js"></script>
 <meta name="claude:search" content="Panas Archives es un juego de terror de guardia nocturna, al estilo Five Nights at Freddy’s. Vigilas un archivo con 12 cámaras y un mapa, usas luces y puertas y administras la energía hasta las 6 AM.">
 <link href="assets/letras.css" rel="stylesheet">
 <style>
@@ -13,6 +16,7 @@ html{scroll-padding-top:env(safe-area-inset-top,0px)}
 *{box-sizing:inherit}
 body{margin:0;background:var(--bg);color:var(--ink);font-family:var(--hud);letter-spacing:.04em}
 #stage{position:fixed;inset:0;background:#000}
+.ios,.ios body{overflow:hidden;overscroll-behavior:none;touch-action:manipulation;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-webkit-text-size-adjust:100%}.ios input,.ios textarea{-webkit-user-select:text;user-select:text}
 #gira{display:none;position:fixed;inset:0;z-index:99;background:#050403;color:#d9c7a0;flex-direction:column;align-items:center;justify-content:center;gap:28px;text-align:center;font:22px/1.35 var(--hud,monospace);padding:24px}
 #gira i{width:58px;height:104px;border:4px solid #d9c7a0;border-radius:11px;animation:gira 2.4s ease-in-out infinite}
 @keyframes gira{0%,20%{transform:none}60%,100%{transform:rotate(-90deg)}}
@@ -214,6 +218,11 @@ small{display:block;margin-top:8px;opacity:.7;font-size:1rem}
 .papel .pegada.modelo{width:17cqw;margin-right:-.6cqw;padding-bottom:.6cqw;rotate:1.5deg}
 .papel .pegada canvas{display:block;width:100%;height:auto;background:radial-gradient(ellipse at 50% 45%,#4a3a28,#120c08 78%);cursor:grab;touch-action:pan-y}
 .papel .pegada canvas:active{cursor:grabbing}
+.papel .video{clear:both;position:relative;max-width:30cqw;margin:1cqw auto;padding:.5cqw;background:#d8d2c0;box-shadow:0 .4cqw .8cqw #0009;rotate:-.6deg}
+.papel .video canvas{display:block;width:100%;height:auto;background:#0a0605;cursor:pointer}
+#mesa .papel #vplay{position:absolute;inset:0;margin:auto;width:max-content;height:max-content;padding:.6em 1.1em;color:#e9dfc8!important;-webkit-text-fill-color:#e9dfc8!important;background:#4a120c;border:1px solid #b98f6a;border-radius:.4em;rotate:0deg;mix-blend-mode:normal!important;opacity:1!important}#mesa .papel #vplay:hover{background:#7a1c12}
+#mesa .papel #vplay[hidden]{display:none}
+#niveles .velado{opacity:.6}#niveles .velado small{white-space:nowrap}#niveles .velado input{cursor:not-allowed}
 .papel:has(.modelo){width:62cqw}
 .papel .pegada i{display:block;aspect-ratio:1;background:#100b08 center/cover;filter:sepia(.55) contrast(1.15)}
 #mesa .papel button,.nota button{position:static;display:inline-block;margin:1.2cqw 1.2cqw 0 0;padding:.5cqw 1.6cqw;background:none;border:.25cqw double #8a1410;color:#8a1410;font:1.6cqw 'Special Elite',monospace;text-transform:uppercase;rotate:-2deg;cursor:pointer;translate:none;animation:none;filter:none;text-shadow:none}
@@ -610,7 +619,7 @@ const $=id=>document.getElementById(id), g=$('c').getContext('2d');
 /* En el móvil (MOVIL) el juego llena la pantalla aunque sea más ancha que 16:9: BANDA es lo que se ve de más a cada lado, en las mismas unidades (640 x 360).
  Lo que se dibuja «a pantalla completa» se alarga solo hasta los bordes; botones y textos se quedan en su sitio. En ordenador BANDA es siempre 0 */
 const MOVIL=matchMedia('(pointer:coarse)').matches; let BANDA=0;
-const anchoPantalla=()=>{if(MOVIL) BANDA=Math.max(0,Math.min(112,(innerWidth/innerHeight*360-640)/2));document.documentElement.style.setProperty('--lado',BANDA/360*100+'vh')};
+const anchoPantalla=()=>{if(MOVIL) BANDA=Math.max(0,Math.min(112,(innerWidth/innerHeight*360-640)/2));document.documentElement.style.setProperty('--lado',BANDA/360*100+(window.IOS?'dvh':'vh'))};
 if(MOVIL){
  const c=$('c'),P=CanvasRenderingContext2D.prototype,{fillRect,drawImage,setTransform}=P;
  g.fillRect=function(x,y,w,h){if(BANDA&&x<=0&&x+w>=640){x-=BANDA;w+=BANDA*2}fillRect.call(this,x,y,w,h)};
@@ -621,7 +630,7 @@ if(MOVIL){
 /* la calidad del móvil se ajusta sola: alto del 3D en píxeles. Si va justo baja un escalón; si le sobra, sube. Se recuerda para la próxima vez */
 let TOQUE=0;if(MOVIL) for(const n of ['pointerdown','pointermove','pointerup']) addEventListener(n,()=>{TOQUE=performance.now()},{capture:true,passive:true}); // la última vez que se tocó la pantalla
 const ESCALONES=[216,270,324,414,504], RITMO={n:2,tope:4,l:[],bien:0,mitad:false,mira(ms){
- const ya=performance.now();fuera=document.hidden||$('carga');if(ms>150||fuera){this.l2=ms>150&&!fuera?(this.l2||0)+1:0;if(this.l2<6||ms>1e4){this.l.length=0;this.desde=ya+2500;return}this.desde=0} if(ya<this.desde) return; this.l.push(ms); // un tirón suelto es que algo se está cargando: no cuenta. Muchos seguidos, sí
+ const ya=performance.now(), fuera=document.hidden||$('carga');if(ms>150||fuera){this.l2=ms>150&&!fuera?(this.l2||0)+1:0;if(this.l2<6||ms>1e4){this.l.length=0;this.desde=ya+2500;return}this.desde=0} if(ya<this.desde) return; this.l.push(ms); // un tirón suelto es que algo se está cargando: no cuenta. Muchos seguidos, sí
  const N=this.l.length;if(N<60&&!(N>=16&&this.l.reduce((a,b)=>a+b)>900)) return; // si va mal no espera: decide en un segundo
  const m=this.l.sort((a,b)=>a-b)[N*.6|0];this.l.length=0; // seis de cada diez fotogramas van así o mejor
  if(m<100) this.l2=0;
@@ -1375,7 +1384,20 @@ function ficha(p){
  if(!conocido(p)) return abrirDoc(`<h3>Foto velada</h3><p>No se distingue nada. Supera la noche ${p.desde} para revelarla.</p>`);
  const en3d=!!O3D&&!!window.MODELOS;
  abrirDoc(`<div class="pegada${en3d?' modelo':''}">${en3d?`<canvas id="maqueta" width="480" height="720" role="img" aria-label="Modelo de ${p.nombre}, girando"></canvas>`:`<i style="background-image:url(${retrato(p.nombre)})"></i>`}</div><h3>${p.nombre}</h3>
-  <p class="nota-mano">${FICHAS[p.nombre]}</p><p><b>Qué hace:</b> ${MECANICA[p.tipo]}</p><p><b>Cómo pararlo:</b> ${CONSEJOS[p.tipo].replace('Te asfixiaste. ','')}</p><p class="pagina">${p===NIKELU?'Solo aparece en la noche secreta y en la personalizada.':'Aparece a partir de la noche '+p.desde+'.'}</p>`);verMaqueta(p);
+  <p class="nota-mano">${FICHAS[p.nombre]}</p><p><b>Qué hace:</b> ${MECANICA[p.tipo]}</p><p><b>Cómo pararlo:</b> ${CONSEJOS[p.tipo].replace('Te asfixiaste. ','')}</p><p class="pagina">${p===NIKELU?'Solo aparece en la noche secreta y en la personalizada.':'Aparece a partir de la noche '+p.desde+'.'}</p>
+  <div class="video"><canvas id="vsusto" width="640" height="360" role="img" aria-label="Vídeo del susto de ${p.nombre}"></canvas><button id="vplay">▶ Ver su susto</button></div>`);verMaqueta(p);verSusto(p);
+}
+/* el susto de cada uno, en su ficha: no empieza hasta darle al play */
+let VIDEO=null;
+function pararSusto(){VIDEO=null;SUSTO.calla();const c=$('vsusto');if(c){const x=c.getContext('2d');x.fillStyle='#0a0605';x.fillRect(0,0,640,360);$('vplay').hidden=false}}
+function verSusto(p){
+ pararSusto();$('vsusto').onclick=pararSusto;
+ $('vplay').onclick=()=>{$('vplay').hidden=true;VIDEO={f:SUSTO.ensaya(p)}};
+}
+function pasarSusto(dt){ // se dibuja como en la noche y se copia al papel
+ const d=$('vsusto'); if($('doc').hidden||!d) return pararSusto();
+ const f=VIDEO.f, c=$('c'), e=c.height/360; SUSTO.pinta(f); d.getContext('2d').drawImage(c,(c.width-640*e)/2,0,640*e,c.height,0,0,640,360);
+ if((f.t-=dt)<=0) pararSusto();
 }
 /* el modelo de la ficha: gira solo, y se puede girar arrastrándolo */
 const MAQUETA={yaw:.3,t:0,arrastra:null,suelta:9};
@@ -3312,7 +3334,7 @@ function oficinaViva(){
    if(sombra) for(const l of ['I','D']){const B=LADO[l]; // las paredes de los pasillos, para que la lámpara solo entre por la puerta
     for(const x of [-.745,.745]) bloque(B,x,1.35,-.06,.29,2.7,.12,TX.pared);bloque(B,0,2.47,-.06,1.2,.46,.12,TX.pared);for(const x of [-.84,.84]) bloque(B,x,1.2,-3.2,.1,2.6,6.2,TX.pared);
     if(o['p'+l]>.05) bloque(B,0,2.22-1.11*o['p'+l],-.11,1.2,2.22*o['p'+l],.06,TX.pared)}
-   mesa(e());pieza('sa_silla',T(0,0,.2),{tono:[.4,.3,.26]});quien(sombra?{sombra:true}:{})},
+   mesa(e());if(!o.sillon) pieza('sa_silla',T(0,0,.2),{tono:[.4,.3,.26]});quien(sombra?{sombra:true}:{})},
   cuarto(){const q=e(), antes=[TX.pared,TX.techo].map(x=>[x,DE_QUE.get(x)]);for(const [x,[m]] of antes) DE_QUE.set(x,[m,.005]);pintarFondo([]); // de cerca y de lado, el relieve de siempre se vuelve grano
    instrumentos(q);cuarto(q);pasillo('I',q);pasillo('D',q);
    bloque(YO,0,-.05,1.2,6.4,.1,1.7,TX.suelo,{},1.6);bloque(YO,0,2.77,1.2,6.4,.1,1.7,TX.techo,{},1.4);bloque(YO,0,1.35,1.95,6.4,2.7,.1,TX.pared); // lo que el guardia tiene detrás
@@ -4135,6 +4157,7 @@ function ciclo(ts){
  notaNueva(dt);
  tutorial(dt);
  if(!S&&!$('aviso').hidden) return pintaMuerte(dt);
+ if(!S&&VIDEO) return pasarSusto(dt);
  if(!S){if(!MOVIL||ts-TOQUE<1500){vapor(ts);moverCosas(dt);girarMaqueta(dt)}if(window.ESCRITORIO?.pinta(ts)) return;return portada(ts)}
  if(S.cam||S.e<=0&&S.red) S.lI=S.lD=false; // con el monitor subido no alumbras
  if(!S.fin&&!S.pausa) avanzar(dt);
@@ -4169,11 +4192,13 @@ boton('Tu<br>oficina',...OFICINA).disabled=true;
 addEventListener('resize',ajustar);ajustar();
 for(const ev of ['pointerdown','click','keydown']) addEventListener(ev,()=>{try{audio=audio||new AudioContext();if(!document.hidden)audio.resume()}catch{}});
 document.onvisibilitychange=()=>{if(document.hidden){if(S) S.apretando=false;TEMAS.forEach(a=>a.pause());tema=null;callarBase()} if(audio) document.hidden?audio.suspend():audio.resume()};
-const barra=(p,k)=>`<label style="border-left:8px solid ${p.color}"><span>${p.nombre}</span><input id="ia${k}" type="range" min="0" max="20" value="0"><output>0</output></label>`;
-$('niveles').innerHTML=PANAS.map(barra).join('');
-function soltarNikelu(){ // su barra y la carpeta de su noche, solo si ya se ha superado
- $('secreta').hidden=!suelto;
- if(suelto&&!$('ia5')) $('niveles').insertAdjacentHTML('beforeend',barra(NIKELU,5)); else if(!suelto) $('ia5')?.closest('label').remove();
+const barra=(p,k)=>!conocido(p)?`<label class="velado" style="border-left:8px solid #6b6253"><span>¿¿??</span><input id="ia${k}" type="range" min="0" max="20" value="0" disabled aria-label="Bloqueado"><small>Supera la noche ${p.desde}</small></label>`:`<label style="border-left:8px solid ${p.color}"><span>${p.nombre}</span><input id="ia${k}" type="range" min="0" max="20" value="0"><output>0</output></label>`;
+function ponBarras(){ // cada uno se desbloquea al superar la noche en la que aparece por primera vez
+ const antes=[0,1,2,3,4,5].map(k=>$('ia'+k)?.value||0);$('niveles').innerHTML=(suelto?TODOS:PANAS).map(barra).join('');
+ antes.forEach((v,k)=>{const q=$('ia'+k);if(q&&!q.disabled){q.value=v;q.nextElementSibling.value=v}});$('gopers').disabled=!PANAS.some(conocido);$('gopers').textContent=$('gopers').disabled?'Supera antes la noche 1':'Empezar turno';
+}
+function soltarNikelu(){ // la carpeta de su noche, solo si ya se ha superado
+ $('secreta').hidden=!suelto;ponBarras();
 }
 soltarNikelu();
 $('secreta').onclick=()=>{
@@ -4181,7 +4206,7 @@ $('secreta').onclick=()=>{
  $('turno7').onclick=()=>{cerrarDoc();empezar(SECRETA)};
 };
 $('niveles').oninput=e=>e.target.nextElementSibling.value=e.target.value;
-$('pers').onclick=()=>{$('custom').hidden=false;if(audio) soplo(.16,2600,900,.25*CLIC)};
+$('pers').onclick=()=>{ponBarras();$('custom').hidden=false;if(audio) soplo(.16,2600,900,.25*CLIC)};
 $('volver').onclick=cerrarDoc;
 $('gopers').onclick=()=>empezar(esClave()?SECRETA:6);
 document.documentElement.style.setProperty('--placa',`url("${ARTE.plate}")`);

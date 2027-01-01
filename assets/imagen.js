@@ -35,7 +35,7 @@ entorno(W = 128, H = 64) {
 },
 
 crear(gl, lienzo, malla0) {
- if (!gl.getExtension('EXT_color_buffer_float')) return null; // sin esto no hay luz sin recortar: el juego se queda como estaba
+ let ligero = !!gl.getExtension('EXT_color_buffer_float'); if (!ligero && !gl.getExtension('EXT_color_buffer_half_float')) return null; // algunos iPhone solo tienen el segundo. Sin esto no hay luz sin recortar: el juego se queda como estaba
  gl.getExtension('OES_texture_float_linear');
  const VERT = `#version 300 es
 precision highp float; out vec2 uv; void main(){ vec2 p=vec2(gl_VertexID==1?3.:-1.,gl_VertexID==2?3.:-1.); uv=p*.5+.5; gl_Position=vec4(p,0.,1.); }`;
@@ -105,12 +105,13 @@ precision highp float; in vec3 c; in vec2 q; flat in float giro; out vec4 o; voi
  const vacio = gl.createVertexArray(), U = { color: 6, hondo: 7, medio: 8, espejo: 5 };
  const tex = (unidad, fmt, tipo, dentro, w, h, filtro, niveles) => { const x = gl.createTexture(); gl.activeTexture(gl.TEXTURE0 + unidad); gl.bindTexture(gl.TEXTURE_2D, x); gl.texStorage2D(gl.TEXTURE_2D, niveles || 1, dentro, w, h); for (const [k, v] of [[gl.TEXTURE_MIN_FILTER, niveles > 1 ? gl.LINEAR_MIPMAP_LINEAR : filtro], [gl.TEXTURE_MAG_FILTER, filtro], [gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE], [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE]]) gl.texParameteri(gl.TEXTURE_2D, k, v); gl.activeTexture(gl.TEXTURE0); return x };
  let T = null; const mips = (w, h) => Math.floor(Math.log2(Math.max(w, h))) + 1;
- function montar(w, h, nivel, justo) {
+ const montar = (...a) => { try { return monta(...a) } catch (e) { if (!ligero) throw e; ligero = false; T = null; return monta(...a) } }; // si no admite el formato pequeño, el de siempre
+ function monta(w, h, nivel, justo) {
   if (T && T.w === w && T.h === h && T.nivel === nivel && T.justo === justo) return T;
   if (T) { for (const x of T.tx) gl.deleteTexture(x); for (const x of T.fb) gl.deleteFramebuffer(x); for (const x of T.rb) gl.deleteRenderbuffer(x) }
   T = { w, h, nivel, justo, tx: [], fb: [], rb: [], antes: null }; const fb = (c, d) => { const f = gl.createFramebuffer(); T.fb.push(f); gl.bindFramebuffer(gl.FRAMEBUFFER, f); c(); d?.(); if (gl.checkFramebufferStatus(gl.FRAMEBUFFER) !== gl.FRAMEBUFFER_COMPLETE) throw Error('framebuffer incompleto'); return f };
   const pon = (x, donde = gl.COLOR_ATTACHMENT0) => { T.tx.push(x); gl.framebufferTexture2D(gl.FRAMEBUFFER, donde, gl.TEXTURE_2D, x, 0); return x }, rb = (fmt, w, h, m, donde) => { const x = gl.createRenderbuffer(); T.rb.push(x); gl.bindRenderbuffer(gl.RENDERBUFFER, x); m ? gl.renderbufferStorageMultisample(gl.RENDERBUFFER, m, fmt, w, h) : gl.renderbufferStorage(gl.RENDERBUFFER, fmt, w, h); gl.framebufferRenderbuffer(gl.FRAMEBUFFER, donde, gl.RENDERBUFFER, x) };
-  T.limpio = fb(() => { T.color = pon(tex(U.color, gl.RGBA, gl.HALF_FLOAT, MOVIL && !nivel ? gl.R11F_G11F_B10F : gl.RGBA16F /* la mitad de memoria que mover */, w, h, gl.LINEAR, nivel ? 7 : 1)); T.hondo = pon(tex(U.hondo, 0, 0, gl.DEPTH_COMPONENT24, w, h, gl.NEAREST), gl.DEPTH_ATTACHMENT) });
+  T.limpio = fb(() => { T.color = pon(tex(U.color, gl.RGBA, gl.HALF_FLOAT, MOVIL && !nivel && ligero ? gl.R11F_G11F_B10F : gl.RGBA16F /* la mitad de memoria que mover */, w, h, gl.LINEAR, nivel ? 7 : 1)); T.hondo = pon(tex(U.hondo, 0, 0, gl.DEPTH_COMPONENT24, w, h, gl.NEAREST), gl.DEPTH_ATTACHMENT) });
   const m = nivel ? Math.min(justo ? 2 : 4, gl.getParameter(gl.MAX_SAMPLES)) : 0; T.escena = m ? fb(() => rb(gl.RGBA16F, w, h, m, gl.COLOR_ATTACHMENT0), () => rb(gl.DEPTH_COMPONENT24, w, h, m, gl.DEPTH_ATTACHMENT)) : T.limpio;
   if (nivel) { T.w2 = w >> (justo ? 2 : 1); T.h2 = h >> (justo ? 2 : 1); T.aire = fb(() => { T.medio = pon(tex(U.medio, 0, 0, gl.RGBA16F, T.w2, T.h2, gl.LINEAR)) }); T.espejo = fb(() => { T.reflejo = pon(tex(U.espejo, 0, 0, gl.RGBA16F, T.w2, T.h2, gl.LINEAR, 5)) }, () => rb(gl.DEPTH_COMPONENT24, T.w2, T.h2, 0, gl.DEPTH_ATTACHMENT)) }
   gl.bindFramebuffer(gl.FRAMEBUFFER, null); return T;
