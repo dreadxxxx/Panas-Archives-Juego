@@ -227,7 +227,6 @@ small{display:block;margin-top:8px;opacity:.7;font-size:1rem}
 .papel .video{clear:both;position:relative;max-width:30cqw;margin:1cqw auto;padding:.5cqw;background:#d8d2c0;box-shadow:0 .4cqw .8cqw #0009;rotate:-.6deg}
 .papel .video canvas{display:block;width:100%;height:auto;background:#0a0605;cursor:pointer}
 #mesa .papel #vplay{position:absolute;inset:0;margin:auto;width:max-content;height:max-content;padding:.6em 1.1em;color:#e9dfc8!important;-webkit-text-fill-color:#e9dfc8!important;background:#4a120c;border:1px solid #b98f6a;border-radius:.4em;rotate:0deg;mix-blend-mode:normal!important;opacity:1!important}#mesa .papel #vplay:hover{background:#7a1c12}
-#mesa .papel #vplay[hidden]{display:none}
 #niveles .velado{opacity:.6}#niveles .velado small{white-space:nowrap;font-size:.92em}#niveles .velado input{cursor:not-allowed}
 .papel:has(.modelo){width:62cqw}
 .papel .pegada i{display:block;aspect-ratio:1;background:#100b08 center/cover;filter:sepia(.55) contrast(1.15)}
@@ -1438,10 +1437,11 @@ function ficha(p){
 }
 /* el susto de cada uno, en su ficha: no empieza hasta darle al play */
 let VIDEO=null;
-function pararSusto(solo){VIDEO=null;if(solo!==1) SUSTO.calla(); /* si ha llegado al final, el último golpe se apaga solo, como en la noche */const c=$('vsusto');if(c){const x=c.getContext('2d');x.fillStyle='#0a0605';x.fillRect(0,0,640,360);$('vplay').hidden=false}}
+function pararSusto(solo){VIDEO=null;if(solo!==1) SUSTO.calla(); /* si ha llegado al final, el último golpe se apaga solo, como en la noche */const c=$('vsusto');if(c){const x=c.getContext('2d');x.fillStyle='#0a0605';x.fillRect(0,0,640,360);$('vplay').style.visibility=''}}
 function verSusto(p){
  pararSusto();$('vsusto').onclick=pararSusto;
- $('vplay').onclick=()=>{$('vplay').hidden=true;VIDEO={f:SUSTO.ensaya(p)}};
+ $('vplay').onclick=()=>{$('vplay').style.visibility='hidden'; // sin «hidden»: ese cambio hace volver a entintar la hoja y repite la animación de sacarla
+  VIDEO={f:SUSTO.ensaya(p)}};
 }
 function pasarSusto(dt){ // se dibuja como en la noche y se copia al papel
  const d=$('vsusto'); if($('doc').hidden||!d) return pararSusto();
