@@ -108,7 +108,9 @@ function pinta(f) {
 
 /* ---------- lo que suena ---------- */
 const GRABADO = {}, NOMBRES = ['Nikolas', 'Claudenso', 'Ethan', 'Lenningo', 'Nikelu', 'Monika', 'corte'], AGUDO = 1.2; // Monika no tiene grabación: lleva la de Claudenso, más aguda
-if (!ES_WEB) for (const n of NOMBRES) { const k = 'susto_' + (n === 'Monika' ? 'claudenso' : n.toLowerCase()), a = new Audio(window.CANCIONES?.[k] || 'assets/sonidos/' + k + '.mp3'); a.preload = 'auto'; if (n === 'Monika') { a.preservesPitch = false; a.defaultPlaybackRate = a.playbackRate = AGUDO } a.addEventListener('canplaythrough', () => GRABADO[n] = a, { once: true }) }
+const PROPIO = {}; // los nuestros, hechos con tools/componer_gritos.py. Van por el motor de sonido: en iPhone un <audio> suelto no siempre arranca ni respeta el volumen
+async function propio(n) { try { const k = 'propia_susto_' + n.toLowerCase(), b = await (await fetch(window.CANCIONES?.[k] || 'assets/sonidos/' + k + '.mp3')).arrayBuffer(), C = window.OfflineAudioContext || window.webkitOfflineAudioContext; PROPIO[n] = await new Promise((si, no) => new C(1, 1, 44100).decodeAudioData(b, si, no)) } catch { } } // si falla queda el chillido de siempre
+if (!ES_WEB) for (const n of NOMBRES) { const k = 'susto_' + (n === 'Monika' ? 'claudenso' : n.toLowerCase()), a = new Audio(window.CANCIONES?.[k] || 'assets/sonidos/' + k + '.mp3'); a.preload = 'auto'; if (n === 'Monika') { a.preservesPitch = false; a.defaultPlaybackRate = a.playbackRate = AGUDO } a.addEventListener('canplaythrough', () => GRABADO[n] = a, { once: true }); a.addEventListener('error', () => propio(n), { once: true }) } else NOMBRES.forEach(propio);
 const LARGO = .87, HECHO = {}, VOZ = { Nikolas: [820, 2300, 38, .5], Claudenso: [1150, 1900, 61, .3], Ethan: [430, 2900, 27, .9], Lenningo: [1500, 3300, 74, .35], Nikelu: [360, 1300, 45, .6], Monika: [1320, 2600, 52, .25] }; // tono, por dónde chirría, cuánto raspa y cuánto aire lleva
 function chillido(n) { // un golpe grave que no afloja y, encima, una garganta que se rompe
  if (HECHO[n]) return HECHO[n]; const sr = audio.sampleRate, corte = n === 'corte', D = corte ? 2.6 : LARGO, b = audio.createBuffer(1, Math.ceil(sr * D), sr), x = b.getChannelData(0), [f0, fc, ras, aire] = VOZ[n] || VOZ.Nikolas; let fa = 0, fg = 0, l = 0, bp = 0, l2 = 0, b2 = 0, az = 0, m = 0;
@@ -119,11 +121,13 @@ function chillido(n) { // un golpe grave que no afloja y, encima, una garganta q
   x[i] = Math.tanh((.75 * Math.tanh(2.4 * sin(2 * PI * fg)) + .5 * bp + .45 * b2 + .1 * garganta) * 1.5) * e; m = Math.max(m, Math.abs(x[i])) }
  for (let i = 0; i < x.length; i++) x[i] *= .95 / m; return HECHO[n] = b;
 }
-const FUERZA = .8; // el volumen del susto
-const dura = n => (GRABADO[n]?.duration || LARGO) / (n === 'Monika' && GRABADO[n] ? AGUDO : 1);
+const FUERZA = .8, MAS = { Nikelu: .85, Monika: .85, corte: .44 }; // el volumen del susto; las grabaciones de Nikelu y Monika van algo más altas
+const dura = n => (GRABADO[n]?.duration || PROPIO[n]?.duration || LARGO) / (n === 'Monika' && GRABADO[n] ? AGUDO : 1);
 function suena(n) {
- const a = GRABADO[n]; if (a) { a.pause(); a.currentTime = 0; a.volume = Math.min(1, volumen * FUERZA * (n === 'corte' ? .55 : 1)); a.play().catch(() => {}); return }
- if (!audio) return; const s = audio.createBufferSource(), v = audio.createGain(); s.buffer = chillido(n); v.gain.value = n === 'corte' ? .9 : .55; s.connect(v).connect(salida()); s.start(); suena.s = s;
+ const a = GRABADO[n]; if (a) { a.pause(); a.currentTime = 0; a.volume = Math.min(1, volumen * (MAS[n] || FUERZA)); a.play().catch(() => {}); return }
+ if (!audio) return; const s = audio.createBufferSource(), v = audio.createGain(), p = PROPIO[n]; suena.s = s;
+ if (p) { s.buffer = p; v.gain.value = volumen * (n === 'Monika' ? 1 : n === 'corte' ? MAS.corte : FUERZA); s.connect(v).connect(audio.destination); s.start(); return }
+ s.buffer = chillido(n); v.gain.value = n === 'corte' ? .9 : .55; s.connect(v).connect(salida()); s.start();
 }
 
 function ensaya(p, apagon = p.nombre === 'Lenningo') { // para la ficha: el mismo susto, fuera de la noche. Lenningo solo te coge sin corriente, así que el suyo es a oscuras

@@ -2004,6 +2004,23 @@ function anuncios(){
  S.anuncio=S.anuncio||0; const a=ANUNCIOS[S.anuncio];
  if(a&&S.t>=a[0]){S.anuncio++;a[1]()}
 }
+/* noche 5: a la 1:30 la bombilla del techo empieza a fallar, cada vez más, y a las 2 revienta y salta la luz: quedan la linterna, las pantallas y el indicador de energía.
+ S.techo.v: lo que alumbra (1, lo normal). Con «Menos destellos» no parpadea: se va apagando despacio */
+function fallaLuz(){
+ const h=S.t/HORA; if(S.noche!==5||S.e<=0||h<1.5) return;
+ const L=S.techo=S.techo||{v:1,sig:0,hasta:0,cambia:0,rota:false}; if(L.rota) return;
+ if(h>=2){
+  L.rota=true;L.v=0;tocar('bombilla',.95,-.25,0,.5);tocar('rele',.7,0,.12);if(!calma) S.sacudida=Math.max(S.sacudida||0,.14);
+  if(O3D&&!S.cam){const [x,y]=O3D.proyecta(-.78,1.9,-1.75);for(let i=0;i<26;i++) cascote.push({x:x+(Math.random()-.5)*8,y:y+Math.random()*6,vx:(Math.random()-.5)*2.6,vy:Math.random()*1.2-.8,r:.4+Math.random()*.9,t:.5+Math.random()*.7,c:i%3?'190,205,210,':'255,190,90,'})}
+  return;
+ }
+ const k=(h-1.5)*2, base=1-.35*k;
+ if(calma){L.v=Math.max(.2,1-.75*k)+.06*Math.sin(S.t*1.7);return}
+ if(S.t>=L.sig){L.hasta=S.t+.18+Math.random()*(.3+k);L.sig=L.hasta+(2.8-2.3*k)*(.5+Math.random());L.cambia=0;if(audio) son('sawtooth',118,96,.12+k*.2,.045,-.25)}
+ if(S.t>=L.hasta) L.v=base;
+ else if(S.t>=L.cambia){L.cambia=S.t+.06+Math.random()*.12;L.v=Math.random()<.5?.03+Math.random()*.15:base*(.5+Math.random()*.6);if(audio&&L.v<.2) tocar('rele',.16,-.25,0,.3)}
+ if(h>1.987) L.v=1.9; // el último fogonazo antes de reventar
+}
 function giroDeNoche(dt){ // lo nuevo de cada noche, encima de lo de siempre
  if(S.noche===5){ // el programa vuelve a ratos: mientras está en antena se mueven más deprisa
   S.aire=S.aire||{sig:75,t:0};
@@ -2042,7 +2059,7 @@ function avanzar(dt){
   S.e-=dt*GASTO*uso()*caro();
   if(S.e<=0){S.e=0;const p=!S.red&&(S.I||S.D),c=S.cam;if(!S.red) S.I=S.D=false;S.lI=S.lD=S.cam=false;if(p)efecto('I');if(c)efecto('cam');apagar();return ui()}
  }
- sistemas(dt);bateria(dt);
+ sistemas(dt);bateria(dt);fallaLuz();
  if(S.red) return RED.anfitrion(dt);
  if(S.e>0) giroDeNoche(dt); // sin corriente no hay emisión
  for(const a of S.panas){
@@ -2732,11 +2749,14 @@ function luces(e){
  const a=(MOVIL?0:Math.sin(e.t*1.15)*.09+Math.sin(e.t*2.7)*.014)+e.golpe*Math.sin(e.t*11)*.3;
  const bombilla=[-.78+Math.sin(a)*.85,2.72-Math.cos(a)*.85,-1.75];
  const titila=MOVIL?1:(calma?1:(Math.random()<.012?.25:1))*(1+Math.sin(e.t*31)*.03);
- const p=[[...bombilla,e.apagado||e.oscuro?0:titila]], c=[[.2,.125,.06]];
+ const te=e.techo??1, p=[[...bombilla,e.apagado||e.oscuro?0:titila*te]], c=[[.2,.125,.06]];
  for(const l of ['I','D']){const q=punto3(LADO[l],0,2.2,-1.5);p.push([...q,0]);c.push([0,0,0])}
  p.push([0,.98,-1.0,e.apagado||e.oscuro?0:1]);c.push([.025,.11,.06]);           // monitor
  for(const l of ['I','D']) if(false) p.push();
- p.push([-.72,1.1,-.78,e.apagado?0:titila]);c.push([.5,.3,.12]); // flexo de la mesa
+ p.push([-.72,1.1,-.78,e.apagado?0:titila*te]);c.push([.5,.3,.12]); // flexo de la mesa
+ if(e.sinLuz&&!e.apagado){ // sin la bombilla: las dos pantallas y el indicador, del color de la carga que quede
+  const q=e.energia/100;p[1]=[.77,.95,-.78,1];c[1]=q>.5?[.03,.12,.05]:q>.25?[.13,.09,.02]:[.15,.03,.02];
+  p[2]=[.5,1,-.98,1];c[2]=[.013,.06,.033];p[3]=[0,1.02,-.94,1];c[3]=[.02,.1,.053];p[4][3]=0}
  if(e.plano?.brillo){p[3]=[.42,1.0,-.93,1];c[3]=e.plano.brillo.map(v=>v);p[4]=[-.9,1.9,.3,1];c[4]=[.05,.065,.1]} // cinemática: lo que alumbra la pantalla de las cámaras y un hilo de luz para adivinar la mesa
  const lz=new Float32Array(p.flat()), lc=new Float32Array(c.flat());gl.uniform4fv(u.lz,lz);gl.uniform3fv(u.lc,lc);
  return {a,bombilla,lz,lc};
@@ -2874,13 +2894,13 @@ function cuarto(e){
   prop(s<0?'estante':'estante2',E);
   pinta(ARCHIVADORES[s<0?0:1],TX_LOMOS,M(E,T(0,1.22,0)));
  }
- const A=M(T(.62,1.98,-2.94),S3(.62,.62,.62)), alAire=e.aire&&!e.apagado;
+ const A=M(T(.62,1.98,-2.94),S3(.62,.62,.62)), alAire=e.aire&&!e.apagado&&!e.sinLuz;
  prop('rotulo_aire',A);pinta(caja(.58,.13,.002,0),AIRE,M(A,T(0,0,.048)),{emite:alAire?.9+.3*Math.sin(e.t*7):.02});
  // palancas de las puertas
  for(const [l,s] of [['I',-1],['D',1]]){
   prop('caja_palanca',T(s*1.12,1.14,-2.96));
   const a=-.75+e.palanca[l]*1.5, b=[s*1.12,1.14,-2.9], c=[s*1.12,1.14-Math.sin(a)*.2,-2.9+Math.cos(a)*.2];
-  tubo(YO,b,c,.018,TX.metal);bola(YO,...c,.05,.05,.05,TX.blanco,{tono:[.7,.08,.05],emite:e.cerrada[l]?.14:.012});
+  tubo(YO,b,c,.018,TX.metal);bola(YO,...c,.05,.05,.05,TX.blanco,{tono:[.7,.08,.05],emite:e.sinLuz?0:e.cerrada[l]?.14:.012});
  }
 }
 /* archivadores rotulados de la balda que queda a la altura de los ojos */
@@ -2917,8 +2937,8 @@ function fondoPasillo(l,e,B){
  for(const s of [-1,1]) bloque(B,s*.66,1.2,-10.4,.28,2.5,.1,TX.pared);
  bloque(B,0,2.29,-10.4,1.04,.36,.1,TX.pared)}
  const P=M(B,T(0,0,-10.34)), H=M(P,T(-.42,0,0),RY(-FONDO_ABRE[l]*1.25+Math.sin(e.t*.7)*.012));
- if(!e.mundo){const rojo={emite:e.apagado?0:.12*ve,tono:[.82,.24,.19]};prop('marco_puerta',P,rojo);prop('puerta_fondo',H,rojo)}
- const parpa=calma||MOVIL?1:(Math.sin(e.t*23)>.93||Math.sin(e.t*3.1+k)>.985?.25:1), luz=e.apagado?0:parpa*ve;
+ if(!e.mundo){const rojo={emite:e.apagado||e.sinLuz?0:.12*ve,tono:[.82,.24,.19]};prop('marco_puerta',P,rojo);prop('puerta_fondo',H,rojo)}
+ const parpa=calma||MOVIL?1:(Math.sin(e.t*23)>.93||Math.sin(e.t*3.1+k)>.985?.25:1), luz=e.apagado||e.sinLuz?0:parpa*ve;
  if(!e.mundo) pinta(BOLA,TX.blanco,M(H,T(.42,1.454,.024),S3(.112,.112,.012)),{tono:[.36,.45,.42],emite:.05*luz});
  pinta(caja(.42,.15,.05,0),TX_SALIDA,M(P,T(0,e.mundo?2.32:2.27,.1)),{emite:.75*luz});
  for(const [z,n] of [[-3.1,0],[-6.6,1],[-9.2,2]]){ // fluorescentes: solo el del fondo sigue vivo, a ratos
@@ -2933,7 +2953,7 @@ function fondoPasillo(l,e,B){
  pinta(caja(.36,.48,.002,0),CARTEL,M(B,T(s1*.744,1.5,-8.3),RY(-s1*1.5708),RZ(.05)),{});
 }
 function resplandor(e){ // el rojo de SALIDA flotando en el polvo del fondo: recorta a quien pase por delante
- if(e.apagado) return;
+ if(e.apagado||e.sinLuz) return;
  gl.enable(gl.BLEND);gl.blendFunc(gl.ONE,gl.ONE);gl.depthMask(false);
  for(const l of ['I','D']){ if(!FONDO_VE[l]||e.p[l]>.95&&!e.rota[l]) continue;
   const k=l==='I'?0:2, parpa=calma||MOVIL?1:(Math.sin(e.t*23)>.93||Math.sin(e.t*3.1+k)>.985?.25:1)*FONDO_VE[l]*(MOVIL?1.4:1), B=LADO[l];
@@ -2970,7 +2990,7 @@ function pasillo(l,e){
  }else if(p>.01){
   const tiembla=e.golpea[l]>0?Math.sin(e.t*60)*.02*e.golpea[l]:0;
   const C=M(B,T(0,2.22*(1-p),-.11+tiembla)), [hx,hy]=[.3,.22], y0=1.43;
-  gl.uniform4f(u.rejilla,0,y0,hx,hy);if(MOVIL&&!e.plano) gl.uniform1f(u.amb,PUERTA_VE);prop('compuerta',C);if(MOVIL&&!e.plano) gl.uniform1f(u.amb,.35);gl.uniform4f(u.rejilla,0,0,0,0); // la persiana de acero
+  gl.uniform4f(u.rejilla,0,y0,hx,hy);if(MOVIL&&!e.plano) gl.uniform1f(u.amb,e.sinLuz?.3:PUERTA_VE);prop('compuerta',C);if(MOVIL&&!e.plano) gl.uniform1f(u.amb,e.sinLuz?.05:.35);gl.uniform4f(u.rejilla,0,0,0,0); // la persiana de acero
   const hierro={tono:[.5,.52,.4]};                                                    // marco y barrotes de la rejilla
   for(const s of [-1,1]){bloque(C,0,y0+s*(hy+.012),.03,hx*2+.09,.04,.04,TX.metal,hierro);bloque(C,s*(hx+.012),y0,.03,.04,hy*2,.04,TX.metal,hierro)}
   for(let i=-3;i<=3;i++) cil(C,i*.075,y0,.03,.0065,hy*2,TX.metal,hierro);
@@ -3000,7 +3020,7 @@ function mesa(e){
  prop('microfono',M(T(-.36,.75,-.99),RY(3.1416),S3(.68,.68,.68)));
  prop('emisor',M(T(1.0,.75,-1.27),RY(-.5)));
  prop('flexo',M(T(-.9,.75,-.92),S3(.78,.78,.78)));
- bola(YO,-.802,.978,-.854,.017,.017,.015,TX.blanco,{tono:[1,.8,.45],emite:e.apagado?0:1.4});
+ bola(YO,-.802,.978,-.854,.017,.017,.015,TX.blanco,{tono:[1,.8,.45],emite:e.apagado?0:1.4*(e.techo??1)});
  prop('telefono',M(T(-.7,.752,-.82),RY(.42)));
  prop('taza',M(T(.3,.75,-1.0),RY(-.5)));
  prop('lapicero',T(-.19,.75,-.97));
@@ -3030,7 +3050,8 @@ function lampara(a,e){
  const P2=M(T(-.78,2.72,-1.75),RZ(a));
  tubo(P2,[0,0,0],[0,-.66,0],.008,TX.goma);
  pinta(LAMPARA,TX.oxido,M(P2,T(0,-.81,0)));
- bola(P2,0,-.8,0,.05,.055,.05,TX.blanco,{tono:[1,.85,.55],emite:e.apagado?0:.9});
+ if(e.sinLuz){bola(P2,0,-.765,0,.022,.02,.022,TX.metal,{tono:[.5,.45,.35]});for(let i=0;i<5;i++) bloque(P2,Math.cos(i*1.26)*.021,-.79-(i%2)*.012,Math.sin(i*1.26)*.021,.014,.034,.003,TX.blanco,{tono:[.2,.19,.17]},1,M(RY(1.57-i*1.26),RZ((i%3-1)*.35)))} // el casquillo con los dientes de cristal
+ else bola(P2,0,-.8,0,.05,.055,.05,TX.blanco,{tono:[1,.85,.55],emite:e.apagado?0:.9*(e.techo??1)});
 }
 const TAZA=torno([[0,0],[.036,0],[.04,.012],[.043,.092],[.037,.094],[.034,.076],[0,.076]],24);
 const PARCHE=(()=>{const v=[],ix=[],N=10,Q=5; // el letrero bordado, curvado sobre el frente de la gorra
@@ -3189,14 +3210,35 @@ function cargaModelo(nombre){
  const calidad=baja?'baja':'alta', clave=nombre+calidad;
  return MODELO3D[clave]||(MODELO3D[clave]=crudo(nombre,calidad).map(z=>({...z,tex:z.tex?ROTULO[z.tex]:PALETA,malla:malla(z.v,z.ind)})));
 }
+/* la versión ligera de Claudenso lleva dos de cada cinco mechones y se le veía el cráneo: en el móvil se ensanchan los que hay y se oscurece la piel de debajo. Se hace una vez, al cargar: ni un triángulo más */
+function frondoso(mallas){
+ const pelo=mallas.find(z=>z.clase===3), piel=mallas.find(z=>z.clase===1), v=pelo.v, I=pelo.ind, raices=[];
+ for(let a=0,k=0,tope=0;k<=I.length;k+=3){ // cada mechón es una tira de parejas de vértices seguidas
+  const nuevo=k===I.length||Math.min(I[k],I[k+1],I[k+2])>tope;
+  if(nuevo&&k){
+   const largo=tope+1-a>30, f=largo?1.9:1.3; if(largo) raices.push([(v[a*8]+v[a*8+8])/2,(v[a*8+1]+v[a*8+9])/2,(v[a*8+2]+v[a*8+10])/2]);
+   for(let i=a;i<tope;i+=2) for(let e=0;e<3;e++){const p=v[i*8+e],q=v[i*8+8+e],m=(p+q)/2;v[i*8+e]=m+(p-m)*f;v[i*8+8+e]=m+(q-m)*f}
+   a=tope+1;
+  }
+  if(k<I.length) tope=Math.max(nuevo?0:tope,I[k],I[k+1],I[k+2]);
+ }
+ const alto=Math.min(...raices.map(r=>r[1]))-.03;
+ for(let i=0;i<piel.v.length/8;i++){
+  const [x,y,z]=piel.v.subarray(i*8,i*8+3); if(y<alto) continue;
+  let d=1;for(const r of raices) d=Math.min(d,(r[0]-x)**2+(r[1]-y)**2+(r[2]-z)**2);
+  const s=Math.max(0,Math.min(1,(.03-Math.sqrt(d))/.014)); for(let e=0;e<3;e++) piel.c[i*3+e]*=1-s*[.74,.8,.84][e];
+ }
+}
 /* los Panas: una sola malla atada a sus huesos (tools/escultura.py) */
 function crudoPiel(nombre,calidad){
  const bytes=s=>Uint8Array.from(atob(s),c=>c.charCodeAt(0)), {huesos,mallas}=MODELOS[nombre][calidad];
  huesos.forEach(z=>{const q=z.padre<0?[0,0,0]:huesos[z.padre].fijo;z.fijo=z.eje.map((v,i)=>v+q[i]);const d=/^d(\d)([ab])([ID])$/.exec(z.n);if(d) z.dedo={k:+d[1],j:d[2]==='b'?1:0,l:d[3],m:1,fijo:!!MODELOS[nombre].gente&&!!MODELOS[nombre].real&&d[3]==='D'}});
- return {huesos,mallas:mallas.map(z=>{
+ const l=mallas.map(z=>{
   const pos=new Int16Array(bytes(z.p).buffer), nor=new Int8Array(bytes(z.q).buffer), uv=z.t?new Uint16Array(bytes(z.t).buffer):bytes(z.uv), U=z.t?65535:255, n=pos.length/3, v=new Float32Array(n*8);
   for(let i=0;i<n;i++) v.set([pos[i*3]/1e4,pos[i*3+1]/1e4,pos[i*3+2]/1e4,nor[i*3]/127,nor[i*3+1]/127,nor[i*3+2]/127,uv[i*2]/U,uv[i*2+1]/U],i*8);
-  return {tex:z.tex,clase:z.clase||0,v,c:bytes(z.c),h:bytes(z.h),k:z.k&&bytes(z.k),ind:new Uint16Array(bytes(z.i).buffer)}})};
+  return {tex:z.tex,clase:z.clase||0,v,c:bytes(z.c),h:bytes(z.h),k:z.k&&bytes(z.k),ind:new Uint16Array(bytes(z.i).buffer)}});
+ if(MOVIL&&nombre==='Claudenso'&&calidad==='baja') frondoso(l);
+ return {huesos,mallas:l};
 }
 const PIELES={}; // las texturas de una persona: en gris hasta que se abren
 const FALTAN={}, desnudo=nombre=>FALTAN[nombre]>0; // cuántas le quedan por abrir; con la última, la mesa repite su foto
@@ -3686,7 +3728,7 @@ function dibuja(e){
  gl.uniform3fv(u.fDir,ap?ap.map(v=>v/la):e.apagado&&!e.encendida?[0,1,0]:d.map(v=>v/l));
  pintarFondo(e.cambios);instrumentos(e);
  const flojo=e.bateria<=20&&!calma&&Math.random()<.14?.3+Math.random()*.4:1;           // pilas en las últimas
- const tor=e.encendida?flojo:0;gl.uniform1f(u.torcha,ap?tor*.55:tor);gl.uniform1f(u.amb,.35);if(ap) gl.uniform2f(u.cono,.84,.985);else if(MOVIL) gl.uniform2f(u.cono,.915,.978); // con el dedo encima, el foco es el doble de ancho para que se vea alrededor
+ const tor=e.encendida?flojo:0;const amb=e.sinLuz?.05:.35*(.35+.65*Math.min(1,e.techo??1));gl.uniform1f(u.torcha,ap?tor*.55:tor);gl.uniform1f(u.amb,amb);if(ap) gl.uniform2f(u.cono,.84,.985);else if(MOVIL) gl.uniform2f(u.cono,.915,.978); // con el dedo encima, el foco es el doble de ancho para que se vea alrededor
  const sombras=[[0,.75,-1.2,.34],[.5,.75,-1.19,.25],[-.45,.75,-1.18,.14],[-.4,.75,-.79,.13],[.3,.75,-1.12,.09],[.8,.75,-.98,.17],[-.7,.75,-.83,.13]];
  for(const q of e.panas){const c=punto3(LADO[q.lado],0,0,q.z);sombras.push([c[0],0,c[2],.5])}
  while(sombras.length<10) sombras.push([0,0,0,0]);
@@ -3743,7 +3785,7 @@ function estado(){
   panas.push({nombre:a.nombre,lado:l,z:a.vis.z,andando,v:2.1});
  }
  if(S.raro?.tipo==='sombra'){const l=S.raro.quien.color>'#8'?'I':'D';if(!panas.some(p=>p.lado===l||p.nombre===S.raro.quien.nombre)) panas.push({nombre:S.raro.quien.nombre,lado:l,z:-5.5,andando:false})}
- return {t:S.t,bateria:S.bat,encendida:S.foco,sensor:S.sensor,bateriaSensor:S.batS,aire:S.aire?.t>0,trucos:estadoTrucos(),oscuro:S.reto==='oscuro',golpe:S.golpe||0,apagado:S.e<=0&&(calma||S.red||S.t-S.corte>1.3||Math.random()<.55),hora:S.t/HORA,noche:S.noche,energia:Math.max(0,S.e),uso:uso(),peligro,panas,movimiento:panas.some(p=>p.andando&&!p.sigilo),golpea:S.golpea||golpea,
+ return {t:S.t,bateria:S.bat,encendida:S.foco,sensor:S.sensor,bateriaSensor:S.batS,aire:S.aire?.t>0,trucos:estadoTrucos(),oscuro:S.reto==='oscuro',techo:S.techo?S.techo.v:1,sinLuz:!!S.techo?.rota,golpe:S.golpe||0,apagado:S.e<=0&&(calma||S.red||S.t-S.corte>1.3||Math.random()<.55),hora:S.t/HORA,noche:S.noche,energia:Math.max(0,S.e),uso:uso(),peligro,panas,movimiento:panas.some(p=>p.andando&&!p.sigilo),golpea:S.golpea||golpea,
   luz:{I:S.lI?1:0,D:S.lD?1:0},p:{I:S.pI,D:S.pD},cerrada:{I:S.I,D:S.D},rota:S.rota,palanca:PALANCA,cambios:S.cambios||[],mira:[MIRA.x,MIRA.y],foco:linterna,sacude:S.sacudida||0};
 }
 function portazoPolvo(l){
@@ -3755,12 +3797,12 @@ function motas(){ // polvo en la luz y cascotes del portazo
  polvo=polvo||Array.from({length:80},()=>({x:Math.random(),y:Math.random(),z:.3+Math.random(),f:Math.random()*7}));
  for(const p of polvo){
   const x=(p.x*760+S.t*6*p.z+Math.sin(S.t*.4+p.f)*16)%760-60-MIRA.x*60*p.z, y=(p.y*400+S.t*3.5*p.z+Math.cos(S.t*.3+p.f)*10)%400-20;
-  const luz=(S.foco?Math.max(0,1-Math.hypot(x-linterna[0],y-linterna[1])/(MOVIL?100:52)):0)+Math.max(0,1-Math.hypot(x-320,y-90)/150)*.45;
+  const luz=(S.foco?Math.max(0,1-Math.hypot(x-linterna[0],y-linterna[1])/(MOVIL?100:52)):0)+Math.max(0,1-Math.hypot(x-320,y-90)/150)*.45*(S.techo?Math.min(1,S.techo.v):1);
   if(luz<.06) continue;
   g.fillStyle='rgba(255,232,190,'+Math.min(.55,luz*.5*(.6+.4*Math.sin(S.t*2+p.f)))+')';g.beginPath();g.arc(x,y,.5+p.z*.7,0,7);g.fill();
  }
  cascote=cascote.filter(c=>c.t>0);
- for(const c of cascote){c.t-=.016;c.vy+=.12;c.x+=c.vx;c.y+=c.vy;g.fillStyle='rgba(150,130,105,'+Math.min(.5,c.t)+')';g.beginPath();g.arc(c.x,c.y,c.r,0,7);g.fill()}
+ for(const c of cascote){c.t-=.016;c.vy+=.12;c.x+=c.vx;c.y+=c.vy;g.fillStyle='rgba('+(c.c||'150,130,105,')+Math.min(c.c?.9:.5,c.t)+')';g.beginPath();g.arc(c.x,c.y,c.r,0,7);g.fill()}
 }
 /* ---- pánico: llegadas, golpes en la compuerta ---- */
 function panico(dt){
@@ -3911,6 +3953,9 @@ function soplo(d,f1,f2,v,pan=0){ // ruido filtrado
 }
 /* ---- sonidos mecánicos: se calculan muestra a muestra (metal que resuena, golpe grave, roce) ---- */
 const RECETAS={
+ bombilla:sr=>onda(sr,1.5,pon=>{ // el chasquido, el estallido y los cristales que caen en la mesa
+  pon(0,ruido(.01,420,9000,.8));pon(.018,golpe(150,60,24,.9));pon(.018,ruido(.16,34,7500,1));
+  for(let i=0;i<13;i++) pon(.05+Math.random()**1.4*.85,metal([[3100+Math.random()*3600,.3,38],[5200+Math.random()*4200,.2,55]],.2,.5+Math.random()*.4))}),
  portazo:sr=>onda(sr,2.4,pon=>{ // plancha de hierro contra el marco, con rebote y cadena
   for(const [cuando,f] of [[0,1],[.09,.42],[.15,.18]]){
    pon(cuando,golpe(52,30,8,1.1*f));                 // peso
